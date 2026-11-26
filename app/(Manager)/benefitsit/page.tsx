@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useApprovals } from "@/components/ApprovalProvider";
 import {
@@ -19,7 +21,11 @@ const fundName = (f: Expense["fund"]) =>
   f === "reserve" ? "งบสำรองฉุกเฉิน" : "งบสวัสดิการ";
 
 export default function BenefitsBudgetPage() {
+  const router = useRouter();
+  const pathname = usePathname();
   const { calc, getStatus, allRequests } = useApprovals();
+
+  useEffect(() => checkLogin(router, pathname || "/benefitsit"), [router, pathname]);
   const [year, setYear] = useState(2569);
   const [open, setOpen] = useState<number[]>([]); // เดือนที่กางดูรายละเอียด
 

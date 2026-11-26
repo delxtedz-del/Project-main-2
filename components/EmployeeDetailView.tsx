@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Mail,
   Phone,
@@ -8,14 +8,20 @@ import {
   Camera,
   Plus,
   CheckCircle2,
-  Loader2,
 } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@/components/tailgrids/core/avatar";
-import { EmployeeProject, fetchEmployeeByCode } from "@/data/employees";
+import { Skeleton } from "@/components/tailgrids/core/skeleton";
+import {
+  DEPARTMENT_HEAD_LEVEL,
+  EmployeeProject,
+  employees,
+  fetchEmployeeByCode,
+} from "@/data/employees";
+import { users } from "@/data/Login";
 
 export interface EmployeeDetailData {
   id: string;
@@ -92,6 +98,126 @@ async function fetchEmployeeWithRetry(empCode: string, retries = 3) {
   throw lastError;
 }
 
+interface HierarchyNode {
+  name: string;
+  position: string;
+  isHighlighted?: boolean;
+  badge?: string;
+}
+
+function getDeptPrefixFromEmployee(employee: EmployeeDetailData): string {
+  const codePrefix = employee.empCode.split("-")[0]?.toUpperCase();
+  if (codePrefix === "DEV") return "IT";
+  if (
+    codePrefix &&
+    (codePrefix === "EXE" || codePrefix in DEPARTMENT_HEAD_LEVEL)
+  ) {
+    return codePrefix;
+  }
+
+  const dept = employee.department || "";
+  if (dept.includes("บริการลูกค้า")) return "CS";
+  if (dept.includes("ขาย")) return "SAL";
+  if (dept.includes("การเงิน") || dept.includes("บัญชี")) return "FIN";
+  if (dept.includes("ตรวจสอบ")) return "AUD";
+  if (dept.includes("บุคคล")) return "HR";
+  if (dept.includes("เทคโนโลยี") || dept.includes("ไอที")) return "IT";
+  if (dept.includes("บริหาร")) return "EXE";
+  return "CS";
+}
+
+function pickEmployeeByLevel(
+  level: number,
+  deptPrefix?: string
+): { name: string; position: string } | null {
+  const matchedUsers = users.filter((u) => {
+    if (u.level !== level) return false;
+    if (!deptPrefix) return true;
+    const prefix = u.empCode.split("-")[0]?.toUpperCase();
+    if (deptPrefix === "IT") return prefix === "IT" || prefix === "DEV";
+    return prefix === deptPrefix;
+  });
+
+  const resolvedCandidates = matchedUsers
+    .map((u) => employees.find((e) => e.empCode === u.empCode))
+    .filter((e): e is NonNullable<typeof e> => Boolean(e));
+
+  if (resolvedCandidates.length === 0) return null;
+  const chosen =
+    resolvedCandidates.length === 1
+      ? resolvedCandidates[0]
+      : resolvedCandidates[
+          Math.floor(Math.random() * resolvedCandidates.length)
+        ];
+
+  return { name: chosen.name, position: chosen.position };
+}
+
+function buildHierarchyNodes(employee: EmployeeDetailData): HierarchyNode[] {
+  const loginUser = users.find((u) => u.empCode === employee.empCode);
+  const level = loginUser?.level ?? employee.systemRoleLevel;
+  const deptPrefix = getDeptPrefixFromEmployee(employee);
+  const selfNode: HierarchyNode = {
+    name: employee.name,
+    position: employee.position,
+  };
+
+  // ผู้บริหาร level 18: สีเขียวคือตัวเขาเอง ส่วนข้างล่างคือ level 17 (มีแค่ 2 จุด)
+  if (level === 18) {
+    const level17 = pickEmployeeByLevel(17);
+    const nodes: HierarchyNode[] = [
+      { ...selfNode, isHighlighted: true, badge: "ผู้บริหารสูงสุด" },
+    ];
+    if (level17) nodes.push(level17);
+    return nodes;
+  }
+
+  // ผู้บริหาร level 17: มีหัวหน้าคือ level 18 และข้างบนไม่มีอีก (มีแค่ 2 จุด)
+  if (level === 17) {
+    const level18 = pickEmployeeByLevel(18);
+    const nodes: HierarchyNode[] = [];
+    if (level18) {
+      nodes.push({ ...level18, isHighlighted: true, badge: "หัวหน้าสายตรง" });
+    }
+    nodes.push(selfNode);
+    return nodes;
+  }
+
+  const headLevel = DEPARTMENT_HEAD_LEVEL[deptPrefix];
+  const isDeptHead =
+    headLevel !== undefined &&
+    level !== undefined &&
+    (Array.isArray(headLevel) ? headLevel.includes(level) : level === headLevel);
+
+  // หัวหน้าแผนกที่ไม่ใช่ผู้บริหาร: ด้านบนจะเป็น level 18 และ 17 ไล่ลงมาตามลำดับ
+  if (isDeptHead) {
+    const level18 = pickEmployeeByLevel(18);
+    const level17 = pickEmployeeByLevel(17);
+    const nodes: HierarchyNode[] = [];
+    if (level18) nodes.push(level18);
+    if (level17) {
+      nodes.push({ ...level17, isHighlighted: true, badge: "หัวหน้าสายตรง" });
+    }
+    nodes.push(selfNode);
+    return nodes;
+  }
+
+  // พนักงานทั่วไป: บนสุดเป็น level 17, กลางเป็นหัวหน้าแผนก, ล่างเป็นตัวพนักงานเอง
+  const level17 = pickEmployeeByLevel(17);
+  const resolvedHeadLevel = Array.isArray(headLevel) ? headLevel[0] : headLevel;
+  const deptHead =
+    resolvedHeadLevel !== undefined
+      ? pickEmployeeByLevel(resolvedHeadLevel, deptPrefix)
+      : null;
+  const nodes: HierarchyNode[] = [];
+  if (level17) nodes.push(level17);
+  if (deptHead) {
+    nodes.push({ ...deptHead, isHighlighted: true, badge: "หัวหน้าสายตรง" });
+  }
+  nodes.push(selfNode);
+  return nodes;
+}
+
 export function EmployeeDetailView({
   employee: externalEmployee,
   empCode: propEmpCode,
@@ -148,11 +274,126 @@ export function EmployeeDetailView({
 
   const employee = externalEmployee ?? fetchedEmployee;
 
+  const hierarchyNodes = useMemo(
+    () => (employee ? buildHierarchyNodes(employee) : []),
+    [
+      employee?.empCode,
+      employee?.name,
+      employee?.position,
+      employee?.department,
+      employee?.systemRoleLevel,
+    ]
+  );
+
   if (loading) {
     return (
-      <div className="bg-white rounded-3xl border border-zinc-200/80 p-12 flex flex-col items-center justify-center gap-3 text-zinc-500">
-        <Loader2 className="size-6 animate-spin text-[#105647]" />
-        <p className="text-xs">กำลังโหลดข้อมูลพนักงาน...</p>
+      <div aria-busy="true" aria-label="กำลังโหลดข้อมูลพนักงาน">
+        {/* Top Card Skeleton */}
+        <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 md:p-8 mb-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-5">
+              <Skeleton className="size-16 rounded-2xl shrink-0" />
+              <div className="space-y-2.5">
+                <Skeleton className="h-6 w-44" />
+                <Skeleton className="h-3 w-32" />
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Skeleton className="h-6 w-24" />
+                  <Skeleton className="h-6 w-28" />
+                </div>
+              </div>
+            </div>
+            {onEditClick ? (
+              <div className="self-start md:self-auto">
+                <Skeleton className="h-8 w-16 rounded-xl" />
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 pt-6 border-t border-zinc-100">
+            {[0, 1, 2].map((item) => (
+              <div
+                key={item}
+                className="p-2 rounded-2xl bg-zinc-50/50 border border-zinc-100 space-y-2"
+              >
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-3.5 w-36 ml-5.5" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom 3-Column Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Column 1 */}
+          <div className="lg:col-span-5 flex flex-col">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Skeleton className="h-7 w-28" />
+              <Skeleton className="h-7 w-24" />
+            </div>
+            <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm flex-1">
+              <div className="grid grid-cols-2 gap-y-6 gap-x-6">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-3.5 w-28" />
+                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Column 2 */}
+          <div className="lg:col-span-3 flex flex-col">
+            <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-[300px] flex-1 flex flex-col justify-between">
+              <div>
+                <Skeleton className="h-4 w-36 mb-6" />
+                <div className="relative pl-6 border-l border-zinc-200 ml-2.5 my-6 space-y-6">
+                  {[0, 1, 2].map((item) => (
+                    <div key={item} className="relative space-y-2">
+                      <div className="absolute -left-[30px] top-1.5 size-3 rounded-full bg-zinc-200" />
+                      <Skeleton className="h-3.5 w-28" />
+                      <Skeleton className="h-3 w-36" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="pt-4 border-t border-zinc-100/80">
+                <Skeleton className="h-3.5 w-16" />
+              </div>
+            </div>
+          </div>
+
+          {/* Column 3 */}
+          <div className="lg:col-span-4 flex flex-col">
+            <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm flex-1 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-5 w-14" />
+                </div>
+                <div className="flex items-center gap-2 mb-5">
+                  <Skeleton className="h-9 w-full rounded-2xl" />
+                  <Skeleton className="size-9 rounded-xl shrink-0" />
+                </div>
+                <div className="space-y-2.5">
+                  <Skeleton className="h-3.5 w-16" />
+                  <Skeleton className="h-3 w-44" />
+                  <Skeleton className="h-3 w-36" />
+                </div>
+                <div className="w-full h-[1px] bg-zinc-100 my-4" />
+                <div className="space-y-2.5">
+                  <Skeleton className="h-3.5 w-16" />
+                  <Skeleton className="h-3 w-40" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-4 mt-6">
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -503,44 +744,40 @@ export function EmployeeDetailView({
               </h3>
 
               <div className="relative pl-6 border-l border-zinc-200 ml-2.5 my-6 space-y-6">
-                <div className="relative">
-                  <div className="absolute -left-[30px] top-1.5 size-3 rounded-full bg-zinc-300" />
-                  <p className="text-xs font-medium text-zinc-900">
-                    name surname
-                  </p>
-                  <p className="text-[11px] text-zinc-400 font-thin mt-0.5">
-                    IT Director (ผู้อำนวยการฝ่าย)
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute -left-[30px] top-4.5 size-3 rounded-full bg-emerald-500" />
-                  <div className="bg-[#ebf8f0] border border-[#d1f2dc] rounded-2xl px-3.5 py-2.5">
-                    <div className="flex justify-end -mt-1 -mr-1.5 mb-1">
-                      <span className="text-[6px] font-medium bg-white border border-zinc-100 text-zinc-800 px-2.5 py-0.5 rounded-full shadow-2xs truncate">
-                        หัวหน้าสายตรง
-                      </span>
+                {hierarchyNodes.map((node, index) =>
+                  node.isHighlighted ? (
+                    <div key={index} className="relative">
+                      <div className="absolute -left-[30px] top-4.5 size-3 rounded-full bg-emerald-500" />
+                      <div className="bg-[#ebf8f0] border border-[#d1f2dc] rounded-2xl px-3.5 py-2.5">
+                        {node.badge ? (
+                          <div className="flex justify-end -mt-1 -mr-1.5 mb-1">
+                            <span className="text-[6px] font-medium bg-white border border-zinc-100 text-zinc-800 px-2.5 py-0.5 rounded-full shadow-2xs truncate">
+                              {node.badge}
+                            </span>
+                          </div>
+                        ) : null}
+                        <div>
+                          <p className="text-xs font-medium text-zinc-900 truncate">
+                            {node.name}
+                          </p>
+                          <p className="text-[11px] text-[#105647] font-medium mt-0.5 truncate">
+                            {node.position}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-medium text-zinc-900 truncate">
-                        name surname
+                  ) : (
+                    <div key={index} className="relative">
+                      <div className="absolute -left-[30px] top-1.5 size-3 rounded-full bg-zinc-300" />
+                      <p className="text-xs font-medium text-zinc-900">
+                        {node.name}
                       </p>
-                      <p className="text-[11px] text-[#105647] font-medium mt-0.5 truncate">
-                        Product Manager (ผู้จัดการ)
+                      <p className="text-[11px] text-zinc-400 font-thin mt-0.5">
+                        {node.position}
                       </p>
                     </div>
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute -left-[30px] top-2.5 size-3 rounded-full bg-zinc-300" />
-                  <p className="text-xs font-medium text-zinc-900">
-                    {employee.name}
-                  </p>
-                  <p className="text-[11px] text-zinc-400 font-thin mt-0.5">
-                    {employee.position}
-                  </p>
-                </div>
+                  )
+                )}
               </div>
             </div>
 

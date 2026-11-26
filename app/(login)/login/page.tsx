@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { login, Credential } from "@/data/Login";
+import { getDefaultPathByRole } from "@/utils/login";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -69,7 +70,7 @@ export default function LoginPage() {
       const cred: Credential = await login(email, password);
 
       localStorage.setItem("credential", JSON.stringify(cred));
-      router.push("/");
+      router.replace(getDefaultPathByRole(cred.role));
     } catch (err) {
       if (err === "user not found") {
         setErrorMsg("อีเมลหรือรหัสผ่านไม่ถูกต้อง (รหัสผ่านเริ่มต้นคือ Pass)");

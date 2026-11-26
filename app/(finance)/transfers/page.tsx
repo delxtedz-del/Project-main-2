@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import { TableTransfers } from "@/components/TableTransfers";
 import {
   TransferItem,
@@ -11,7 +13,10 @@ import {
 import { Search, Plus, X, ArrowUpDown } from "lucide-react";
 
 export default function TransfersPage() {
+  const router = useRouter();
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
+
+  useEffect(() => checkLogin(router, "/transfers"), [router]);
   const [transferFilter, setTransferFilter] = useState<"all" | "pending" | "approved">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);

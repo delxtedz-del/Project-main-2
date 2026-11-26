@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import { TableTransfers } from "@/components/TableTransfers";
 import {
   TransferItem,
@@ -21,7 +23,10 @@ import {
 } from "recharts";
 
 export default function FinanceDashboardPage() {
+  const router = useRouter();
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
+
+  useEffect(() => checkLogin(router, "/finance"), [router]);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {

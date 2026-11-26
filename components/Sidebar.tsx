@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { doLogout } from "@/utils/login";
 import {
   LayoutGrid,
   LayoutDashboard,
@@ -20,7 +21,7 @@ import {
   BarChart3,
 } from "lucide-react";
 
-type MenuCategory = "HR" | "FIN" | "EMP" | "IT";
+type MenuCategory = "HR" | "FIN" | "EMP" | "MD" | "IT";
 
 interface MenuItem {
   name: string;
@@ -47,12 +48,16 @@ const menuItems: MenuItem[] = [
   { name: "การเบิกสวัสดิการ", href: "/claim", icon: CreditCard, matchHrefs: ["/claim"], category: "EMP" },
   { name: "ประวัติการเบิกสวัสดิการ", href: "/historyclaim", icon: CreditCard, matchHrefs: ["/historyclaim"], category: "EMP" },
   { name: "ข้อมูลส่วนตัว", href: "/profile", icon: User, matchHrefs: ["/profile"], category: "EMP" },
-  // ฝ่าย IT (ยังไม่เอามาใส่)
-  { name: "ภาพรวมงบประมาณ", href: "/benefits", icon: LayoutDashboard, matchHrefs: ["/benefits", "/budget"], category: "IT"},
-  { name: "พิจารณาและอนุมัติ", href: "/approvals", icon: CheckSquare, matchHrefs: ["/approvals"], category: "IT"},
+  // ฝ่ายหัวหน้า
+  { name: "ภาพรวมงบประมาณ", href: "/benefits", icon: LayoutDashboard, matchHrefs: ["/benefits", "/budget"], category: "MD"},
+  { name: "พิจารณาและอนุมัติ", href: "/approvals", icon: CheckSquare, matchHrefs: ["/approvals"], category: "MD"},
+  // ฝ่าย IT
+  { name: "ภาพรวม", href: "/it", icon: CheckSquare, matchHrefs: ["/it"], category: "IT"},
+  { name: "จัดการสิทธิ์", href: "/access", icon: LayoutDashboard, matchHrefs: ["/access"], category: "IT"},
+  { name: "บันทึกการใช้งาน", href: "/logs", icon: CheckSquare, matchHrefs: ["/logs"], category: "IT"},
 ];
 
-export type SidebarVariant = "auto" | "hr" | "fin" | "employee" | "it";
+export type SidebarVariant = "auto" | "hr" | "fin" | "employee" | "it" | "md";
 
 export interface SidebarProps {
   variant?: SidebarVariant;
@@ -93,7 +98,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     return null;
   }
 
-  const normalizedRole = (user?.role || storedUser?.role || "HR")
+  const normalizedRole = (user?.role || storedUser?.role || "EMP")
     .trim()
     .toUpperCase();
 
@@ -138,7 +143,9 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
         ? "FIN"
         : currentUser.role === "IT"
           ? "IT"
-          : null;
+          : currentUser.role === "MD"
+            ? "MD"
+            : null;
 
   const roleMenuItems = roleSectionCategory
     ? menuItems.filter((item) => item.category === roleSectionCategory)
@@ -149,13 +156,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     if (onLogout) {
       onLogout();
     } else {
-      try {
-        localStorage.removeItem("credential");
-        localStorage.removeItem("currentUser");
-        router.push("/login");
-      } catch {
-        router.push("/login");
-      }
+      doLogout(router, "/login");
     }
   };
 

@@ -38,9 +38,10 @@ import {
   getEmployeeQuotasFast,
   syncEmployeeYearlyQuota,
 } from "@/data/benefitQuota";
-import { employees } from "@/data/employees";
-import { User } from "@/data/Login";
+import { DEPARTMENT_HEAD_LEVEL, employees } from "@/data/employees";
+import { User, users } from "@/data/Login";
 import { cn } from "@/utils/cn";
+import { checkLogin, getCredential } from "@/utils/login";
 import { CalendarDate, getLocalTimeZone, today } from "@internationalized/date";
 import {
   AlertTriangle,
@@ -60,7 +61,13 @@ import {
   useState,
 } from "react";
 
-const SUPERVISOR_LEVELS = [4, 8, 12, 13, 14, 18, 22];
+const SUPERVISOR_LEVELS: number[] = Array.from(
+  new Set(
+    Object.values(DEPARTMENT_HEAD_LEVEL).flatMap((level) =>
+      Array.isArray(level) ? level : [level]
+    )
+  )
+);
 
 const DEFAULT_USER: User = {
   empCode: "CS-001",
@@ -168,6 +175,8 @@ function getDraftStorageKey(empCode: string) {
 export default function ClaimPage() {
   const router = useRouter();
 
+  useEffect(() => checkLogin(router, "/claim"), [router]);
+
   // User & quota states
   const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
   const [isSupervisor, setIsSupervisor] = useState<boolean>(false);
@@ -227,8 +236,48 @@ export default function ClaimPage() {
       setMaxSelectableDate(today(getLocalTimeZone()));
       let parsedUser: User = DEFAULT_USER;
       try {
-        const rawUser = localStorage.getItem("currentUser");
-        if (rawUser) parsedUser = JSON.parse(rawUser) as User;
+        const credential = getCredential();
+        if (credential) {
+          const matchedUser = users.find(
+            (u) =>
+              u.empCode === credential.empCode ||
+              u.email.toLowerCase() === credential.email.toLowerCase()
+          );
+          if (matchedUser) {
+            parsedUser = matchedUser;
+          } else {
+            const matchedEmp = employees.find(
+              (e) => e.empCode === credential.empCode
+            );
+            parsedUser = {
+              empCode: credential.empCode,
+              email: credential.email,
+              password: "",
+              role: credential.role,
+              level: matchedEmp?.systemRoleLevel ?? 1,
+            };
+          }
+        } else {
+          const rawUser = localStorage.getItem("currentUser");
+          if (rawUser) {
+            const stored = JSON.parse(rawUser) as Partial<User>;
+            const matchedUser = users.find(
+              (u) =>
+                (stored.empCode && u.empCode === stored.empCode) ||
+                (stored.email &&
+                  u.email.toLowerCase() === stored.email.toLowerCase())
+            );
+            if (matchedUser) {
+              parsedUser = matchedUser;
+            } else if (stored.empCode) {
+              parsedUser = {
+                ...DEFAULT_USER,
+                ...stored,
+                level: Number(stored.level ?? 1),
+              };
+            }
+          }
+        }
       } catch {
         parsedUser = DEFAULT_USER;
       }

@@ -10,7 +10,8 @@ import {
 } from "@/data/benefit";
 import { User } from "@/data/Login";
 import { Bell } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 const VALID_STATUSES: Set<ClaimStatus> = new Set([
@@ -82,7 +83,10 @@ function mergeEmployeeClaims(empCode: string): Benefits[] {
 }
 
 function HistoryClaimContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+
+  useEffect(() => checkLogin(router, "/historyclaim"), [router]);
   const [claims, setClaims] = useState<Benefits[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 

@@ -34,6 +34,7 @@ import {
 } from "@/data/benefit";
 import { syncEmployeeYearlyQuota } from "@/data/benefitQuota";
 import { User } from "@/data/Login";
+import { checkLogin } from "@/utils/login";
 import { Bell, ChevronDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -123,6 +124,8 @@ function getPolicyDescription(policy: BenefitPolicy): string[] {
 
 export default function Page() {
   const router = useRouter();
+
+  useEffect(() => checkLogin(router, "/dashboard"), [router]);
   const [benefit, setBenefit] = useState<Benefits[]>([]);
   const [policies, setPolicies] = useState<BenefitPolicy[]>([]);
   const [selectedYear, setSelectedYear] = useState<string>("2569");

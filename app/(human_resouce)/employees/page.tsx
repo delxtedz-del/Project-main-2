@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 
 import { User, Search, Plus, X } from "lucide-react";
 import { EmployeeCard } from "@/components/EmployeeCard";
@@ -20,8 +22,11 @@ import EmployeeModal from "@/components/EmployeeModal";
 const STORAGE_KEY = "edbms-employees";
 
 export default function EmployeesPage() {
+  const router = useRouter();
   const [employees, setEmployees] =
     useState<ExtendedEmployee[]>(mockEmployeesData);
+
+  useEffect(() => checkLogin(router, "/employees"), [router]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {

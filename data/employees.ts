@@ -11,6 +11,51 @@ export interface EmployeeProject {
   completed: boolean;
 }
 
+export type GenderType = "male" | "female" | "lgbtq+" | "other";
+
+export type FamilySpecialStatus =
+  | "normal"
+  | "deceased"
+  | "divorced"
+  | "engaged"
+  | "separated";
+
+export interface ParentMember {
+  id: string;
+  name: string;
+  gender: GenderType;
+  birthDate: string;
+  isBiological: boolean;
+  isLegallyAdopted: boolean;
+  specialStatus: FamilySpecialStatus;
+}
+
+export interface PartnerMember {
+  id: string;
+  name: string;
+  gender: GenderType;
+  birthDate: string;
+  isLegallyMarried: boolean;
+  specialStatus: FamilySpecialStatus;
+}
+
+export interface ChildMember {
+  id: string;
+  name: string;
+  gender: GenderType;
+  birthDate: string;
+  isBiological: boolean;
+  isLegallyAdopted: boolean;
+  specialStatus: FamilySpecialStatus;
+}
+
+export interface EmpFamily {
+  father: ParentMember[];
+  mother: ParentMember[];
+  partner: PartnerMember[];
+  children: ChildMember[];
+}
+
 export interface Employee extends EmployeeCardItem {
   employmentType: EmploymentType;
   status: EmployeeStatus;
@@ -19,6 +64,9 @@ export interface Employee extends EmployeeCardItem {
   projects: EmployeeProject[];
   avatarUrl?: string;
   resignedDate?: string;
+  isSingle: boolean;
+  gender: GenderType;
+  empFamily: EmpFamily;
 }
 
 export interface ExtendedEmployee extends EmployeeCardItem {
@@ -26,7 +74,21 @@ export interface ExtendedEmployee extends EmployeeCardItem {
   resignedDate?: string;
   systemRole?: string;
   systemRoleLevel?: number;
+  isSingle?: boolean;
+  gender?: GenderType;
+  empFamily?: EmpFamily;
 }
+
+export const DEPARTMENT_HEAD_LEVEL: Record<string, number | number[]> = {
+  CS: 4,
+  SAL: 4,
+  FIN: 8,
+  AUD: 12,
+  HR: 16,
+  MD: [17, 18],
+  IT: 22,
+  DEV: 22,
+};
 
 export const employees: Employee[] = [
   {
@@ -54,6 +116,34 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-001-F1",
+          "name": "นาย สมพงษ์ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "16/07/2511",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-001-M1",
+          "name": "นาง สมใจ สร้างตั้น",
+          "gender": "female",
+          "birthDate": "16/07/2513",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "2",
@@ -80,6 +170,53 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-002-F1",
+          "name": "นาย วิชัย ซาร่า",
+          "gender": "male",
+          "birthDate": "28/10/2501",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-002-M1",
+          "name": "นาง สุภาพร ซาร่า",
+          "gender": "female",
+          "birthDate": "28/10/2503",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "CS-002-P1",
+          "name": "นาย ไพโรจน์ ซาร่า",
+          "gender": "male",
+          "birthDate": "28/10/2527",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "CS-002-C1",
+          "name": "ด.ช. ภูมิ ซาร่า",
+          "gender": "male",
+          "birthDate": "28/10/2556",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "3",
@@ -106,6 +243,62 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-003-F1",
+          "name": "นาย ประเสริฐ ใจดี",
+          "gender": "male",
+          "birthDate": "17/12/2494",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "deceased"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-003-M1",
+          "name": "นาง นฤมล ใจดี",
+          "gender": "female",
+          "birthDate": "17/12/2496",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "CS-003-P1",
+          "name": "นาง ปราณี ใจดี",
+          "gender": "female",
+          "birthDate": "17/12/2524",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "CS-003-C1",
+          "name": "ด.ช. ธันวา ใจดี",
+          "gender": "male",
+          "birthDate": "17/12/2549",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "CS-003-C2",
+          "name": "ด.ญ. พลอย ใจดี",
+          "gender": "female",
+          "birthDate": "17/12/2552",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "4",
@@ -132,6 +325,43 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-004-F1",
+          "name": "นาย สุรชัย รักเรียน",
+          "gender": "male",
+          "birthDate": "25/10/2503",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-004-M1",
+          "name": "นาง วรรณา รักเรียน",
+          "gender": "female",
+          "birthDate": "25/10/2505",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "SAL-004-P1",
+          "name": "นาย อนุชา เจริญสุข",
+          "gender": "male",
+          "birthDate": "25/10/2529",
+          "isLegallyMarried": false,
+          "specialStatus": "engaged"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "5",
@@ -158,6 +388,53 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-005-F1",
+          "name": "นาย กมล ยงยืน",
+          "gender": "male",
+          "birthDate": "04/01/2502",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-005-M1",
+          "name": "นาง มาลี ยงยืน",
+          "gender": "female",
+          "birthDate": "04/01/2504",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "CS-005-P1",
+          "name": "นาง ศิริพร ยงยืน",
+          "gender": "female",
+          "birthDate": "04/01/2532",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "CS-005-C1",
+          "name": "ด.ช. ปันปัน ยงยืน",
+          "gender": "male",
+          "birthDate": "04/01/2557",
+          "isBiological": false,
+          "isLegallyAdopted": true,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "6",
@@ -184,6 +461,34 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-006-F1",
+          "name": "นาย อำนาจ รุ่งเรือง",
+          "gender": "male",
+          "birthDate": "16/01/2504",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-006-M1",
+          "name": "นาง จินตนา รุ่งเรือง",
+          "gender": "female",
+          "birthDate": "16/01/2506",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "7",
@@ -210,6 +515,53 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "lgbtq+",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-007-F1",
+          "name": "นาย ไพโรจน์ แสงทอง",
+          "gender": "male",
+          "birthDate": "28/06/2503",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-007-M1",
+          "name": "นาง รัตนา แสงทอง",
+          "gender": "female",
+          "birthDate": "28/06/2505",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "SAL-007-P1",
+          "name": "วันเพ็ญ แสงทอง",
+          "gender": "lgbtq+",
+          "birthDate": "28/06/2529",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "SAL-007-C1",
+          "name": "ด.ช. ข้าวปั้น แสงทอง",
+          "gender": "male",
+          "birthDate": "28/06/2558",
+          "isBiological": false,
+          "isLegallyAdopted": true,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "8",
@@ -236,6 +588,34 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-008-F1",
+          "name": "นาย สมศักดิ์ สุขใจ",
+          "gender": "male",
+          "birthDate": "28/04/2512",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-008-M1",
+          "name": "นาง ปราณี สุขใจ",
+          "gender": "female",
+          "birthDate": "28/04/2514",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "9",
@@ -262,6 +642,62 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80",
     projects: [{ id: "p09", name: "Project 09", completed: true }],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-009-F1",
+          "name": "นาย อนุชา มั่นคง",
+          "gender": "male",
+          "birthDate": "27/07/2497",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-009-M1",
+          "name": "นาง สมศรี มั่นคง",
+          "gender": "female",
+          "birthDate": "27/07/2499",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "CS-009-P1",
+          "name": "นาง กัลยา มั่นคง",
+          "gender": "female",
+          "birthDate": "27/07/2527",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "CS-009-C1",
+          "name": "ด.ช. ภูมิ มั่นคง",
+          "gender": "male",
+          "birthDate": "27/07/2552",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "CS-009-C2",
+          "name": "ด.ญ. น้ำหวาน มั่นคง",
+          "gender": "female",
+          "birthDate": "27/07/2555",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "10",
@@ -288,6 +724,53 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=120&auto=format&fit=crop&q=80",
     projects: [{ id: "p10", name: "Project 10", completed: true }],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "CS-010-F1",
+          "name": "นาย เกรียงไกร พรหมมินทร์",
+          "gender": "male",
+          "birthDate": "13/04/2510",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "CS-010-M1",
+          "name": "นาง ศิริพร พรหมมินทร์",
+          "gender": "female",
+          "birthDate": "13/04/2512",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "CS-010-P1",
+          "name": "นาย สมหมาย เจริญสุข",
+          "gender": "male",
+          "birthDate": "13/04/2536",
+          "isLegallyMarried": false,
+          "specialStatus": "divorced"
+        }
+      ],
+      "children": [
+        {
+          "id": "CS-010-C1",
+          "name": "ด.ช. ธันวา พรหมมินทร์",
+          "gender": "male",
+          "birthDate": "13/04/2565",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "11",
@@ -314,6 +797,62 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-011-F1",
+          "name": "นาย สุเทพ ชัยชนะ",
+          "gender": "male",
+          "birthDate": "10/07/2492",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-011-M1",
+          "name": "นาง อัมพร ชัยชนะ",
+          "gender": "female",
+          "birthDate": "10/07/2494",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "deceased"
+        }
+      ],
+      "partner": [
+        {
+          "id": "SAL-011-P1",
+          "name": "นาง พัชรี ชัยชนะ",
+          "gender": "female",
+          "birthDate": "10/07/2522",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "SAL-011-C1",
+          "name": "ด.ช. ภีม ชัยชนะ",
+          "gender": "male",
+          "birthDate": "10/07/2547",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "SAL-011-C2",
+          "name": "ด.ญ. มีนา ชัยชนะ",
+          "gender": "female",
+          "birthDate": "10/07/2550",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "12",
@@ -340,6 +879,53 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-012-F1",
+          "name": "นาย บุญมี วิไลพร",
+          "gender": "male",
+          "birthDate": "20/04/2500",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-012-M1",
+          "name": "นาง วันเพ็ญ วิไลพร",
+          "gender": "female",
+          "birthDate": "20/04/2502",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "SAL-012-P1",
+          "name": "นาย ประสิทธิ์ วิไลพร",
+          "gender": "male",
+          "birthDate": "20/04/2526",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "SAL-012-C1",
+          "name": "ด.ช. ปันปัน วิไลพร",
+          "gender": "male",
+          "birthDate": "20/04/2555",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "13",
@@ -366,6 +952,43 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80",
     projects: [{ id: "p13", name: "Project 13", completed: true }],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-013-F1",
+          "name": "นาย ชาญชัย ศรีสุข",
+          "gender": "male",
+          "birthDate": "01/10/2514",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-013-M1",
+          "name": "นาง ดารณี ศรีสุข",
+          "gender": "female",
+          "birthDate": "01/10/2516",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "SAL-013-P1",
+          "name": "นางสาว อรุณี เจริญสุข",
+          "gender": "female",
+          "birthDate": "01/10/2544",
+          "isLegallyMarried": false,
+          "specialStatus": "engaged"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "14",
@@ -392,6 +1015,34 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80",
     projects: [{ id: "p14", name: "Project 14", completed: true }],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "SAL-014-F1",
+          "name": "นาย ปรีชา พันธุ์ไทย",
+          "gender": "male",
+          "birthDate": "28/02/2517",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "SAL-014-M1",
+          "name": "นาง กัลยา พันธุ์ไทย",
+          "gender": "female",
+          "birthDate": "28/02/2519",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "15",
@@ -418,6 +1069,34 @@ export const employees: Employee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-015-F1",
+          "name": "นาย สมหมาย ยิ่งใหญ่",
+          "gender": "male",
+          "birthDate": "12/08/2513",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-015-M1",
+          "name": "นาง ลัดดา ยิ่งใหญ่",
+          "gender": "female",
+          "birthDate": "12/08/2515",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "16",
@@ -439,6 +1118,34 @@ export const employees: Employee[] = [
     systemRole: "HRสัญญาจ้าง",
     systemRoleLevel: 16,
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-016-F1",
+          "name": "นาย ธวัชชัย สวยงาม",
+          "gender": "male",
+          "birthDate": "13/01/2514",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-016-M1",
+          "name": "นาง พัชรี สวยงาม",
+          "gender": "female",
+          "birthDate": "13/01/2516",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "17",
@@ -460,6 +1167,53 @@ export const employees: Employee[] = [
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-017-F1",
+          "name": "นาย ประสิทธิ์ เมตตา",
+          "gender": "male",
+          "birthDate": "24/11/2499",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-017-M1",
+          "name": "นาง สุนีย์ เมตตา",
+          "gender": "female",
+          "birthDate": "24/11/2501",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-017-P1",
+          "name": "นาง สุภาพร เมตตา",
+          "gender": "female",
+          "birthDate": "24/11/2529",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "HR-017-C1",
+          "name": "ด.ช. ธันวา เมตตา",
+          "gender": "male",
+          "birthDate": "24/11/2554",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "18",
@@ -481,6 +1235,53 @@ export const employees: Employee[] = [
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-018-F1",
+          "name": "นาย มนัส สมฤดี",
+          "gender": "male",
+          "birthDate": "28/11/2510",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-018-M1",
+          "name": "นาง อรุณี สมฤดี",
+          "gender": "female",
+          "birthDate": "28/11/2512",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-018-P1",
+          "name": "นาย ประเสริฐ สมฤดี",
+          "gender": "male",
+          "birthDate": "28/11/2536",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "HR-018-C1",
+          "name": "ด.ช. ภีม สมฤดี",
+          "gender": "male",
+          "birthDate": "28/11/2565",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "19",
@@ -502,6 +1303,43 @@ export const employees: Employee[] = [
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
+    isSingle: true,
+    gender: "lgbtq+",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-019-F1",
+          "name": "นาย วิโรจน์ วิริยะ",
+          "gender": "male",
+          "birthDate": "21/12/2515",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-019-M1",
+          "name": "นาง นงนุช วิริยะ",
+          "gender": "female",
+          "birthDate": "21/12/2517",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-019-P1",
+          "name": "วรรณา เจริญสุข",
+          "gender": "lgbtq+",
+          "birthDate": "21/12/2541",
+          "isLegallyMarried": false,
+          "specialStatus": "engaged"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "20",
@@ -523,6 +1361,62 @@ export const employees: Employee[] = [
     systemRole: "หัวหน้า HR",
     systemRoleLevel: 18,
     projects: [{ id: "p20", name: "Project 20", completed: true }],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-020-F1",
+          "name": "นาย ชัยวัฒน์ ใจกว้าง",
+          "gender": "male",
+          "birthDate": "15/05/2509",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-020-M1",
+          "name": "นาง สายใจ ใจกว้าง",
+          "gender": "female",
+          "birthDate": "15/05/2511",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-020-P1",
+          "name": "นาย กมล ใจกว้าง",
+          "gender": "male",
+          "birthDate": "15/05/2535",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "HR-020-C1",
+          "name": "ด.ช. นะโม ใจกว้าง",
+          "gender": "male",
+          "birthDate": "15/05/2564",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "HR-020-C2",
+          "name": "ด.ญ. ข้าวหอม ใจกว้าง",
+          "gender": "female",
+          "birthDate": "15/05/2567",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "21",
@@ -544,6 +1438,34 @@ export const employees: Employee[] = [
     systemRole: "การเงินและบัญชีฝึกงาน",
     systemRoleLevel: 5,
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "FIN-021-F1",
+          "name": "นาย สมพงษ์ รุ่งสว่าง",
+          "gender": "male",
+          "birthDate": "26/03/2508",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "FIN-021-M1",
+          "name": "นาง สมใจ รุ่งสว่าง",
+          "gender": "female",
+          "birthDate": "26/03/2510",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "22",
@@ -565,6 +1487,53 @@ export const employees: Employee[] = [
     systemRole: "การเงินและบัญชีประจำ",
     systemRoleLevel: 7,
     projects: [],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "FIN-022-F1",
+          "name": "นาย วิชัย สุขสงวน",
+          "gender": "male",
+          "birthDate": "20/02/2499",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "FIN-022-M1",
+          "name": "นาง สุภาพร สุขสงวน",
+          "gender": "female",
+          "birthDate": "20/02/2501",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "FIN-022-P1",
+          "name": "นาย ไพโรจน์ เจริญสุข",
+          "gender": "male",
+          "birthDate": "20/02/2525",
+          "isLegallyMarried": true,
+          "specialStatus": "separated"
+        }
+      ],
+      "children": [
+        {
+          "id": "FIN-022-C1",
+          "name": "ด.ช. ต้นกล้า สุขสงวน",
+          "gender": "male",
+          "birthDate": "20/02/2554",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "23",
@@ -586,6 +1555,62 @@ export const employees: Employee[] = [
     systemRole: "หัวหน้าการเงินและบัญชี",
     systemRoleLevel: 8,
     projects: [{ id: "p23", name: "Project 23", completed: true }],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "FIN-023-F1",
+          "name": "นาย ประเสริฐ เก่งกาจ",
+          "gender": "male",
+          "birthDate": "25/03/2501",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "FIN-023-M1",
+          "name": "นาง นฤมล เก่งกาจ",
+          "gender": "female",
+          "birthDate": "25/03/2503",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "FIN-023-P1",
+          "name": "นาง ปราณี เก่งกาจ",
+          "gender": "female",
+          "birthDate": "25/03/2531",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "FIN-023-C1",
+          "name": "ด.ช. ภูมิ เก่งกาจ",
+          "gender": "male",
+          "birthDate": "25/03/2556",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "FIN-023-C2",
+          "name": "ด.ญ. น้ำหวาน เก่งกาจ",
+          "gender": "female",
+          "birthDate": "25/03/2559",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "24",
@@ -607,6 +1632,62 @@ export const employees: Employee[] = [
     systemRole: "ผู้บริหารสูงสุด",
     systemRoleLevel: 14,
     projects: [{ id: "p24", name: "Project 24", completed: true }],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "EXE-024-F1",
+          "name": "นาย สุรชัย ร่าเริง",
+          "gender": "male",
+          "birthDate": "13/08/2497",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "deceased"
+        }
+      ],
+      "mother": [
+        {
+          "id": "EXE-024-M1",
+          "name": "นาง วรรณา ร่าเริง",
+          "gender": "female",
+          "birthDate": "13/08/2499",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "EXE-024-P1",
+          "name": "นาย อนุชา ร่าเริง",
+          "gender": "male",
+          "birthDate": "13/08/2523",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "EXE-024-C1",
+          "name": "ด.ช. ธันวา ร่าเริง",
+          "gender": "male",
+          "birthDate": "13/08/2552",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "EXE-024-C2",
+          "name": "ด.ญ. พลอย ร่าเริง",
+          "gender": "female",
+          "birthDate": "13/08/2555",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "25",
@@ -628,6 +1709,62 @@ export const employees: Employee[] = [
     systemRole: "ผู้บริหาร",
     systemRoleLevel: 13,
     projects: [{ id: "p25", name: "Project 25", completed: true }],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "EXE-025-F1",
+          "name": "นาย กมล สว่างวงศ์",
+          "gender": "male",
+          "birthDate": "17/11/2494",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "EXE-025-M1",
+          "name": "นาง มาลี สว่างวงศ์",
+          "gender": "female",
+          "birthDate": "17/11/2496",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "deceased"
+        }
+      ],
+      "partner": [
+        {
+          "id": "EXE-025-P1",
+          "name": "นาง ศิริพร สว่างวงศ์",
+          "gender": "female",
+          "birthDate": "17/11/2524",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "EXE-025-C1",
+          "name": "ด.ช. ภีม สว่างวงศ์",
+          "gender": "male",
+          "birthDate": "17/11/2549",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "EXE-025-C2",
+          "name": "ด.ญ. มีนา สว่างวงศ์",
+          "gender": "female",
+          "birthDate": "17/11/2552",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "26",
@@ -649,6 +1786,34 @@ export const employees: Employee[] = [
     systemRole: "ออดิตสัญญาจ้าง",
     systemRoleLevel: 10,
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "AUD-026-F1",
+          "name": "นาย อำนาจ อิ่มเอม",
+          "gender": "male",
+          "birthDate": "06/10/2510",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "AUD-026-M1",
+          "name": "นาง จินตนา อิ่มเอม",
+          "gender": "female",
+          "birthDate": "06/10/2512",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "27",
@@ -670,6 +1835,53 @@ export const employees: Employee[] = [
     systemRole: "หัวหน้าออดิต",
     systemRoleLevel: 12,
     projects: [{ id: "p27", name: "Project 27", completed: true }],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "AUD-027-F1",
+          "name": "นาย ไพโรจน์ กล้าหาญ",
+          "gender": "male",
+          "birthDate": "25/06/2493",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "AUD-027-M1",
+          "name": "นาง รัตนา กล้าหาญ",
+          "gender": "female",
+          "birthDate": "25/06/2495",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "AUD-027-P1",
+          "name": "นาง วันเพ็ญ กล้าหาญ",
+          "gender": "female",
+          "birthDate": "25/06/2523",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "AUD-027-C1",
+          "name": "ด.ช. นะโม กล้าหาญ",
+          "gender": "male",
+          "birthDate": "25/06/2548",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "28",
@@ -691,6 +1903,34 @@ export const employees: Employee[] = [
     systemRole: "ITฝึกงาน",
     systemRoleLevel: 19,
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "IT-028-F1",
+          "name": "นาย สมศักดิ์ ชื่นชม",
+          "gender": "male",
+          "birthDate": "26/07/2513",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "IT-028-M1",
+          "name": "นาง ปราณี ชื่นชม",
+          "gender": "female",
+          "birthDate": "26/07/2515",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "29",
@@ -712,6 +1952,53 @@ export const employees: Employee[] = [
     systemRole: "ITประจำ",
     systemRoleLevel: 21,
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "IT-029-F1",
+          "name": "นาย อนุชา ดำรงค์",
+          "gender": "male",
+          "birthDate": "21/07/2494",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "IT-029-M1",
+          "name": "นาง สมศรี ดำรงค์",
+          "gender": "female",
+          "birthDate": "21/07/2496",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "IT-029-P1",
+          "name": "นาง กัลยา ดำรงค์",
+          "gender": "female",
+          "birthDate": "21/07/2524",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "IT-029-C1",
+          "name": "ด.ช. ต้นกล้า ดำรงค์",
+          "gender": "male",
+          "birthDate": "21/07/2549",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "30",
@@ -733,6 +2020,62 @@ export const employees: Employee[] = [
     systemRole: "หัวหน้า IT",
     systemRoleLevel: 22,
     projects: [{ id: "p30", name: "Project 30", completed: false }],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "IT-030-F1",
+          "name": "นาย เกรียงไกร ทวีทรัพย์",
+          "gender": "male",
+          "birthDate": "12/06/2496",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "IT-030-M1",
+          "name": "นาง ศิริพร ทวีทรัพย์",
+          "gender": "female",
+          "birthDate": "12/06/2498",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "IT-030-P1",
+          "name": "นาย สมหมาย ทวีทรัพย์",
+          "gender": "male",
+          "birthDate": "12/06/2522",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "IT-030-C1",
+          "name": "ด.ช. ภูมิ ทวีทรัพย์",
+          "gender": "male",
+          "birthDate": "12/06/2551",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "IT-030-C2",
+          "name": "ด.ญ. น้ำหวาน ทวีทรัพย์",
+          "gender": "female",
+          "birthDate": "12/06/2554",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   // --- ข้อมูลที่เจนเพิ่มเพื่อเติมเต็ม Level ให้ครบทุกสายงาน ---
   {
@@ -755,6 +2098,34 @@ export const employees: Employee[] = [
     systemRole: "การเงินและบัญชีสัญญาจ้าง",
     systemRoleLevel: 6,
     projects: [],
+    isSingle: true,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "FIN-031-F1",
+          "name": "นาย สุเทพ มีสุข",
+          "gender": "male",
+          "birthDate": "14/09/2512",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "FIN-031-M1",
+          "name": "นาง อัมพร มีสุข",
+          "gender": "female",
+          "birthDate": "14/09/2514",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "32",
@@ -776,6 +2147,34 @@ export const employees: Employee[] = [
     systemRole: "ออดิตฝึกงาน",
     systemRoleLevel: 9,
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "AUD-032-F1",
+          "name": "นาย บุญมี ตั้งใจ",
+          "gender": "male",
+          "birthDate": "09/03/2517",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "AUD-032-M1",
+          "name": "นาง วันเพ็ญ ตั้งใจ",
+          "gender": "female",
+          "birthDate": "09/03/2519",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "33",
@@ -797,6 +2196,53 @@ export const employees: Employee[] = [
     systemRole: "ออดิตประจำ",
     systemRoleLevel: 11,
     projects: [],
+    isSingle: false,
+    gender: "female",
+    empFamily: {
+      "father": [
+        {
+          "id": "AUD-033-F1",
+          "name": "นาย ชาญชัย วงศ์คำ",
+          "gender": "male",
+          "birthDate": "18/11/2507",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "AUD-033-M1",
+          "name": "นาง ดารณี วงศ์คำ",
+          "gender": "female",
+          "birthDate": "18/11/2509",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "AUD-033-P1",
+          "name": "นาย มนัส วงศ์คำ",
+          "gender": "male",
+          "birthDate": "18/11/2533",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "AUD-033-C1",
+          "name": "ด.ช. ปันปัน วงศ์คำ",
+          "gender": "male",
+          "birthDate": "18/11/2562",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "34",
@@ -818,6 +2264,43 @@ export const employees: Employee[] = [
     systemRole: "ITสัญญาจ้าง",
     systemRoleLevel: 20,
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "IT-034-F1",
+          "name": "นาย ปรีชา พัฒนา",
+          "gender": "male",
+          "birthDate": "22/05/2511",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "IT-034-M1",
+          "name": "นาง กัลยา พัฒนา",
+          "gender": "female",
+          "birthDate": "22/05/2513",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "IT-034-P1",
+          "name": "นางสาว นงนุช เจริญสุข",
+          "gender": "female",
+          "birthDate": "22/05/2541",
+          "isLegallyMarried": false,
+          "specialStatus": "engaged"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "35",
@@ -839,6 +2322,62 @@ export const employees: Employee[] = [
     systemRole: "ผู้บริหารสูงสุด",
     systemRoleLevel: 14,
     projects: [{ id: "p35", name: "Project 35", completed: true }],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "EXE-035-F1",
+          "name": "นาย สมหมาย อัครเดช",
+          "gender": "male",
+          "birthDate": "05/02/2492",
+          "isBiological": false,
+          "isLegallyAdopted": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "EXE-035-M1",
+          "name": "นาง ลัดดา อัครเดช",
+          "gender": "female",
+          "birthDate": "05/02/2494",
+          "isBiological": false,
+          "isLegallyAdopted": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "EXE-035-P1",
+          "name": "นาง สายใจ อัครเดช",
+          "gender": "female",
+          "birthDate": "05/02/2522",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "EXE-035-C1",
+          "name": "ด.ช. ข้าวปั้น อัครเดช",
+          "gender": "male",
+          "birthDate": "05/02/2547",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        },
+        {
+          "id": "EXE-035-C2",
+          "name": "ด.ญ. ใบเฟิร์น อัครเดช",
+          "gender": "female",
+          "birthDate": "05/02/2550",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
 ];
 
@@ -925,6 +2464,34 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-1-F1",
+          "name": "นาย ธวัชชัย สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-1-M1",
+          "name": "นาง พัชรี สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "old-2",
@@ -948,6 +2515,43 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-2-F1",
+          "name": "นาย ประสิทธิ์ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-2-M1",
+          "name": "นาง สุนีย์ สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-2-P1",
+          "name": "นาง สุภาพร สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2552",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "old-3",
@@ -971,6 +2575,53 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-3-F1",
+          "name": "นาย มนัส สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-3-M1",
+          "name": "นาง อรุณี สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-3-P1",
+          "name": "นาง นฤมล สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2552",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "HR-001-old-3-C1",
+          "name": "ด.ช. ธันวา สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2577",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "old-4",
@@ -994,6 +2645,34 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-4-F1",
+          "name": "นาย วิโรจน์ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-4-M1",
+          "name": "นาง นงนุช สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "old-5",
@@ -1017,6 +2696,43 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-5-F1",
+          "name": "นาย ชัยวัฒน์ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-5-M1",
+          "name": "นาง สายใจ สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-5-P1",
+          "name": "นาง มาลี สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2552",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "old-6",
@@ -1040,6 +2756,53 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-6-F1",
+          "name": "นาย สมพงษ์ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-6-M1",
+          "name": "นาง สมใจ สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-6-P1",
+          "name": "นาง จินตนา สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2552",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": [
+        {
+          "id": "HR-001-old-6-C1",
+          "name": "ด.ช. นะโม สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2577",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ]
+    },
   },
   {
     id: "old-7",
@@ -1063,6 +2826,34 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: true,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-7-F1",
+          "name": "นาย วิชัย สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-7-M1",
+          "name": "นาง สุภาพร สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [],
+      "children": []
+    },
   },
   {
     id: "old-8",
@@ -1086,6 +2877,43 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "lgbtq+",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-8-F1",
+          "name": "นาย ประเสริฐ สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-8-M1",
+          "name": "นาง นฤมล สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-8-P1",
+          "name": "ปราณี สร้างตั้น",
+          "gender": "lgbtq+",
+          "birthDate": "18/02/2548",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": []
+    },
   },
   {
     id: "old-9",
@@ -1109,6 +2937,43 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
     projects: [],
+    isSingle: false,
+    gender: "male",
+    empFamily: {
+      "father": [
+        {
+          "id": "HR-001-old-9-F1",
+          "name": "นาย สุรชัย สร้างตั้น",
+          "gender": "male",
+          "birthDate": "18/02/2522",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "mother": [
+        {
+          "id": "HR-001-old-9-M1",
+          "name": "นาง วรรณา สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2524",
+          "isBiological": true,
+          "isLegallyAdopted": false,
+          "specialStatus": "normal"
+        }
+      ],
+      "partner": [
+        {
+          "id": "HR-001-old-9-P1",
+          "name": "นาง สมศรี สร้างตั้น",
+          "gender": "female",
+          "birthDate": "18/02/2552",
+          "isLegallyMarried": true,
+          "specialStatus": "normal"
+        }
+      ],
+      "children": []
+    },
   },
 ];
 

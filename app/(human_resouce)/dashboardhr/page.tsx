@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   CheckCircle2,
   Users,
@@ -21,7 +23,10 @@ import { benefitsData, Benefits } from "@/data/benefit";
 const STORAGE_KEY = "edbms-benefits";
 
 export default function DashboardHrPage() {
+  const router = useRouter();
   const [claims, setClaims] = useState<Benefits[]>(benefitsData as Benefits[]);
+
+  useEffect(() => checkLogin(router, "/dashboardhr"), [router]);
   const [hydrated, setHydrated] = useState(false);
 
   // โหลดข้อมูลจาก localStorage เพื่อให้การเปลี่ยนสถานะคงอยู่จริง

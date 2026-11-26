@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useAdmin } from "@/components/AdminProvider";
 import { useApprovals } from "@/components/ApprovalProvider";
@@ -12,7 +15,10 @@ import { thaiDateTime } from "@/lib/format";
 const fmt = (n: number) => n.toLocaleString("th-TH");
 
 export default function ITOverviewPage() {
+  const router = useRouter();
   const { logs, stats } = useAdmin();
+
+  useEffect(() => checkLogin(router, "/it"), [router]);
   const { calc, getStatus, allRequests } = useApprovals();
 
   const todayCount = logs.filter((l) => l.at.startsWith(TODAY.slice(0, 10))).length;

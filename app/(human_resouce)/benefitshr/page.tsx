@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   Search,
   X,
@@ -31,7 +33,10 @@ const POLICIES_STORAGE_KEY = "edbms-benefit-policies";
 type ActiveTab = "review" | "edit_benefits" | "all_records";
 
 export default function BenefitsPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ActiveTab>("review");
+
+  useEffect(() => checkLogin(router, "/benefitshr"), [router]);
   const [hydrated, setHydrated] = useState(false);
 
   // ข้อมูลคำขอเบิกสวัสดิการ

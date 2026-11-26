@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   getPayCycleSettings,
   savePayCycleSettings,
@@ -9,7 +11,10 @@ import {
 import { Calendar, CheckCircle2, Info, Clock, AlertCircle } from "lucide-react";
 
 export default function PayCyclesPage() {
+  const router = useRouter();
   const [cutoffDay, setCutoffDay] = useState("25");
+
+  useEffect(() => checkLogin(router, "/pay-cycles"), [router]);
   const [payDay, setPayDay] = useState("30");
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);

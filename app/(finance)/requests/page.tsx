@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   PaymentRequestItem,
   getLivePaymentRequests,
@@ -9,7 +11,10 @@ import {
 import { Search, Plus, X, HeartHandshake, Layers, CheckCircle2, Clock } from "lucide-react";
 
 export default function RequestsPage() {
+  const router = useRouter();
   const [requests, setRequests] = useState<PaymentRequestItem[]>([]);
+
+  useEffect(() => checkLogin(router, "/requests"), [router]);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "benefit" | "general">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "approved" | "pending">("all");

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   Benefits,
   getLiveBenefitsData,
@@ -19,7 +21,10 @@ import {
 } from "lucide-react";
 
 export default function BenefitsManagementPage() {
+  const router = useRouter();
   const [benefitsList, setBenefitsList] = useState<Benefits[]>([]);
+
+  useEffect(() => checkLogin(router, "/benefits"), [router]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 

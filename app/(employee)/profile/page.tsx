@@ -1,12 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import { EmployeeDetailView } from "@/components/EmployeeDetailView";
+import { checkLogin } from "@/utils/login";
 
 export default function EmployeeProfilePage() {
+  const router = useRouter();
+
+  useEffect(() => checkLogin(router, "/profile"), [router]);
   return (
     <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
       <div className="w-full">

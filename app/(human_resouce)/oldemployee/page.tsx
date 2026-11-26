@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import { UserMinus, Search } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
@@ -19,8 +21,11 @@ import EmployeeModal from "@/components/EmployeeModal";
 const OLD_EMPLOYEES_STORAGE_KEY = "edbms-old-employees";
 
 export default function OldEmployeePage() {
+  const router = useRouter();
   const [employees, setEmployees] =
     useState<ExtendedEmployee[]>(mockOldEmployeesData);
+
+  useEffect(() => checkLogin(router, "/oldemployee"), [router]);
   const [hydrated, setHydrated] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEmployee, setSelectedEmployee] =
