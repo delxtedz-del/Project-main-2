@@ -31,7 +31,7 @@ export default function EmployeeProfilePage() {
           </div>
         </div>
 
-        {/* ดึงข้อมูลจาก localStorage (empCode) และ fetch จาก data/employee.ts อัตโนมัติ */}
+        {/* ดึงข้อมูลจาก localStorage (empCode) และ fetch จาก data/employees.ts อัตโนมัติ */}
         <EmployeeDetailView isOldEmployee={false} />
       </div>
     </div>

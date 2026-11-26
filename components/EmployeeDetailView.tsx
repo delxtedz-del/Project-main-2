@@ -15,7 +15,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/tailgrids/core/avatar";
-import { EmployeeProject, fetchEmployeeByCode } from "@/data/employee";
+import { EmployeeProject, fetchEmployeeByCode } from "@/data/employees";
 
 export interface EmployeeDetailData {
   id: string;
@@ -45,7 +45,7 @@ export interface EmployeeDetailData {
 }
 
 export interface EmployeeDetailViewProps {
-  /** ส่งข้อมูลพนักงานเข้ามาโดยตรง (ถ้าไม่ส่ง จะดึง user.empCode จาก localStorage แล้ว fetch จาก data/employee.ts) */
+  /** ส่งข้อมูลพนักงานเข้ามาโดยตรง (ถ้าไม่ส่ง จะดึง user.empCode จาก localStorage แล้ว fetch จาก data/employees.ts) */
   employee?: EmployeeDetailData | null;
   /** กำหนด empCode เอง (ถ้าไม่ส่ง จะอ่านจาก localStorage) */
   empCode?: string;

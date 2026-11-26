@@ -38,7 +38,7 @@ import {
   getEmployeeQuotasFast,
   syncEmployeeYearlyQuota,
 } from "@/data/benefitQuota";
-import { employees } from "@/data/employee";
+import { employees } from "@/data/employees";
 import { User } from "@/data/Login";
 import { cn } from "@/utils/cn";
 import { CalendarDate, getLocalTimeZone, today } from "@internationalized/date";
