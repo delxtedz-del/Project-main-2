@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useAdmin } from "@/components/AdminProvider";
-import { useApprovals } from "@/components/ApprovalProvider";
+import { useApprovals } from "@/components/manager/ApprovalProvider";
 import { TODAY } from "@/data/it";
 import { reserve, yearBudget } from "@/data/budget";
 import { thaiDateTime } from "@/lib/format";

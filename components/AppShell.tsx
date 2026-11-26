@@ -6,7 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import Clock from "@/components/Clock";
 import AdminProvider from "@/components/AdminProvider";
-import ApprovalProvider from "@/components/ApprovalProvider";
+import ApprovalProvider from "@/components/manager/ApprovalProvider";
 import {
   canAccessPath,
   getCredential,

@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Section from "@/components/Section";
-import ApprovalList from "@/components/ApprovalList";
-import FundSections from "@/components/FundCards";
+import ApprovalList from "@/components/manager/ApprovalList";
+import FundSections from "@/components/manager/FundCards";
 import { checkLogin } from "@/utils/login";
 
 export default function ApprovalsPage() {

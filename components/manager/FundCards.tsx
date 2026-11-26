@@ -1,6 +1,6 @@
 "use client";
 
-import Section from "./Section";
+import Section from "@/components/Section";
 import { reserve, yearBudget } from "@/data/budget";
 import { useApprovals } from "./ApprovalProvider";
 

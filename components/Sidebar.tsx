@@ -3,23 +3,109 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Dialog, Modal } from "react-aria-components";
+import { Backdrop } from "@/components/tailgrids/core/overlay";
 import { doLogout } from "@/utils/login";
+import { employees } from "@/data/employees";
 import {
-  LayoutGrid,
   LayoutDashboard,
   User,
-  Users,
   UserMinus,
-  HeartHandshake,
-  CreditCard,
+  HandHeart,
+  FileSearchCorner,
   History,
-  CheckSquare,
+  Wallet,
   LogOut,
-  ArrowRightLeft,
-  FileText,
-  CalendarDays,
-  BarChart3,
 } from "lucide-react";
+
+type IconProps = { className?: string };
+
+function BankEuroIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M3 20h18" />
+      <path d="M5 17h14" />
+      <path d="M3 9l9-5 9 5" />
+      <path d="M5 9v8" />
+      <path d="M19 9v8" />
+      <path d="M14 11.2a2.5 2.5 0 1 0 0 3.6" />
+      <path d="M10.5 13h3" />
+    </svg>
+  );
+}
+
+function WalletDollarIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v2" />
+      <path d="M3 5v6" />
+      <path d="M15 19h4a2 2 0 0 0 2-2v-2h-4a1 1 0 0 1 0-2h4v-2" />
+      <circle cx="8" cy="16" r="5" />
+      <path d="M9.5 14.3a1.5 1.5 0 0 0-1.5-.8c-.8 0-1.5.5-1.5 1.2s.7 1.1 1.5 1.3 1.5.5 1.5 1.3-.7 1.2-1.5 1.2a1.5 1.5 0 0 1-1.5-.8" />
+      <path d="M8 12.8v6.4" />
+    </svg>
+  );
+}
+
+function FilePercentIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6" />
+      <path d="M14 2v6h6" />
+      <path d="M20 8v4" />
+      <path d="M8 12h4" />
+      <path d="M8 16h3" />
+      <path d="M15 20l5-5" />
+      <circle cx="15.5" cy="15.5" r="0.75" fill="currentColor" stroke="none" />
+      <circle cx="19.5" cy="19.5" r="0.75" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function CurrencyTrendIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="8.5" r="5.5" />
+      <path d="M10 6.5h4" />
+      <path d="M10 8.5h4" />
+      <path d="M12 6.5c1.1 0 1.8.8 1.8 1.8s-.7 1.7-1.8 1.7h-1.5l2.5 2.5" />
+      <path d="M4 20l5.5-3.5 3.5 2 6.5-4" />
+      <path d="M16.5 14.5h3v3" />
+    </svg>
+  );
+}
 
 type MenuCategory = "HR" | "FIN" | "EMP" | "MD" | "IT";
 
@@ -33,28 +119,28 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   // ฝ่ายบุคคล
-  { name: "ภาพรวม", href: "/dashboardhr", icon: LayoutGrid, matchHrefs: ["/dashboardhr"], category: "HR" },
+  { name: "ภาพรวม", href: "/dashboardhr", icon: LayoutDashboard, matchHrefs: ["/dashboardhr"], category: "HR" },
   { name: "พนักงาน", href: "/employees", icon: User, matchHrefs: ["/employees"], category: "HR" },
   { name: "พนักงานเก่า", href: "/oldemployee", icon: UserMinus, matchHrefs: ["/oldemployee"], category: "HR" },
-  { name: "จัดการสวัสดิการ", href: "/benefitshr", icon: HeartHandshake, matchHrefs: ["/benefitshr"], category: "HR" },
+  { name: "จัดการสวัสดิการ", href: "/benefitshr", icon: HandHeart, matchHrefs: ["/benefitshr"], category: "HR" },
   // ฝ่ายการเงิน
-  { name: "การเงินและบัญชี", href: "/finance", icon: CreditCard, matchHrefs: ["/finance"], category: "FIN" },
-  { name: "รายการโอนเงิน", href: "/transfers", icon: ArrowRightLeft, matchHrefs: ["/transfers"], category: "FIN" },
-  { name: "คำขอจ่ายเงิน", href: "/requests", icon: FileText, matchHrefs: ["/requests"], category: "FIN" },
-  { name: "รอบการจ่ายเงิน", href: "/pay-cycles", icon: CalendarDays, matchHrefs: ["/pay-cycles"], category: "FIN" },
-  { name: "รายงาน", href: "/reports", icon: BarChart3, matchHrefs: ["/reports"], category: "FIN" },
+  { name: "การเงินและบัญชี", href: "/finance", icon: BankEuroIcon, matchHrefs: ["/finance"], category: "FIN" },
+  { name: "รายการโอนเงิน", href: "/transfers", icon: Wallet, matchHrefs: ["/transfers"], category: "FIN" },
+  { name: "คำขอจ่ายเงิน", href: "/requests", icon: WalletDollarIcon, matchHrefs: ["/requests"], category: "FIN" },
+  { name: "รอบการจ่ายเงิน", href: "/pay-cycles", icon: FilePercentIcon, matchHrefs: ["/pay-cycles"], category: "FIN" },
+  { name: "รายงาน", href: "/reports", icon: CurrencyTrendIcon, matchHrefs: ["/reports"], category: "FIN" },
   // ฝ่ายพนักงาน
-  { name: "ภาพรวมพนักงาน", href: "/dashboard", icon: CreditCard, matchHrefs: ["/dashboard"], category: "EMP" },
-  { name: "การเบิกสวัสดิการ", href: "/claim", icon: CreditCard, matchHrefs: ["/claim"], category: "EMP" },
-  { name: "ประวัติการเบิกสวัสดิการ", href: "/historyclaim", icon: CreditCard, matchHrefs: ["/historyclaim"], category: "EMP" },
+  { name: "ภาพรวมพนักงาน", href: "/dashboard", icon: LayoutDashboard, matchHrefs: ["/dashboard"], category: "EMP" },
+  { name: "การเบิกสวัสดิการ", href: "/claim", icon: FileSearchCorner, matchHrefs: ["/claim"], category: "EMP" },
+  { name: "ประวัติการเบิกสวัสดิการ", href: "/historyclaim", icon: History, matchHrefs: ["/historyclaim"], category: "EMP" },
   { name: "ข้อมูลส่วนตัว", href: "/profile", icon: User, matchHrefs: ["/profile"], category: "EMP" },
   // ฝ่ายหัวหน้า
-  { name: "ภาพรวมงบประมาณ", href: "/benefits", icon: LayoutDashboard, matchHrefs: ["/benefits", "/budget"], category: "MD"},
-  { name: "พิจารณาและอนุมัติ", href: "/approvals", icon: CheckSquare, matchHrefs: ["/approvals"], category: "MD"},
+  { name: "ภาพรวมงบประมาณ", href: "/benefitsit", icon: LayoutDashboard, matchHrefs: ["/benefitsit"], category: "MD"},
+  { name: "พิจารณาและอนุมัติ", href: "/approvals", icon: User, matchHrefs: ["/approvals"], category: "MD"},
   // ฝ่าย IT
-  { name: "ภาพรวม", href: "/it", icon: CheckSquare, matchHrefs: ["/it"], category: "IT"},
-  { name: "จัดการสิทธิ์", href: "/access", icon: LayoutDashboard, matchHrefs: ["/access"], category: "IT"},
-  { name: "บันทึกการใช้งาน", href: "/logs", icon: CheckSquare, matchHrefs: ["/logs"], category: "IT"},
+  { name: "ภาพรวม", href: "/it", icon: LayoutDashboard, matchHrefs: ["/it"], category: "IT"},
+  { name: "จัดการสิทธิ์", href: "/access", icon: User, matchHrefs: ["/access"], category: "IT"},
+  { name: "บันทึกการใช้งาน", href: "/logs", icon: History, matchHrefs: ["/logs"], category: "IT"},
 ];
 
 export type SidebarVariant = "auto" | "hr" | "fin" | "employee" | "it" | "md";
@@ -72,19 +158,40 @@ export interface SidebarProps {
 export default function Sidebar({ variant = "auto", user, onLogout }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [dotCount, setDotCount] = useState(1);
   const [storedUser, setStoredUser] = useState<{
     empCode?: string;
+    name?: string;
     role?: string;
+    avatarUrl?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!isLoggingOut) return;
+
+    const interval = setInterval(() => {
+      setDotCount((prev) => (prev % 3) + 1);
+    }, 400);
+
+    return () => clearInterval(interval);
+  }, [isLoggingOut]);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem("credential");
       if (raw) {
         const parsed = JSON.parse(raw);
+        const empCode = parsed?.empCode;
+        const matchedEmployee = empCode
+          ? employees.find((emp) => emp.empCode === empCode)
+          : undefined;
+
         setStoredUser({
-          empCode: parsed?.empCode,
+          empCode,
+          name: matchedEmployee?.name,
           role: parsed?.role,
+          avatarUrl: matchedEmployee?.avatarUrl,
         });
       } else {
         setStoredUser(null);
@@ -103,10 +210,11 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     .toUpperCase();
 
   const currentUser = {
-    name: user?.name || storedUser?.empCode || "นาย ปฏิพัทธ์ สร้างตั้น",
+    name: user?.name || storedUser?.name || storedUser?.empCode || "นาย ปฏิพัทธ์ สร้างตั้น",
     role: normalizedRole,
-    avatarUrl: 
+    avatarUrl:
       user?.avatarUrl ||
+      storedUser?.avatarUrl ||
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
   };
 
@@ -152,11 +260,19 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     : [];
   const empMenuItems = menuItems.filter((item) => item.category === "EMP");
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setDotCount(1);
+    setIsLoggingOut(true);
+
     if (onLogout) {
-      onLogout();
+      try {
+        await onLogout();
+      } finally {
+        setIsLoggingOut(false);
+      }
     } else {
-      doLogout(router, "/login");
+      await doLogout(router, "/login");
     }
   };
 
@@ -239,12 +355,34 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
 
           <button
             onClick={handleLogout}
+            disabled={isLoggingOut}
             title="ออกจากระบบ"
-            className="text-zinc-500 hover:text-zinc-900 p-1.5 transition-colors cursor-pointer shrink-0"
+            className="text-zinc-500 hover:text-zinc-900 p-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LogOut className="size-4" />
           </button>
       </div>
+      <Backdrop
+        isOpen={isLoggingOut}
+        isDismissable={false}
+        isKeyboardDismissDisabled={true}
+        className="z-9999 bg-white/80 backdrop-blur-md flex items-center justify-center p-4"
+      >
+        <Modal className="outline-none">
+          <Dialog
+            aria-label="กำลังออกจากระบบ..."
+            className="flex flex-col items-center justify-center gap-4 font-line-seed-sans-th select-none outline-none"
+          >
+            <div className="size-11 rounded-full border-[3.5px] border-teal-800/20 border-t-teal-800 animate-spin" />
+            <p className="text-base font-medium text-zinc-800 flex items-center">
+              <span>กำลังออกจากระบบ</span>
+              <span className="inline-block w-4 text-left" aria-hidden="true">
+                {".".repeat(dotCount)}
+              </span>
+            </p>
+          </Dialog>
+        </Modal>
+      </Backdrop>
     </aside>
   );
 }

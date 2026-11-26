@@ -5,7 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
-import { useApprovals } from "@/components/ApprovalProvider";
+import { useApprovals } from "@/components/manager/ApprovalProvider";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxInputWrapper,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/tailgrids/core/combobox";
 import {
   reserve,
   monthNames,
@@ -79,26 +88,63 @@ export default function BenefitsBudgetPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="year-select" className="text-sm font-medium text-gray-600">
+        <div className="flex items-center gap-2.5">
+          <label
+            id="year-select-label"
+            className="text-sm font-medium whitespace-nowrap text-gray-600"
+          >
             เลือกปีงบประมาณ:
           </label>
-          <select
-            id="year-select"
-            value={year}
-            onChange={(e) => {
-              setYear(Number(e.target.value));
-              setOpen([]);
-            }}
-            aria-label="เลือกปีงบประมาณ"
-            className="cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-[#105647]"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                ปี พ.ศ. {y}
-              </option>
-            ))}
-          </select>
+          <div className="w-44">
+            <Combobox
+              aria-labelledby="year-select-label"
+              value={String(year)}
+              inputValue={`ปี พ.ศ. ${year}`}
+              onChange={(key) => {
+                if (key) {
+                  setYear(Number(key));
+                  setOpen([]);
+                }
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+              }}
+              defaultFilter={() => true}
+              className="gap-0"
+            >
+              <ComboboxInputWrapper className="min-h-10.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15">
+                <ComboboxInput
+                  readOnly
+                  style={{ outline: "none", boxShadow: "none" }}
+                  className="min-h-10.5 cursor-pointer rounded-xl pr-10 pl-4 text-sm font-medium text-gray-700 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+                />
+                <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+              </ComboboxInputWrapper>
+
+              <ComboboxContent
+                offset={6}
+                className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+              >
+                <ComboboxList className="p-1.5">
+                  {[...years]
+                    .sort((a, b) => b - a)
+                    .map((y) => {
+                      const label = `ปี พ.ศ. ${y}`;
+                      return (
+                        <ComboboxItem
+                          key={y}
+                          id={String(y)}
+                          textValue={label}
+                          className="rounded-lg py-2 pr-3 pl-8 text-sm font-medium text-gray-800 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                        >
+                          {label}
+                        </ComboboxItem>
+                      );
+                    })}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+          </div>
         </div>
       </div>
 

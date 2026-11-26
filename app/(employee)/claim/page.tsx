@@ -93,9 +93,6 @@ const CLAIM_MOCK_CONFIG = {
 const MAX_FILE_SIZE_BYTES = CLAIM_MOCK_CONFIG.maxFileSizeMB * 1024 * 1024;
 const ACCEPTED_FILE_ATTR = CLAIM_MOCK_CONFIG.allowedFileExtensions.join(",");
 
-const FAMILY_RELATIONS = ["บิดา", "มารดา", "คู่สมรส", "บุตร"];
-const BIRTH_FAMILY_RELATIONS = ["คู่สมรส", "บุตร"];
-
 const ATTACHMENT_LABELS: Record<string, string> = {
   "BEN-01": "รูปถ่ายความเสียหาย / หลักฐานที่อยู่",
   "BEN-02": "ใบเสร็จ/ใบรับรองแพทย์",
@@ -195,7 +192,9 @@ export default function ClaimPage() {
   const [benefitSearchText, setBenefitSearchText] = useState<string>("");
   const [claimAs, setClaimAs] = useState<ClaimAsMode>("self");
   const [selectedFamilyMember, setSelectedFamilyMember] = useState<string>("");
+  const [familySearchText, setFamilySearchText] = useState<string>("");
   const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string>("");
+  const [employeeSearchText, setEmployeeSearchText] = useState<string>("");
 
   const [documentDate, setDocumentDate] = useState<string>("");
 
@@ -435,6 +434,24 @@ export default function ClaimPage() {
         ))
       : userBenefits;
 
+  const activeEmployee = useMemo(
+    () => employees.find((emp) => emp.empCode === activeEmpCode) ?? null,
+    [activeEmpCode]
+  );
+
+  const eligibleBirthPartner = useMemo(() => {
+    if (!activeEmployee?.empFamily?.partner) return null;
+    return (
+      activeEmployee.empFamily.partner.find(
+        (p) => p.gender === "female" && p.isLegallyMarried === true
+      ) ?? null
+    );
+  }, [activeEmployee]);
+
+  const canClaimBirthSelf = activeEmployee?.gender === "female";
+  const canClaimBirthFamily = Boolean(eligibleBirthPartner);
+  const isBirthBenefitEligible = canClaimBirthSelf || canClaimBirthFamily;
+
   // ใช้ค่าโควต้าปีปัจจุบันจาก localStorage ทันที (ไม่ต้องคำนวณใหม่ทุกรอบ)
   const quotaList = useMemo(() => {
     void quotaVersion;
@@ -447,14 +464,22 @@ export default function ClaimPage() {
     );
   }, [activeEmpCode, policies, activeClaims, quotaVersion]);
 
+  const isQuotaUnavailable = (q: BenefitQuotaInfo) =>
+    q.policy.id === "BEN-06" && !isBirthBenefitEligible;
+
   const availableQuotas = useMemo(
-    () => quotaList.filter((q) => !q.isExhausted),
-    [quotaList]
+    () => quotaList.filter((q) => !q.isExhausted && !isQuotaUnavailable(q)),
+    [quotaList, isBirthBenefitEligible]
   );
 
   const exhaustedQuotas = useMemo(
-    () => quotaList.filter((q) => q.isExhausted),
-    [quotaList]
+    () => quotaList.filter((q) => q.isExhausted && !isQuotaUnavailable(q)),
+    [quotaList, isBirthBenefitEligible]
+  );
+
+  const unavailableQuotas = useMemo(
+    () => quotaList.filter((q) => isQuotaUnavailable(q)),
+    [quotaList, isBirthBenefitEligible]
   );
 
   const selectedQuota: BenefitQuotaInfo | null = useMemo(
@@ -499,6 +524,15 @@ export default function ClaimPage() {
 
     if (newId === "BEN-03" || newId === "BEN-07") {
       setClaimAs("family");
+    } else if (newId === "BEN-06") {
+      if (canClaimBirthSelf) {
+        setClaimAs("self");
+      } else if (canClaimBirthFamily && eligibleBirthPartner) {
+        setClaimAs("family");
+        setSelectedFamilyMember(eligibleBirthPartner.name);
+      } else {
+        setClaimAs("self");
+      }
     } else {
       setClaimAs("self");
     }
@@ -654,6 +688,11 @@ export default function ClaimPage() {
 
     if (selectedQuota?.isExhausted) {
       setFormError("สวัสดิการนี้ใช้สิทธิ์ครบแล้ว ไม่สามารถยื่นเบิกเพิ่มได้");
+      return;
+    }
+
+    if (selectedPolicy.id === "BEN-06" && !isBirthBenefitEligible) {
+      setFormError("คุณไม่เข้าเงื่อนไขในการเบิกสวัสดิการนี้");
       return;
     }
 
@@ -858,17 +897,66 @@ export default function ClaimPage() {
     selectedPolicy?.id === "BEN-07";
 
   const showSelfOption =
-    selectedPolicy?.id !== "BEN-03" && selectedPolicy?.id !== "BEN-07";
+    selectedPolicy?.id === "BEN-06"
+      ? canClaimBirthSelf
+      : selectedPolicy?.id !== "BEN-03" && selectedPolicy?.id !== "BEN-07";
 
   const showFamilyOption =
     selectedPolicy?.id === "BEN-03" ||
-    selectedPolicy?.id === "BEN-06" ||
-    selectedPolicy?.id === "BEN-07";
+    selectedPolicy?.id === "BEN-07" ||
+    (selectedPolicy?.id === "BEN-06" && canClaimBirthFamily);
 
-  const familyRelationOptions =
-    selectedPolicy?.id === "BEN-06"
-      ? BIRTH_FAMILY_RELATIONS
-      : FAMILY_RELATIONS;
+  const familyMemberOptions = useMemo(() => {
+    const family = activeEmployee?.empFamily;
+    if (!family) return [];
+
+    const groups: Array<{
+      members: Array<{ id: string; name: string }>;
+      relation: string;
+    }> = [
+      { members: family.father ?? [], relation: "บิดา" },
+      { members: family.mother ?? [], relation: "มารดา" },
+      { members: family.partner ?? [], relation: "คู่สมรส" },
+      { members: family.children ?? [], relation: "บุตร" },
+    ];
+
+    return groups.flatMap(({ members, relation }) =>
+      members.map((member) => ({
+        id: member.id,
+        label: `${member.name} (${relation})`,
+        value: `${member.name} (${relation})`,
+      }))
+    );
+  }, [activeEmployee]);
+
+  const employeeOptions = useMemo(
+    () =>
+      selectedPolicy?.id === "BEN-06"
+        ? employees.filter((emp) => emp.gender === "female")
+        : employees,
+    [selectedPolicy?.id]
+  );
+
+  const selectedFamilyLabel = useMemo(
+    () =>
+      familyMemberOptions.find((m) => m.value === selectedFamilyMember)?.label ??
+      selectedFamilyMember,
+    [familyMemberOptions, selectedFamilyMember]
+  );
+
+  const selectedEmployeeLabel = useMemo(() => {
+    if (!selectedEmployeeCode) return "";
+    const emp = employees.find((e) => e.empCode === selectedEmployeeCode);
+    return emp ? `${emp.empCode} - ${emp.name}` : selectedEmployeeCode;
+  }, [selectedEmployeeCode]);
+
+  useEffect(() => {
+    setFamilySearchText(selectedFamilyLabel);
+  }, [selectedFamilyLabel]);
+
+  useEffect(() => {
+    setEmployeeSearchText(selectedEmployeeLabel);
+  }, [selectedEmployeeLabel]);
 
   const employeeDropdownPlaceholder =
     selectedPolicy?.id === "BEN-03" || selectedPolicy?.id === "BEN-06"
@@ -1142,9 +1230,12 @@ export default function ClaimPage() {
                 value={selectedPolicyId || null}
                 inputValue={benefitSearchText}
                 onInputChange={setBenefitSearchText}
-                onChange={(key) =>
-                  resetFormFields((key as BenefitPolicyId) || "")
-                }
+                onChange={(key) => {
+                  resetFormFields((key as BenefitPolicyId) || "");
+                  if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                  }
+                }}
                 onOpenChange={(isOpen) => {
                   if (!isOpen) {
                     setBenefitSearchText(selectedPolicy?.name ?? "");
@@ -1162,17 +1253,18 @@ export default function ClaimPage() {
               >
                 <ComboboxInputWrapper
                   className={cn(
-                    "min-h-11 cursor-pointer rounded-lg border border-gray-400 bg-white transition",
+                    "min-h-11 cursor-pointer rounded-lg border border-gray-400 bg-white transition outline-none",
                     "hover:border-anyprimary-green-700 hover:bg-emerald-50/20",
-                    "focus-within:border-anyprimary-green-700 focus-within:ring-4 focus-within:ring-anyprimary-green-700/15",
+                    "focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
                     isPolicyInvalid && ERROR_INPUT_CLASS
                   )}
                 >
                   <ComboboxInput
                     placeholder="[ กรุณาเลือก ]"
-                    className="min-h-11 cursor-pointer pr-10 pl-3.5 text-sm font-normal text-black placeholder:text-gray-400"
+                    style={{ outline: "none", boxShadow: "none" }}
+                    className="min-h-11 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
                   />
-                  <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 hover:text-black data-focused:text-black" />
+                  <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
                 </ComboboxInputWrapper>
 
                 <ComboboxContent
@@ -1229,6 +1321,32 @@ export default function ClaimPage() {
                         ))}
                       </ComboboxSection>
                     )}
+
+                    {unavailableQuotas.length > 0 && (
+                      <ComboboxSection>
+                        <ComboboxHeader className="px-3 py-2">
+                          <div className="flex items-center gap-3 text-xs font-medium text-gray-500">
+                            <div className="h-px flex-1 border-t border-dashed border-gray-300" />
+                            <span>ไม่สามารถใช้ได้</span>
+                            <div className="h-px flex-1 border-t border-dashed border-gray-300" />
+                          </div>
+                        </ComboboxHeader>
+                        {unavailableQuotas.map((q) => (
+                          <ComboboxItem
+                            key={q.policy.id}
+                            id={q.policy.id}
+                            isDisabled
+                            textValue={q.policy.name}
+                            className="rounded-md py-2 pr-3 pl-8 text-sm font-normal text-gray-400 data-disabled:text-gray-400"
+                          >
+                            <div className="flex w-full items-center justify-between gap-4">
+                              <span className="truncate">{q.policy.name}</span>
+                              <span className="shrink-0">ไม่สามารถใช้ได้</span>
+                            </div>
+                          </ComboboxItem>
+                        ))}
+                      </ComboboxSection>
+                    )}
                   </ComboboxList>
 
                   <ComboboxEmpty className="py-5 text-sm text-gray-500">
@@ -1269,29 +1387,102 @@ export default function ClaimPage() {
                           type="radio"
                           name="claimAs"
                           checked={claimAs === "family"}
-                          onChange={() => setClaimAs("family")}
+                          onChange={() => {
+                            setClaimAs("family");
+                            if (
+                              selectedPolicy?.id === "BEN-06" &&
+                              eligibleBirthPartner
+                            ) {
+                              setSelectedFamilyMember(
+                                eligibleBirthPartner.name
+                              );
+                            }
+                          }}
                           className="size-4 accent-anyprimary-green-700"
                         />
                         <span>ครอบครัว</span>
                       </label>
-                      <select
-                        disabled={claimAs !== "family"}
-                        value={selectedFamilyMember}
-                        onChange={(e) =>
-                          setSelectedFamilyMember(e.target.value)
-                        }
-                        className={cn(
-                          "min-w-55 flex-1 cursor-pointer rounded-lg border border-gray-400 bg-white px-3 py-2 text-sm text-black transition outline-none hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400",
-                          isFamilyInvalid && ERROR_INPUT_CLASS
-                        )}
-                      >
-                        <option value="">[ กรุณาเลือกบุคคลในครอบครัว ]</option>
-                        {familyRelationOptions.map((rel) => (
-                          <option key={rel} value={rel}>
-                            {rel}
-                          </option>
-                        ))}
-                      </select>
+                      {selectedPolicy?.id === "BEN-06" &&
+                      eligibleBirthPartner ? (
+                        <input
+                          type="text"
+                          readOnly
+                          disabled={claimAs !== "family"}
+                          value={eligibleBirthPartner.name}
+                          className="min-w-55 flex-1 cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 outline-none disabled:text-gray-400"
+                        />
+                      ) : (
+                        <div className="min-w-55 flex-1">
+                          <Combobox
+                            aria-label="เลือกบุคคลในครอบครัว"
+                            isDisabled={claimAs !== "family"}
+                            value={selectedFamilyMember || null}
+                            inputValue={familySearchText}
+                            onInputChange={setFamilySearchText}
+                            onChange={(key) => {
+                              setSelectedFamilyMember((key as string) || "");
+                              if (document.activeElement instanceof HTMLElement) {
+                                document.activeElement.blur();
+                              }
+                            }}
+                            onOpenChange={(isOpen) => {
+                              if (!isOpen) {
+                                setFamilySearchText(selectedFamilyLabel);
+                              }
+                            }}
+                            defaultFilter={(textValue, filterValue) => {
+                              if (
+                                !filterValue ||
+                                filterValue === selectedFamilyLabel
+                              ) {
+                                return true;
+                              }
+                              return textValue
+                                .toLowerCase()
+                                .includes(filterValue.toLowerCase());
+                            }}
+                            className="gap-0"
+                          >
+                            <ComboboxInputWrapper
+                              className={cn(
+                                "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
+                                claimAs !== "family"
+                                  ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
+                                  : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
+                                isFamilyInvalid && ERROR_INPUT_CLASS
+                              )}
+                            >
+                              <ComboboxInput
+                                placeholder="[ กรุณาเลือกบุคคลในครอบครัว ]"
+                                style={{ outline: "none", boxShadow: "none" }}
+                                className="min-h-10.5 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:text-gray-400"
+                              />
+                              <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+                            </ComboboxInputWrapper>
+
+                            <ComboboxContent
+                              offset={6}
+                              className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+                            >
+                              <ComboboxList className="max-h-64 overflow-y-auto p-1.5">
+                                {familyMemberOptions.map((member) => (
+                                  <ComboboxItem
+                                    key={member.id}
+                                    id={member.value}
+                                    textValue={member.label}
+                                    className="rounded-lg py-2 pr-3 pl-8 text-sm font-normal text-gray-900 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                                  >
+                                    {member.label}
+                                  </ComboboxItem>
+                                ))}
+                              </ComboboxList>
+                              <ComboboxEmpty className="py-4 text-sm text-gray-500">
+                                ไม่พบข้อมูลบุคคลในครอบครัว
+                              </ComboboxEmpty>
+                            </ComboboxContent>
+                          </Combobox>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1307,24 +1498,79 @@ export default function ClaimPage() {
                         />
                         <span>พนักงาน</span>
                       </label>
-                      <select
-                        disabled={claimAs !== "employee"}
-                        value={selectedEmployeeCode}
-                        onChange={(e) =>
-                          setSelectedEmployeeCode(e.target.value)
-                        }
-                        className={cn(
-                          "min-w-55 flex-1 cursor-pointer rounded-lg border border-gray-400 bg-white px-3 py-2 text-sm text-black transition outline-none hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400",
-                          isEmployeeInvalid && ERROR_INPUT_CLASS
-                        )}
-                      >
-                        <option value="">{employeeDropdownPlaceholder}</option>
-                        {employees.map((emp) => (
-                          <option key={emp.empCode} value={emp.empCode}>
-                            {emp.empCode} - {emp.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="min-w-55 flex-1">
+                        <Combobox
+                          aria-label="เลือกพนักงาน"
+                          isDisabled={claimAs !== "employee"}
+                          value={selectedEmployeeCode || null}
+                          inputValue={employeeSearchText}
+                          onInputChange={setEmployeeSearchText}
+                          onChange={(key) => {
+                            setSelectedEmployeeCode((key as string) || "");
+                            if (document.activeElement instanceof HTMLElement) {
+                              document.activeElement.blur();
+                            }
+                          }}
+                          onOpenChange={(isOpen) => {
+                            if (!isOpen) {
+                              setEmployeeSearchText(selectedEmployeeLabel);
+                            }
+                          }}
+                          defaultFilter={(textValue, filterValue) => {
+                            if (
+                              !filterValue ||
+                              filterValue === selectedEmployeeLabel
+                            ) {
+                              return true;
+                            }
+                            return textValue
+                              .toLowerCase()
+                              .includes(filterValue.toLowerCase());
+                          }}
+                          className="gap-0"
+                        >
+                          <ComboboxInputWrapper
+                            className={cn(
+                              "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
+                              claimAs !== "employee"
+                                ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
+                                : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
+                              isEmployeeInvalid && ERROR_INPUT_CLASS
+                            )}
+                          >
+                            <ComboboxInput
+                              placeholder={employeeDropdownPlaceholder}
+                              style={{ outline: "none", boxShadow: "none" }}
+                              className="min-h-10.5 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:text-gray-400"
+                            />
+                            <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+                          </ComboboxInputWrapper>
+
+                          <ComboboxContent
+                            offset={6}
+                            className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+                          >
+                            <ComboboxList className="max-h-64 overflow-y-auto p-1.5">
+                              {employeeOptions.map((emp) => {
+                                const label = `${emp.empCode} - ${emp.name}`;
+                                return (
+                                  <ComboboxItem
+                                    key={emp.empCode}
+                                    id={emp.empCode}
+                                    textValue={label}
+                                    className="rounded-lg py-2 pr-3 pl-8 text-sm font-normal text-gray-900 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                                  >
+                                    {label}
+                                  </ComboboxItem>
+                                );
+                              })}
+                            </ComboboxList>
+                            <ComboboxEmpty className="py-4 text-sm text-gray-500">
+                              ไม่พบข้อมูลพนักงาน
+                            </ComboboxEmpty>
+                          </ComboboxContent>
+                        </Combobox>
+                      </div>
                     </div>
                   )}
                 </div>

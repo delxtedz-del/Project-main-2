@@ -24,7 +24,7 @@ export const getDefaultPathByRole = (role?: string): string => {
     case "FIN":
       return "/finance";
     case "MD":
-      return "/benefits";
+      return "/benefitsit";
     case "IT":
       return "/it";
     case "EMP":
@@ -94,22 +94,20 @@ export const checkLogin = (router: Router, returnPath: string) => {
   }
 };
 
-export const doLogout = (router: Router, returnPath: string = "/login") => {
+export const doLogout = async (
+  router: Router,
+  returnPath: string = "/login"
+): Promise<void> => {
   const credential = getCredential();
   if (credential) {
-    logout(credential.token)
-      .then(() => {})
-      .catch(() => {})
-      .finally(() => {
-        localStorage.removeItem("credential");
-        localStorage.removeItem("currentUser");
-        router.replace(returnPath);
-        router.refresh();
-      });
-  } else {
-    localStorage.removeItem("credential");
-    localStorage.removeItem("currentUser");
-    router.replace(returnPath);
-    router.refresh();
+    try {
+      await logout(credential.token);
+    } catch {
+      // ignore logout error and clear local session anyway
+    }
   }
+  localStorage.removeItem("credential");
+  localStorage.removeItem("currentUser");
+  router.replace(returnPath);
+  router.refresh();
 };
