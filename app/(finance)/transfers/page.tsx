@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
 import { TableTransfers } from "@/components/TableTransfers";
+import { SearchInput } from "@/components/SearchInput";
+import {
+  ClaimActionToastQueue,
+  ClaimToastItem,
+} from "@/components/claim/ClaimActionToast";
 import {
   TransferItem,
   getLiveTransfers,
   addTransfer,
-  toggleTransferStatus,
+  updateTransferStatus,
 } from "@/data/finance";
-import { Search, Plus, X, ArrowUpDown } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 export default function TransfersPage() {
   const router = useRouter();
@@ -27,13 +32,37 @@ export default function TransfersPage() {
     category: "ทั่วไป",
   });
 
+  const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
+
+  const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setToastQueue((prev) => [...prev, { ...item, id }]);
+  }, []);
+
+  const handleDequeueToast = useCallback((id: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
   useEffect(() => {
     setTransfers(getLiveTransfers());
   }, []);
 
-  const handleToggleStatus = (id: string) => {
-    const updated = toggleTransferStatus(id);
+  const handleApproveStatus = (id: string) => {
+    const target = transfers.find((t) => t.id === id);
+    if (!target || target.status !== "pending") return;
+
+    const updated = updateTransferStatus(id, "approved");
     setTransfers(updated);
+
+    enqueueToast({
+      message: "เปลี่ยนสถานะเป็นอนุมัติเรียบร้อยแล้ว",
+      undoLabel: "เลิกทำ",
+      duration: 5000,
+      onUndo: () => {
+        const reverted = updateTransferStatus(id, "pending");
+        setTransfers(reverted);
+      },
+    });
   };
 
   const handleAddTransfer = (e: React.FormEvent) => {
@@ -97,16 +126,13 @@ export default function TransfersPage() {
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-4">
         {/* Search & Filter Controls */}
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ค้นหาผู้รับโอน / เลขอ้างอิง / หมวดหมู่"
-              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:bg-white transition"
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="ค้นหาผู้รับโอน / เลขอ้างอิง / หมวดหมู่"
+            ariaLabel="ค้นหาผู้รับโอน เลขอ้างอิง หรือหมวดหมู่"
+            className="w-full md:w-80 lg:w-96"
+          />
 
           {/* Filter Pills */}
           <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-medium self-start md:self-auto">
@@ -146,7 +172,7 @@ export default function TransfersPage() {
         </div>
 
         {/* Transfers Table */}
-        <TableTransfers items={filteredTransfers} onToggleStatus={handleToggleStatus} />
+        <TableTransfers items={filteredTransfers} onApprove={handleApproveStatus} />
       </div>
 
       {/* Modal Add Transfer */}
@@ -246,6 +272,11 @@ export default function TransfersPage() {
           </div>
         </div>
       )}
+
+      <ClaimActionToastQueue
+        queue={toastQueue}
+        onDequeue={handleDequeueToast}
+      />
     </div>
   );
 }

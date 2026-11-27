@@ -216,7 +216,11 @@ export function getLiveSystemStats(): SystemStats {
 
   // จำนวนที่อนุมัติแล้ว
   const approvedClaimsCount = liveClaims.filter(
-    (c) => c.status === "approved" || c.status === "success"
+    (c) =>
+      c.status === "approved_hr" ||
+      c.status === "pending_fin" ||
+      c.status === "approved_fin" ||
+      c.status === "success"
   ).length;
 
   // จำนวนที่รอพิจารณา
@@ -224,7 +228,9 @@ export function getLiveSystemStats(): SystemStats {
     (c) => c.status === "pending_hr" || c.status === "pending_document"
   ).length;
 
-  const rejectedClaimsCount = liveClaims.filter((c) => c.status === "rejected").length;
+  const rejectedClaimsCount = liveClaims.filter(
+    (c) => c.status === "rejected_hr" || c.status === "rejected_fin"
+  ).length;
 
   // งบประมาณปี 2569
   const year2569Expenses = getLiveBudgetExpenses(2569);

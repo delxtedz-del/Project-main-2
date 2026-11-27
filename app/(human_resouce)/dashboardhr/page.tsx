@@ -13,6 +13,7 @@ import {
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import { ClaimHistorySection } from "@/components/claim/ClaimHistorySection";
+import { isApprovedOrPaidStatus } from "@/data/benefit";
 import { useBenefitClaims } from "@/hooks/useBenefitsStore";
 
 export default function DashboardHrPage() {
@@ -29,9 +30,7 @@ export default function DashboardHrPage() {
   const pendingCount = claims.filter(
     (b) => b.status === "pending_hr" || b.status === "pending_document"
   ).length;
-  const approvedClaims = claims.filter(
-    (b) => b.status === "approved" || b.status === "success"
-  );
+  const approvedClaims = claims.filter((b) => isApprovedOrPaidStatus(b.status));
   const approvedCount = approvedClaims.length;
   const approvedTotalAmount = approvedClaims.reduce(
     (sum, b) => sum + (b.approvedAmount || b.amountRequested || 0),

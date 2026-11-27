@@ -131,10 +131,10 @@ export const initialRequests: BudgetRequest[] = [
 ];
 
 /**
- * ดึงรายการคำขออนุมัติทั้งหมด โดยเชื่อมต่อคำขอเบิกสวัสดิการสดจาก data/benefit.ts
+ * ดึงรายการคำขออนุมัติทั้งหมด โดยเชื่อมต่อคำขอเบิกสวัสดิการสดจาก Store กลาง
  */
-export function getLiveBudgetRequests(): BudgetRequest[] {
-  const claims = getLiveBenefitsData();
+export function getLiveBudgetRequests(liveClaims?: Benefits[]): BudgetRequest[] {
+  const claims = liveClaims ?? getLiveBenefitsData();
   const claimRequests: BudgetRequest[] = [];
 
   for (const claim of claims) {
@@ -163,31 +163,39 @@ export function getLiveBudgetRequests(): BudgetRequest[] {
 }
 
 /**
- * ดึงรายการใช้จ่ายทั้งหมดของปีที่ระบุ โดยเชื่อมต่อรายการที่ได้รับอนุมัติสดจาก data/benefit.ts
+ * ดึงรายการใช้จ่ายทั้งหมดของปีที่ระบุ โดยเชื่อมต่อเฉพาะรายการที่ฝ่ายการเงินจ่ายเงินสำเร็จแล้ว (status === "success")
+ * เพื่อให้นับตัดยอดจริงตรงกันทั้งฝ่ายการเงินและผู้บริหาร
  */
-export function getLiveBudgetExpenses(year: number = 2569): Expense[] {
+export function getLiveBudgetExpenses(
+  year: number = 2569,
+  liveClaims?: Benefits[]
+): Expense[] {
   const baseExpenses = initialExpenses.filter((x) => x.year === year);
-  const claims = getLiveBenefitsData();
-  const liveApprovedExpenses: Expense[] = [];
+  const claims = liveClaims ?? getLiveBenefitsData();
+  const livePaidExpenses: Expense[] = [];
 
   for (const claim of claims) {
-    if (claim.status === "approved" || claim.status === "success") {
-      const parts = (claim.requestDate || "").split("/");
+    if (claim.status === "success") {
+      const refDate = claim.disbursement || claim.requestDate || "";
+      const parts = refDate.split("/");
       const claimYear = parts.length === 3 ? parseInt(parts[2], 10) : 2569;
       const claimMonth = parts.length >= 2 ? Math.max(0, parseInt(parts[1], 10) - 1) : 10;
 
       if (claimYear === year) {
-        liveApprovedExpenses.push({
+        livePaidExpenses.push({
           year: claimYear,
           month: claimMonth,
           title: `${claim.benefitCategory} (${claim.empName})`,
-          amount: claim.approvedAmount || claim.amountRequested,
-          fund: claim.benefitCategory === "สวัสดิการน้ำท่วม" ? "reserve" : "budget",
+          amount:
+            typeof claim.approvedAmount === "number" && claim.approvedAmount > 0
+              ? claim.approvedAmount
+              : claim.amountRequested,
+          fund: "budget",
           claimId: claim.claimId,
         });
       }
     }
   }
 
-  return [...baseExpenses, ...liveApprovedExpenses];
+  return [...baseExpenses, ...livePaidExpenses];
 }

@@ -6,9 +6,24 @@ import { checkLogin } from "@/utils/login";
 import {
   getPayCycleSettings,
   savePayCycleSettings,
-  PayCycleSettings,
 } from "@/data/finance";
+import {
+  FilterOption,
+  SearchableCheckboxFilter,
+} from "@/components/claim/SearchableCheckboxFilter";
 import { Calendar, CheckCircle2, Info, Clock, AlertCircle } from "lucide-react";
+
+const CUTOFF_DAY_OPTIONS: FilterOption<string>[] = [
+  { value: "20", label: "วันที่ 20 ของทุกเดือน (แนะนำสำหรับรอบเอกสาร HR)" },
+  { value: "25", label: "วันที่ 25 ของทุกเดือน (รอบปกติมาตรฐาน)" },
+  { value: "28", label: "วันที่ 28 ของทุกเดือน (รอบด่วนปลายเดือน)" },
+];
+
+const PAY_DAY_OPTIONS: FilterOption<string>[] = [
+  { value: "28", label: "วันที่ 28 ของทุกเดือน" },
+  { value: "30", label: "วันที่ 30 ของทุกเดือน" },
+  { value: "31", label: "วันทำการสุดท้ายของเดือน (สิ้นเดือน)" },
+];
 
 export default function PayCyclesPage() {
   const router = useRouter();
@@ -88,15 +103,22 @@ export default function PayCyclesPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1.5">
                 วันตัดรอบประจำเดือน (Cut-off Day)
               </label>
-              <select
-                value={cutoffDay}
-                onChange={(e) => setCutoffDay(e.target.value)}
-                className="w-full max-w-sm bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:bg-white cursor-pointer"
-              >
-                <option value="20">วันที่ 20 ของทุกเดือน (แนะนำสำหรับรอบเอกสาร HR)</option>
-                <option value="25">วันที่ 25 ของทุกเดือน (รอบปกติมาตรฐาน)</option>
-                <option value="28">วันที่ 28 ของทุกเดือน (รอบด่วนปลายเดือน)</option>
-              </select>
+              <div className="w-full max-w-sm">
+                <SearchableCheckboxFilter
+                  options={CUTOFF_DAY_OPTIONS}
+                  selectedValues={[cutoffDay]}
+                  onChange={(next) => {
+                    if (next[0]) setCutoffDay(next[0]);
+                  }}
+                  placeholder="เลือกวันตัดรอบประจำเดือน"
+                  sectionTitle="วันตัดรอบประจำเดือน"
+                  searchPlaceholder="ค้นหาวันตัดรอบ..."
+                  ariaLabel="วันตัดรอบประจำเดือน (Cut-off Day)"
+                  selectionMode="single"
+                  clearable={false}
+                  dialogClassName="w-96 max-w-[calc(100vw-2rem)]"
+                />
+              </div>
               <p className="text-[11px] text-gray-400 mt-1.5 flex items-center gap-1">
                 <Info className="w-3.5 h-3.5 text-gray-400" />
                 คำขอหลังจากวันตัดรอบจะถูกยกยอดไปเบิกจ่ายในรอบบิลถัดไป
@@ -124,15 +146,22 @@ export default function PayCyclesPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1.5">
                 วันจ่ายเงินประจำเดือน (Pay Day)
               </label>
-              <select
-                value={payDay}
-                onChange={(e) => setPayDay(e.target.value)}
-                className="w-full max-w-sm bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:bg-white cursor-pointer"
-              >
-                <option value="28">วันที่ 28 ของทุกเดือน</option>
-                <option value="30">วันที่ 30 ของทุกเดือน</option>
-                <option value="31">วันทำการสุดท้ายของเดือน (สิ้นเดือน)</option>
-              </select>
+              <div className="w-full max-w-sm">
+                <SearchableCheckboxFilter
+                  options={PAY_DAY_OPTIONS}
+                  selectedValues={[payDay]}
+                  onChange={(next) => {
+                    if (next[0]) setPayDay(next[0]);
+                  }}
+                  placeholder="เลือกวันจ่ายเงินประจำเดือน"
+                  sectionTitle="วันจ่ายเงินประจำเดือน"
+                  searchPlaceholder="ค้นหาวันจ่ายเงิน..."
+                  ariaLabel="วันจ่ายเงินประจำเดือน (Pay Day)"
+                  selectionMode="single"
+                  clearable={false}
+                  dialogClassName="w-96 max-w-[calc(100vw-2rem)]"
+                />
+              </div>
               <p className="text-[11px] text-gray-400 mt-1.5 flex items-center gap-1">
                 <Info className="w-3.5 h-3.5 text-gray-400" />
                 หากตรงกับวันหยุดเสาร์-อาทิตย์ จะทำการโอนในวันทำการก่อนหน้า

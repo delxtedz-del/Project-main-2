@@ -1,15 +1,20 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from "react";
 import {
   getLiveBudgetRequests,
-  getLiveBudgetExpenses,
   reserve,
-  yearBudget,
   type BudgetRequest,
   type ApprovalStatus,
 } from "@/data/budget";
-import { getLiveBenefitsData } from "@/data/benefit";
+import { useBenefitClaims, useBudgetSummary } from "@/hooks/useBenefitsStore";
 import { addAuditLog } from "@/data/it";
 
 export type Status = ApprovalStatus;
@@ -48,7 +53,7 @@ export function useApprovals() {
       calc: {
         pendingTotal: 0,
         pendingCount: 0,
-        budgetUsed: 2_000_000,
+        budgetUsed: 0,
         reserveUsed: 0,
         apCount: 0,
         apAmount: 0,
@@ -61,34 +66,43 @@ export function useApprovals() {
 const STORAGE_KEY = "budgetApprovalStatus";
 
 export default function ApprovalProvider({ children }: { children: ReactNode }) {
-  const [requests, setRequests] = useState<BudgetRequest[]>([]);
+  const { allClaims, updateClaim } = useBenefitClaims();
+  const budgetSummary = useBudgetSummary("2569");
+
   const [status, setStatus] = useState<Record<string | number, Status>>({});
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const [actionNotices, setActionNotices] = useState<Notice[]>([]);
+  const [allReadOverride, setAllReadOverride] = useState(false);
 
-  // โหลดข้อมูลคำขอและสถานะจาก localStorage เมื่อเริ่มต้น
+  // โหลดสถานะการอนุมัติคำขอระดับองค์กรจาก localStorage
   useEffect(() => {
-    const liveReqs = getLiveBudgetRequests();
-    setRequests(liveReqs);
-
-    let savedStatus: Record<string | number, Status> = {};
-    if (typeof window !== "undefined") {
+    const rafId = window.requestAnimationFrame(() => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) savedStatus = JSON.parse(raw);
+        if (raw) {
+          setStatus(JSON.parse(raw));
+        }
       } catch {
         /* ignore */
       }
-    }
-    setStatus(savedStatus);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
-    // สร้างการแจ้งเตือนเริ่มต้นสำหรับคำขอที่ยังไม่อ่าน
-    const initialNotices: Notice[] = liveReqs.map((r) => ({
+  // ซิงก์คำขอรออนุมัติแบบเรียลไทม์จาก Store กลาง (คำขอองค์กร + คำขอสวัสดิการที่รอตรวจ)
+  const requests = useMemo(
+    () => getLiveBudgetRequests(allClaims),
+    [allClaims]
+  );
+
+  const notices = useMemo<Notice[]>(() => {
+    const requestNotices: Notice[] = requests.map((r) => ({
       text: `มีคำขอใหม่ "${r.title}" ${fmt(r.amount)} บาท${r.urgent ? " (เร่งด่วน)" : ""}`,
       time: `ยื่นเมื่อ ${r.date}`,
-      read: savedStatus[r.id] !== undefined,
+      read: allReadOverride || status[r.id] !== undefined,
     }));
-    setNotices(initialNotices);
-  }, []);
+    const merged = [...actionNotices, ...requestNotices];
+    return allReadOverride ? merged.map((n) => ({ ...n, read: true })) : merged;
+  }, [requests, status, actionNotices, allReadOverride]);
 
   const getStatus = (id: string | number): Status => status[id] ?? "pending";
 
@@ -100,37 +114,30 @@ export default function ApprovalProvider({ children }: { children: ReactNode }) 
 
     const newStatus = { ...status, [id]: act };
     setStatus(newStatus);
+    setAllReadOverride(false);
 
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(newStatus));
-
-        // หากเป็นคำขอเบิกสวัสดิการของพนักงาน ให้ซิงก์สถานะไปยังข้อมูลสวัสดิการสด
-        if (r.claimId) {
-          const liveClaims = getLiveBenefitsData();
-          const targetClaim = liveClaims.find((c) => c.claimId === r.claimId);
-          if (targetClaim) {
-            targetClaim.status = act === "approved" ? "approved" : "rejected";
-            targetClaim.statusNote = act === "approved" ? "ผู้บริหารอนุมัติคำขอแล้ว" : "ผู้บริหารปฏิเสธคำขอ";
-            if (act === "approved") {
-              targetClaim.approvedAmount = targetClaim.amountRequested;
-              targetClaim.approver = "ผู้บริหาร (IT/CEO)";
-            }
-            // บันทึกคำขอที่เพิ่มหรือปรับปรุงลง localStorage
-            const rawAdded = localStorage.getItem("benefitsAddedData");
-            const addedClaims = rawAdded ? JSON.parse(rawAdded) : [];
-            const idx = addedClaims.findIndex((c: { claimId: string }) => c.claimId === r.claimId);
-            if (idx >= 0) {
-              addedClaims[idx] = targetClaim;
-            } else {
-              addedClaims.push(targetClaim);
-            }
-            localStorage.setItem("benefitsAddedData", JSON.stringify(addedClaims));
-          }
-        }
       } catch {
         /* ignore */
       }
+    }
+
+    // หากเป็นคำขอเบิกสวัสดิการของพนักงาน ให้ซิงก์สถานะผ่าน Store กลางทันที
+    if (r.claimId) {
+      const actionAt = new Date().toISOString();
+      updateClaim(r.claimId, (c) => ({
+        ...c,
+        status: act === "approved" ? "approved_hr" : "rejected_hr",
+        statusNote:
+          act === "approved"
+            ? "ผู้บริหารอนุมัติคำขอแล้ว ส่งต่อฝ่ายการเงินดำเนินการโอนเงิน"
+            : "ผู้บริหารปฏิเสธคำขอ",
+        approver: "ผู้บริหาร (IT/CEO)",
+        approvedAmount: act === "approved" ? c.amountRequested : 0,
+        details: { ...c.details, actionAt },
+      }));
     }
 
     const fundName = r.fund === "reserve" ? "งบสำรองฉุกเฉิน" : "งบสวัสดิการ";
@@ -138,8 +145,11 @@ export default function ApprovalProvider({ children }: { children: ReactNode }) 
       act === "approved"
         ? `อนุมัติ "${r.title}" หัก${fundName} ${fmt(r.amount)} บาท`
         : `ไม่อนุมัติ "${r.title}" (ไม่มีการหักงบ)`;
-    const time = `${new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} น.`;
-    setNotices([{ text, time, read: false }, ...notices]);
+    const time = `${new Date().toLocaleTimeString("th-TH", {
+      hour: "2-digit",
+      minute: "2-digit",
+    })} น.`;
+    setActionNotices((prev) => [{ text, time, read: false }, ...prev]);
 
     // บันทึกเข้า Audit Trail กลางของระบบ
     addAuditLog(
@@ -152,31 +162,22 @@ export default function ApprovalProvider({ children }: { children: ReactNode }) 
   };
 
   const markAllRead = () => {
-    setNotices((n) => n.map((x) => ({ ...x, read: true })));
+    setAllReadOverride(true);
+    setActionNotices((n) => n.map((x) => ({ ...x, read: true })));
   };
 
-  const ofStatus = (s: Status) => requests.filter((r) => getStatus(r.id) === s);
-  const approvedList = ofStatus("approved");
-  const pendingList = ofStatus("pending");
-
-  // คำนวณยอดเงินที่ใช้ไป โดยเชื่อมต่อกับรายการใช้จ่ายสด
-  const expenses2569 = getLiveBudgetExpenses(2569);
-  const baseBudgetUsed = expenses2569
-    .filter((x) => x.fund === "budget")
-    .reduce((t, x) => t + x.amount, 0);
-
-  const approvedBudgetAmount = approvedList
-    .filter((r) => r.fund === "budget" && !r.claimId) // ป้องกันการนับซ้ำหาก claimId ถูกรวมใน getLiveBudgetExpenses แล้ว
-    .reduce((t, r) => t + r.amount, 0);
+  const approvedList = requests.filter((r) => (status[r.id] ?? "pending") === "approved");
+  const pendingList = requests.filter((r) => (status[r.id] ?? "pending") === "pending");
 
   const approvedReserveAmount = approvedList
-    .filter((r) => r.fund === "reserve")
+    .filter((r) => r.fund === "reserve" && !r.claimId)
     .reduce((t, r) => t + r.amount, 0);
 
+  // ยอดใช้ไปของงบสวัสดิการปี 2569 ใช้สูตรกลางเดียวกับฝ่ายการเงิน (หักยอดจริงเมื่อสถานะเป็น "success")
   const calc = {
     pendingTotal: pendingList.reduce((t, r) => t + r.amount, 0),
     pendingCount: pendingList.length,
-    budgetUsed: baseBudgetUsed + approvedBudgetAmount,
+    budgetUsed: budgetSummary.paidTotal,
     reserveUsed: reserve.used + approvedReserveAmount,
     apCount: approvedList.length,
     apAmount: approvedList.reduce((t, r) => t + r.amount, 0),

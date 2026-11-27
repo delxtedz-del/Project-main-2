@@ -59,7 +59,9 @@ function getStatusText(item: Benefits): string {
       return "รอส่งเอกสารฉบับจริง";
     case "pending_hr":
       return "รอฝ่ายบุคคลอนุมัติ";
-    case "approved":
+    case "approved_hr":
+    case "pending_fin":
+    case "approved_fin":
       return `จะได้รับเงิน ${item.disbursement ?? item.cutoffdate}`;
     default:
       return "";
@@ -152,7 +154,9 @@ export default function Page() {
         (b) =>
           b.status === "pending_document" ||
           b.status === "pending_hr" ||
-          b.status === "approved"
+          b.status === "approved_hr" ||
+          b.status === "pending_fin" ||
+          b.status === "approved_fin"
       ),
     [benefit]
   );
@@ -170,7 +174,13 @@ export default function Page() {
       policy.amountUnit === "lifetime" || policy.countUnit === "lifetime";
 
     const matchingClaims = benefit.filter((c) => {
-      if (c.benefitId !== policy.id || c.status === "rejected") return false;
+      if (
+        c.benefitId !== policy.id ||
+        c.status === "rejected_hr" ||
+        c.status === "rejected_fin"
+      ) {
+        return false;
+      }
       if (isLifetime) return true;
       return c.requestDate?.split("/")[2] === selectedYear;
     });
@@ -178,7 +188,10 @@ export default function Page() {
     const usedCount = matchingClaims.length;
     const usedAmount = matchingClaims.reduce((sum, c) => {
       const amt =
-        c.status === "approved" || c.status === "success"
+        c.status === "approved_hr" ||
+        c.status === "pending_fin" ||
+        c.status === "approved_fin" ||
+        c.status === "success"
           ? c.approvedAmount || c.amountRequested
           : c.amountRequested;
       return sum + (amt || 0);

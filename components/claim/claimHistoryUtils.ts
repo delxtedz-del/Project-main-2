@@ -1,4 +1,9 @@
-import { Benefits, ClaimStatus } from "@/data/benefit";
+import {
+  Benefits,
+  ClaimStatus,
+  isRejectedClaimStatus,
+  isWaitingFinanceStatus,
+} from "@/data/benefit";
 
 const THAI_SHORT_MONTHS = [
   "ม.ค.",
@@ -16,21 +21,45 @@ const THAI_SHORT_MONTHS = [
 ];
 
 export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
-  approved: "รอเบิก",
+  approved_hr: "รอเบิก",
+  pending_fin: "รอเบิก",
+  approved_fin: "รอเบิก",
   pending_document: "รอส่งเอกสาร",
   pending_hr: "รอตรวจสอบ",
   success: "เบิกสำเร็จ",
-  rejected: "ไม่อนุมัติ",
+  rejected_hr: "ไม่อนุมัติ",
+  rejected_fin: "ไม่อนุมัติ",
 };
 
 export const CLAIM_STATUS_OPTIONS: { value: ClaimStatus | ""; label: string }[] = [
   { value: "", label: "ทั้งหมด" },
-  { value: "approved", label: CLAIM_STATUS_LABELS.approved },
+  { value: "approved_hr", label: CLAIM_STATUS_LABELS.approved_hr },
   { value: "pending_document", label: CLAIM_STATUS_LABELS.pending_document },
   { value: "pending_hr", label: CLAIM_STATUS_LABELS.pending_hr },
   { value: "success", label: CLAIM_STATUS_LABELS.success },
-  { value: "rejected", label: CLAIM_STATUS_LABELS.rejected },
+  { value: "rejected_hr", label: CLAIM_STATUS_LABELS.rejected_hr },
 ];
+
+export function matchesClaimStatusFilter(
+  claimStatus: ClaimStatus,
+  selectedStatuses: ClaimStatus[]
+): boolean {
+  if (selectedStatuses.length === 0) return true;
+  if (selectedStatuses.includes(claimStatus)) return true;
+  if (
+    isWaitingFinanceStatus(claimStatus) &&
+    selectedStatuses.some(isWaitingFinanceStatus)
+  ) {
+    return true;
+  }
+  if (
+    isRejectedClaimStatus(claimStatus) &&
+    selectedStatuses.some(isRejectedClaimStatus)
+  ) {
+    return true;
+  }
+  return false;
+}
 
 export const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 
@@ -162,8 +191,11 @@ export const DEFAULT_CLAIM_SORT: ClaimSortState = {
 const STATUS_SORT_ORDER: Record<ClaimStatus, number> = {
   pending_document: 1,
   pending_hr: 2,
-  approved: 3,
-  rejected: 4,
+  approved_hr: 3,
+  pending_fin: 3,
+  approved_fin: 3,
+  rejected_hr: 4,
+  rejected_fin: 4,
   success: 5,
 };
 

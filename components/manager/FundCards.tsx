@@ -19,102 +19,64 @@ import {
   ComboboxList,
   ComboboxTrigger,
 } from "@/components/tailgrids/core/combobox";
-import { reserve, yearBudget } from "@/data/budget";
-import { getLiveBenefitsData } from "@/data/benefit";
+import { reserve } from "@/data/budget";
+import { isApprovedOrPaidStatus } from "@/data/benefit";
+import { useBenefitClaims, useBudgetSummary } from "@/hooks/useBenefitsStore";
 import { useApprovals } from "./ApprovalProvider";
 
 const fmt = (n: number) => n.toLocaleString("th-TH");
-
-type WelfareItem = {
-  id: string;
-  label: string;
-  limit: number;
-};
-
-type WelfareGroup = {
-  id: string;
-  title: string;
-  items: WelfareItem[];
-};
-
-const WELFARE_GROUPS: WelfareGroup[] = [
-  {
-    id: "medical",
-    title: "ด้านการรักษาพยาบาลและสุขภาพพนักงาน",
-    items: [
-      { id: "BEN-02", label: "ค่ารักษาพยาบาล", limit: 100_000 },
-      { id: "BEN-10", label: "ค่าทันตกรรม", limit: 100_000 },
-      { id: "BEN-09", label: "ค่าตรวจสุขภาพ", limit: 100_000 },
-    ],
-  },
-  {
-    id: "family",
-    title: "ด้านครอบครัวและเงินช่วยเหลือ",
-    items: [
-      { id: "BEN-06", label: "ค่าคลอดบุตร", limit: 100_000 },
-      { id: "BEN-03", label: "ค่ารักษาพยาบาล (ครอบครัว)", limit: 100_000 },
-      { id: "BEN-07", label: "เงินฌาปนกิจ", limit: 100_000 },
-    ],
-  },
-  {
-    id: "learning",
-    title: "ด้านการเรียนรู้และพัฒนาทักษะ",
-    items: [
-      { id: "BEN-04", label: "ทุนการศึกษาระดับปริญญา", limit: 100_000 },
-      { id: "BEN-05", label: "ทุนสอบ Certifications", limit: 100_000 },
-    ],
-  },
-  {
-    id: "lifestyle",
-    title: "ด้านไลฟ์สไตล์และเทคโนโลยี",
-    items: [
-      { id: "BEN-08", label: "ค่ากิจกรรมนันทนาการ", limit: 100_000 },
-      { id: "BEN-11", label: "สวัสดิการ AI Subscription", limit: 100_000 },
-    ],
-  },
-];
 
 const HR_BUDGET_LIMIT = 200_000;
 
 function StatRow({
   limit,
   used,
+  pendingAmount,
 }: {
   limit: number;
   used: number;
+  pendingAmount?: number;
 }) {
   const remaining = Math.max(0, limit - used);
   const stats = [
     ["วงเงิน", limit],
-    ["ใช้ไป", used],
+    ["ใช้ไป (จ่ายแล้ว)", used],
     ["คงเหลือ", remaining],
   ] as const;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
-      {stats.map(([label, v]) => (
-        <div key={label} className="py-2">
-          <p className="text-sm text-gray-500">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {fmt(v)}{" "}
-            <span className="text-sm font-normal text-gray-500">บาท</span>
-          </p>
-        </div>
-      ))}
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+        {stats.map(([label, v]) => (
+          <div key={label} className="py-2">
+            <p className="text-sm text-gray-500">{label}</p>
+            <p className="mt-1 text-2xl font-bold text-gray-900">
+              {fmt(v)}{" "}
+              <span className="text-sm font-normal text-gray-500">บาท</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      {typeof pendingAmount === "number" && pendingAmount > 0 && (
+        <p className="text-center text-xs text-amber-700">
+          รอฝ่ายการเงินโอนจ่ายเพิ่มเติม {fmt(pendingAmount)} บาท
+        </p>
+      )}
     </div>
   );
 }
 
 export default function FundSections() {
   const { calc, getStatus, allRequests } = useApprovals();
-  const [activeTab, setActiveTab] = useState<string>("reserve");
+  const { allClaims } = useBenefitClaims();
+  const budgetSummary = useBudgetSummary("2569");
+
+  const [activeTab, setActiveTab] = useState<string>("welfare");
   const [isHrDetailOpen, setIsHrDetailOpen] = useState(false);
-  const [openGroupId, setOpenGroupId] = useState<string | null>("medical");
+  const [openGroupId, setOpenGroupId] = useState<string | null>("family");
   const [selectedBenefitByGroup, setSelectedBenefitByGroup] = useState<
     Record<string, string>
-  >(() =>
-    Object.fromEntries(WELFARE_GROUPS.map((g) => [g.id, g.items[0].id]))
-  );
+  >({});
 
   const pendingOf = (fund: "budget" | "reserve") => {
     const list = allRequests.filter(
@@ -128,34 +90,26 @@ export default function FundSections() {
   const pb = pendingOf("budget");
   const pr = pendingOf("reserve");
 
-  // ยอดใช้ไปแยกตามรหัสสวัสดิการ (BEN-xx) จากคำขอที่อนุมัติแล้ว
-  const usedByBenefitId = useMemo(() => {
-    const map: Record<string, number> = {};
-    const liveClaims = getLiveBenefitsData();
-    for (const c of liveClaims) {
-      if (c.status === "approved" || c.status === "success") {
-        map[c.benefitId] = (map[c.benefitId] ?? 0) + (c.approvedAmount || c.amountRequested);
-      }
-    }
-    return map;
-  }, [allRequests]);
-
-  const hrApprovedItems = useMemo(() => {
-    return allRequests.filter(
-      (r) => Boolean(r.claimId) && getStatus(r.id) === "approved"
-    );
-  }, [allRequests, getStatus]);
+  // รายการคำขอสวัสดิการที่ HR อนุมัติแล้วทั้งหมด (ซิงก์สดจาก Store กลาง)
+  const hrApprovedClaims = useMemo(() => {
+    return allClaims.filter((c) => isApprovedOrPaidStatus(c.status));
+  }, [allClaims]);
 
   const hrUsed = useMemo(() => {
-    return hrApprovedItems.reduce((t, r) => t + r.amount, 0);
-  }, [hrApprovedItems]);
-
-  const totalBudget = yearBudget[2569] || 3_000_000;
+    return hrApprovedClaims.reduce(
+      (t, c) =>
+        t +
+        (typeof c.approvedAmount === "number" && c.approvedAmount > 0
+          ? c.approvedAmount
+          : c.amountRequested || 0),
+      0
+    );
+  }, [hrApprovedClaims]);
 
   const welfare = [
-    ["วงเงิน", totalBudget],
-    ["ใช้ไป", calc.budgetUsed],
-    ["คงเหลือ", Math.max(0, totalBudget - calc.budgetUsed)],
+    ["วงเงิน", budgetSummary.totalBudget],
+    ["ใช้ไป (จ่ายแล้ว)", budgetSummary.paidTotal],
+    ["คงเหลือ", budgetSummary.remainingTotal],
   ] as const;
 
   const tabTriggerClass =
@@ -163,18 +117,28 @@ export default function FundSections() {
 
   const rightAside = (
     <div className="flex items-center gap-4 pb-2 text-sm text-gray-500 whitespace-nowrap">
-      <span>
-        รอพิจารณา {pr.count} รายการ · มูลค่า {fmt(pr.total)} บาท
-      </span>
+      {activeTab === "reserve" && (
+        <span>
+          รอพิจารณา {pr.count} รายการ · มูลค่า {fmt(pr.total)} บาท
+        </span>
+      )}
+      {activeTab === "welfare" && (
+        <span>
+          รอการเงินโอนจ่าย {fmt(budgetSummary.approvedPendingPayTotal)} บาท
+        </span>
+      )}
       {activeTab === "hr" && (
-        <button
-          type="button"
-          onClick={() => setIsHrDetailOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-gray-900 hover:text-[#105647] transition-colors"
-        >
-          รายละเอียด
-          <ChevronRight className="size-4" />
-        </button>
+        <>
+          <span>อนุมัติแล้ว {hrApprovedClaims.length} รายการ</span>
+          <button
+            type="button"
+            onClick={() => setIsHrDetailOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-gray-900 hover:text-[#105647] transition-colors"
+          >
+            รายละเอียด
+            <ChevronRight className="size-4" />
+          </button>
+        </>
       )}
     </div>
   );
@@ -182,8 +146,8 @@ export default function FundSections() {
   return (
     <div className="space-y-4 font-line-seed-sans-th">
       <Section
-        title="งบสวัสดิการ"
-        aside={`รอพิจารณา ${pb.count} รายการ · มูลค่า ${fmt(pb.total)} บาท`}
+        title="งบสวัสดิการประจำปี 2569"
+        aside={`รอการเงินโอนจ่าย ${fmt(budgetSummary.approvedPendingPayTotal)} บาท · รอพิจารณา ${pb.count} รายการ (${fmt(pb.total)} บาท)`}
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl bg-linear-to-br from-brand-900 to-[#105647] p-6 text-center text-white shadow-md">
           {welfare.map(([label, v]) => (
@@ -199,7 +163,7 @@ export default function FundSections() {
       </Section>
 
       <TabRoot
-        defaultValue="reserve"
+        defaultValue="welfare"
         variant="minimal"
         onValueChange={setActiveTab}
         className="rounded-2xl border border-gray-200 bg-white px-6 pt-3 shadow-xs font-line-seed-sans-th"
@@ -226,17 +190,20 @@ export default function FundSections() {
 
         <TabContent value="welfare" className="py-5">
           <div className="space-y-3">
-            {WELFARE_GROUPS.map((group) => {
+            {budgetSummary.groups.map((group) => {
               const isOpen = openGroupId === group.id;
+              const fallbackItem = group.items[0];
               const selectedId =
-                selectedBenefitByGroup[group.id] ?? group.items[0].id;
+                selectedBenefitByGroup[group.id] ?? fallbackItem?.benefitId;
               const currentItem =
-                group.items.find((item) => item.id === selectedId) ??
-                group.items[0];
-              const usedAmount = usedByBenefitId[currentItem.id] ?? 0;
+                group.items.find((item) => item.benefitId === selectedId) ??
+                fallbackItem;
 
               return (
-                <div key={group.id} className="space-y-4">
+                <div
+                  key={group.id}
+                  className="rounded-xl border border-gray-100 bg-gray-50/30 px-4 py-3 space-y-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
@@ -245,7 +212,7 @@ export default function FundSections() {
                           prev === group.id ? null : group.id
                         )
                       }
-                      className="flex cursor-pointer items-center gap-2 text-left text-sm font-medium text-gray-800 hover:text-[#105647] transition-colors"
+                      className="flex cursor-pointer items-center gap-2 text-left text-sm font-semibold text-gray-800 hover:text-[#105647] transition-colors"
                     >
                       <ChevronDown
                         size={16}
@@ -254,70 +221,112 @@ export default function FundSections() {
                         }`}
                       />
                       <span>{group.title}</span>
+                      <span className="text-xs font-normal text-gray-400">
+                        ({group.items.length} สวัสดิการ)
+                      </span>
                     </button>
 
-                    {isOpen && (
-                      <div className="flex items-center gap-2.5 text-sm">
-                        <label
-                          id={`welfare-select-label-${group.id}`}
-                          className="text-sm font-medium whitespace-nowrap text-gray-600"
-                        >
-                          เลือกสวัสดิการ
-                        </label>
-                        <div className="w-56">
-                          <Combobox
-                            aria-labelledby={`welfare-select-label-${group.id}`}
-                            value={selectedId}
-                            inputValue={currentItem.label}
-                            onChange={(key) => {
-                              if (key) {
-                                setSelectedBenefitByGroup((prev) => ({
-                                  ...prev,
-                                  [group.id]: String(key),
-                                }));
-                              }
-                              if (document.activeElement instanceof HTMLElement) {
-                                document.activeElement.blur();
-                              }
-                            }}
-                            defaultFilter={() => true}
-                            className="gap-0"
-                          >
-                            <ComboboxInputWrapper className="min-h-9.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!">
-                              <ComboboxInput
-                                readOnly
-                                style={{ outline: "none", boxShadow: "none" }}
-                                className="min-h-9.5 cursor-pointer rounded-xl pr-10 pl-3.5 text-sm font-medium text-gray-700 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
-                              />
-                              <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
-                            </ComboboxInputWrapper>
-
-                            <ComboboxContent
-                              offset={6}
-                              className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
-                            >
-                              <ComboboxList className="p-1.5">
-                                {group.items.map((item) => (
-                                  <ComboboxItem
-                                    key={item.id}
-                                    id={item.id}
-                                    textValue={item.label}
-                                    className="rounded-lg py-2 pr-3 pl-8 text-sm font-medium text-gray-800 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
-                                  >
-                                    {item.label}
-                                  </ComboboxItem>
-                                ))}
-                              </ComboboxList>
-                            </ComboboxContent>
-                          </Combobox>
-                        </div>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="rounded-full bg-white border border-gray-200 px-2.5 py-1 text-gray-600">
+                        จ่ายแล้ว{" "}
+                        <strong className="text-[#105647]">
+                          {fmt(group.paidAmount)}
+                        </strong>{" "}
+                        / {fmt(group.budgetLimit)} บ.
+                      </span>
+                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-emerald-800 font-semibold">
+                        คงเหลือหมวด {fmt(group.remainingAmount)} บ.
+                      </span>
+                    </div>
                   </div>
 
-                  {isOpen && (
-                    <div className="pb-2">
-                      <StatRow limit={currentItem.limit} used={usedAmount} />
+                  {isOpen && currentItem && (
+                    <div className="space-y-4 border-t border-gray-100 pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="text-xs text-gray-500">
+                          ยอดหมวดหมู่: วงเงิน {fmt(group.budgetLimit)} บ. · จ่ายแล้ว{" "}
+                          <span className="font-semibold text-[#105647]">
+                            {fmt(group.paidAmount)} บ.
+                          </span>
+                          {group.approvedPendingPayAmount > 0 && (
+                            <>
+                              {" "}
+                              · รอโอนจ่าย{" "}
+                              <span className="font-semibold text-amber-700">
+                                {fmt(group.approvedPendingPayAmount)} บ.
+                              </span>
+                            </>
+                          )}{" "}
+                          · คงเหลือ{" "}
+                          <span className="font-semibold text-gray-900">
+                            {fmt(group.remainingAmount)} บ.
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 text-sm">
+                          <label
+                            id={`welfare-select-label-${group.id}`}
+                            className="text-sm font-medium whitespace-nowrap text-gray-600"
+                          >
+                            เลือกสวัสดิการ
+                          </label>
+                          <div className="w-60">
+                            <Combobox
+                              aria-labelledby={`welfare-select-label-${group.id}`}
+                              value={currentItem.benefitId}
+                              inputValue={`${currentItem.benefitId} · ${currentItem.name}`}
+                              onChange={(key) => {
+                                if (key) {
+                                  setSelectedBenefitByGroup((prev) => ({
+                                    ...prev,
+                                    [group.id]: String(key),
+                                  }));
+                                }
+                                if (document.activeElement instanceof HTMLElement) {
+                                  document.activeElement.blur();
+                                }
+                              }}
+                              defaultFilter={() => true}
+                              className="gap-0"
+                            >
+                              <ComboboxInputWrapper className="min-h-9.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!">
+                                <ComboboxInput
+                                  readOnly
+                                  style={{ outline: "none", boxShadow: "none" }}
+                                  className="min-h-9.5 cursor-pointer rounded-xl pr-10 pl-3.5 text-sm font-medium text-gray-700 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+                                />
+                                <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+                              </ComboboxInputWrapper>
+
+                              <ComboboxContent
+                                offset={6}
+                                className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+                              >
+                                <ComboboxList className="p-1.5">
+                                  {group.items.map((item) => (
+                                    <ComboboxItem
+                                      key={item.benefitId}
+                                      id={item.benefitId}
+                                      textValue={`${item.benefitId} · ${item.name}`}
+                                      className="rounded-lg py-2 pr-3 pl-8 text-sm font-medium text-gray-800 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                                    >
+                                      {item.benefitId} · {item.name}
+                                    </ComboboxItem>
+                                  ))}
+                                </ComboboxList>
+                              </ComboboxContent>
+                            </Combobox>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-white border border-gray-100 p-3">
+                        <StatRow
+                          limit={currentItem.budgetLimit}
+                          used={currentItem.paidAmount}
+                          pendingAmount={currentItem.approvedPendingPayAmount}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -351,30 +360,47 @@ export default function FundSections() {
         </div>
 
         <div className="mt-5 max-h-[60vh] overflow-y-auto">
-          {hrApprovedItems.length === 0 ? (
+          {hrApprovedClaims.length === 0 ? (
             <p className="py-8 text-center text-sm text-gray-400">
               ยังไม่มีรายการเบิกงบประมาณฝ่ายบุคคลที่อนุมัติแล้ว
             </p>
           ) : (
             <ol className="space-y-4">
-              {hrApprovedItems.map((item, idx) => (
-                <li
-                  key={item.id}
-                  className="flex items-start justify-between gap-4 px-2"
-                >
-                  <div>
-                    <p className="text-base font-bold text-gray-900">
-                      {idx + 1}. {item.title.replace(/\s*\([^)]*\)\s*$/, "")}
+              {hrApprovedClaims.map((claim, idx) => {
+                const amount =
+                  typeof claim.approvedAmount === "number" &&
+                  claim.approvedAmount > 0
+                    ? claim.approvedAmount
+                    : claim.amountRequested;
+                const isPaid = claim.status === "success";
+                return (
+                  <li
+                    key={claim.claimId}
+                    className="flex items-start justify-between gap-4 px-2"
+                  >
+                    <div>
+                      <p className="text-base font-bold text-gray-900">
+                        {idx + 1}. {claim.benefitCategory}
+                      </p>
+                      <p className="mt-0.5 pl-5 text-sm text-gray-500">
+                        {claim.empName} ({claim.empCode}) ·{" "}
+                        <span
+                          className={
+                            isPaid
+                              ? "font-medium text-emerald-700"
+                              : "font-medium text-amber-600"
+                          }
+                        >
+                          {isPaid ? "จ่ายเงินแล้ว" : "รอฝ่ายการเงินโอนจ่าย"}
+                        </span>
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-base font-bold text-gray-900">
+                      {fmt(amount)} บ.
                     </p>
-                    <p className="mt-0.5 pl-5 text-sm text-gray-500">
-                      {item.empName || "-"}
-                    </p>
-                  </div>
-                  <p className="shrink-0 text-base font-bold text-gray-900">
-                    {fmt(item.amount)} บ.
-                  </p>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>

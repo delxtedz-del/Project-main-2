@@ -4,7 +4,7 @@ import {
   FilterOption,
   SearchableCheckboxFilter,
 } from "@/components/claim/SearchableCheckboxFilter";
-import { Benefits } from "@/data/benefit";
+import { Benefits, isRejectedClaimStatus } from "@/data/benefit";
 import { AlertTriangle, Check, FileText, X } from "lucide-react";
 import { useState } from "react";
 
@@ -60,7 +60,9 @@ function formatFallbackThaiSlashDateTime(thaiSlash?: string | null): string {
 
 export interface ClaimDetailDrawerProps {
   claim: Benefits;
-  mode: "employee" | "hr";
+  mode: "employee" | "hr" | "finance";
+  bankName?: string;
+  bankAccount?: string;
   onClose: () => void;
   onApprove?: (claimId: string) => void;
   onConfirmDocumentReceived?: (claimId: string) => void;
@@ -71,6 +73,8 @@ export interface ClaimDetailDrawerProps {
 export function ClaimDetailDrawer({
   claim,
   mode,
+  bankName,
+  bankAccount,
   onClose,
   onApprove,
   onConfirmDocumentReceived,
@@ -134,71 +138,139 @@ export function ClaimDetailDrawer({
 
       <h3 className="mb-5 text-base font-bold text-zinc-900">ข้อมูลผู้เบิก</h3>
 
-      {/* Details Grid (Numbered 1-10) */}
-      <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs text-zinc-700">
-        <div>
-          <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
-          {claim.empName}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">2. ตำแหน่ง :</span>{" "}
-          {claim.details?.position || "Staff Member"}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">3. แผนก :</span>{" "}
-          {claim.details?.departmentName ||
-            claim.department ||
-            "People Operations"}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">4. เบอร์โทร :</span>{" "}
-          {claim.details?.phone || "081-234-5678"}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">5. ประเภท :</span>{" "}
-          {claim.details?.benefitType || claim.benefitCategory}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">6. ยอดเงิน :</span>{" "}
-          {claim.amountRequested.toLocaleString()}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">7. ยื่นในฐานะ :</span>{" "}
-          {claim.claimType || "ตนเอง"}
-        </div>
-        <div>
-          <span className="font-medium text-zinc-900">
-            8. วันที่ตามใบเสร็จ :
-          </span>{" "}
-          {claim.details?.receiptDate || claim.requestDate}
-        </div>
-        <div className="col-span-2">
-          <span className="font-medium text-zinc-900">9. คำอธิบาย :</span>{" "}
-          {claim.details?.reason || "-"}
-        </div>
-        <div className="col-span-2">
-          <span className="font-medium text-zinc-900">
-            10. เอกสารประกอบ :
-          </span>
-          <div className="mt-3 flex flex-wrap gap-4">
-            {(
-              claim.attachments || ["ใบเสร็จ_cs001.jpg", "ใบเสร็จ_cs002.jpg"]
-            ).map((file, idx) => (
-              <div
-                key={idx}
-                className="group flex cursor-pointer flex-col items-center gap-1"
-              >
-                <div className="flex size-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-500 shadow-2xs transition-colors group-hover:border-zinc-400">
-                  <FileText className="size-5" />
+      {/* Details Grid */}
+      {mode === "finance" ? (
+        <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs text-zinc-700">
+          <div>
+            <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
+            {claim.empName}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">2. แผนก :</span>{" "}
+            {claim.details?.departmentName ||
+              claim.department ||
+              "People Operations"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">3. ชื่อธนาคาร :</span>{" "}
+            {bankName || (claim.details?.bankName as string) || "-"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">4. เลขบัญชี :</span>{" "}
+            {bankAccount || (claim.details?.bankAccount as string) || "-"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">5. ประเภท :</span>{" "}
+            {claim.details?.benefitType || claim.benefitCategory}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">6. ยอดเงิน :</span>{" "}
+            {(claim.approvedAmount > 0
+              ? claim.approvedAmount
+              : claim.amountRequested
+            ).toLocaleString()}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">7. ยื่นในฐานะ :</span>{" "}
+            {claim.claimType || "ตนเอง"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">
+              8. วันที่ตามใบเสร็จ :
+            </span>{" "}
+            {claim.details?.receiptDate || claim.requestDate}
+          </div>
+          <div className="col-span-2">
+            <span className="font-medium text-zinc-900">
+              9. เอกสารประกอบ :
+            </span>
+            <div className="mt-3 flex flex-wrap gap-4">
+              {(
+                claim.attachments && claim.attachments.length > 0
+                  ? claim.attachments
+                  : ["ใบเสร็จ_cs001.jpg", "ใบเสร็จ_cs002.jpg"]
+              ).map((file, idx) => (
+                <div
+                  key={idx}
+                  className="group flex cursor-pointer flex-col items-center gap-1"
+                >
+                  <div className="flex size-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-500 shadow-2xs transition-colors group-hover:border-zinc-400">
+                    <FileText className="size-5" />
+                  </div>
+                  <span className="max-w-17.5 truncate text-center text-[10px] text-zinc-400">
+                    {file}
+                  </span>
                 </div>
-                <span className="max-w-17.5 truncate text-center text-[10px] text-zinc-400">
-                  {file}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs text-zinc-700">
+          <div>
+            <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
+            {claim.empName}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">2. ตำแหน่ง :</span>{" "}
+            {claim.details?.position || "Staff Member"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">3. แผนก :</span>{" "}
+            {claim.details?.departmentName ||
+              claim.department ||
+              "People Operations"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">4. เบอร์โทร :</span>{" "}
+            {claim.details?.phone || "081-234-5678"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">5. ประเภท :</span>{" "}
+            {claim.details?.benefitType || claim.benefitCategory}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">6. ยอดเงิน :</span>{" "}
+            {claim.amountRequested.toLocaleString()}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">7. ยื่นในฐานะ :</span>{" "}
+            {claim.claimType || "ตนเอง"}
+          </div>
+          <div>
+            <span className="font-medium text-zinc-900">
+              8. วันที่ตามใบเสร็จ :
+            </span>{" "}
+            {claim.details?.receiptDate || claim.requestDate}
+          </div>
+          <div className="col-span-2">
+            <span className="font-medium text-zinc-900">9. คำอธิบาย :</span>{" "}
+            {claim.details?.reason || "-"}
+          </div>
+          <div className="col-span-2">
+            <span className="font-medium text-zinc-900">
+              10. เอกสารประกอบ :
+            </span>
+            <div className="mt-3 flex flex-wrap gap-4">
+              {(
+                claim.attachments || ["ใบเสร็จ_cs001.jpg", "ใบเสร็จ_cs002.jpg"]
+              ).map((file, idx) => (
+                <div
+                  key={idx}
+                  className="group flex cursor-pointer flex-col items-center gap-1"
+                >
+                  <div className="flex size-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-500 shadow-2xs transition-colors group-hover:border-zinc-400">
+                    <FileText className="size-5" />
+                  </div>
+                  <span className="max-w-17.5 truncate text-center text-[10px] text-zinc-400">
+                    {file}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mode 1: Employee */}
       {mode === "employee" && claim.status === "pending_document" && (
@@ -213,12 +285,15 @@ export function ClaimDetailDrawer({
         </div>
       )}
 
-      {/* Mode 2a: HR - pending_hr or pending_document (Approve / Confirm Document / Reject with animated form) */}
-      {mode === "hr" &&
+      {/* Mode 2a: HR or Finance - actionable claims (Approve / Confirm Document / Reject with animated form) */}
+      {((mode === "hr" &&
         (claim.status === "pending_hr" ||
-          claim.status === "pending_document") && (
+          claim.status === "pending_document")) ||
+        (mode === "finance" &&
+          (claim.status === "pending_fin" ||
+            claim.status === "approved_hr"))) && (
         <>
-          {claim.status === "pending_document" && (
+          {mode === "hr" && claim.status === "pending_document" && (
             <div className="mb-4 flex items-center gap-3 rounded-xl bg-amber-100/90 px-4 py-3 text-amber-950">
               <AlertTriangle className="size-5 shrink-0 text-amber-800" />
               <div className="flex-1 text-center text-xs leading-relaxed font-medium">
@@ -321,7 +396,7 @@ export function ClaimDetailDrawer({
               ) : (
                 <>
                   <X className="size-3.5" />{" "}
-                  {claim.status === "pending_document"
+                  {mode === "hr" && claim.status === "pending_document"
                     ? "ปฏิเสธคำขอ"
                     : "ไม่อนุมัติ"}
                 </>
@@ -335,7 +410,7 @@ export function ClaimDetailDrawer({
               onClick={() => {
                 if (isRejecting) {
                   handleConfirmReject();
-                } else if (claim.status === "pending_document") {
+                } else if (mode === "hr" && claim.status === "pending_document") {
                   onConfirmDocumentReceived?.(claim.claimId);
                 } else {
                   onApprove?.(claim.claimId);
@@ -352,7 +427,7 @@ export function ClaimDetailDrawer({
               ) : (
                 <>
                   <Check className="size-3.5" />{" "}
-                  {claim.status === "pending_document"
+                  {mode === "hr" && claim.status === "pending_document"
                     ? "ได้รับเอกสารแล้ว"
                     : "อนุมัติ"}
                 </>
@@ -362,13 +437,22 @@ export function ClaimDetailDrawer({
         </>
       )}
 
-      {/* Mode 2b: HR - finalized claims (Divider + Approval/Action Timestamp) */}
-      {mode === "hr" &&
+      {/* Mode 2b: HR / Finance - finalized claims (Divider + Approval/Action Timestamp) */}
+      {((mode === "hr" &&
         claim.status !== "pending_hr" &&
-        claim.status !== "pending_document" && (
+        claim.status !== "pending_document") ||
+        (mode === "finance" &&
+          (claim.status === "approved_fin" ||
+            claim.status === "success" ||
+            claim.status === "rejected_fin" ||
+            claim.status === "rejected_hr"))) && (
         <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500">
           <span>
-            {claim.status === "rejected" ? "ปฏิเสธเมื่อ" : "อนุมัติเมื่อ"}
+            {isRejectedClaimStatus(claim.status)
+              ? "ปฏิเสธเมื่อ"
+              : claim.status === "success"
+                ? "จ่ายเงินเมื่อ"
+                : "อนุมัติเมื่อ"}
           </span>
           <span className="font-medium text-zinc-800">
             {actionTimestampLabel}

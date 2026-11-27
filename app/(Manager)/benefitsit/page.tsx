@@ -23,6 +23,7 @@ import {
   getLiveBudgetExpenses,
   type Expense,
 } from "@/data/budget";
+import { useBenefitClaims, useBudgetSummary } from "@/hooks/useBenefitsStore";
 
 const fmt = (n: number) => n.toLocaleString("th-TH");
 const sum = (l: Expense[]) => l.reduce((t, x) => t + x.amount, 0);
@@ -33,10 +34,12 @@ export default function BenefitsBudgetPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { calc, getStatus, allRequests } = useApprovals();
+  const { allClaims } = useBenefitClaims();
 
   useEffect(() => checkLogin(router, pathname || "/benefitsit"), [router, pathname]);
   const [year, setYear] = useState(2569);
   const [open, setOpen] = useState<number[]>([]); // เดือนที่กางดูรายละเอียด
+  const budgetSummary = useBudgetSummary(String(year));
 
   // คำขอองค์กรที่อนุมัติแล้ว (ไม่รวม live claims ที่ถูกนับใน getLiveBudgetExpenses แล้ว)
   const approvedOrgExpenses: Expense[] =
@@ -52,7 +55,7 @@ export default function BenefitsBudgetPage() {
             fund: r.fund,
           }));
 
-  const liveExpenses = getLiveBudgetExpenses(year);
+  const liveExpenses = getLiveBudgetExpenses(year, allClaims);
   const items = [...liveExpenses, ...approvedOrgExpenses];
 
   const total = yearBudget[year] || 3_000_000;
@@ -61,9 +64,21 @@ export default function BenefitsBudgetPage() {
   const left = Math.max(0, total - budgetUsed);
 
   const stats = [
-    { label: "ใช้ไปทั้งปี", value: fmt(budgetUsed), dark: true },
+    {
+      label: "ใช้ไปทั้งปี",
+      value: fmt(budgetUsed),
+      dark: true,
+      note: `จ่ายผ่านคำขอออนไลน์ ${fmt(budgetSummary.paidTotal)} บ.`,
+    },
     { label: "งบสวัสดิการเฉพาะปี", value: fmt(total) },
-    { label: "ยอดคงเหลือ", value: fmt(left), note: "ใช้ได้ถึงสิ้นปี" },
+    {
+      label: "ยอดคงเหลือ",
+      value: fmt(left),
+      note:
+        budgetSummary.approvedPendingPayTotal > 0
+          ? `รอการเงินโอน ${fmt(budgetSummary.approvedPendingPayTotal)} บ.`
+          : "ใช้ได้ถึงสิ้นปี",
+    },
     { label: "รออนุมัติ", value: String(calc.pendingCount), unit: "รายการ" },
   ];
 

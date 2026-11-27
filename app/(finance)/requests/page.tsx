@@ -1,23 +1,191 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
 import {
+  FINANCE_STORE_UPDATED_EVENT,
+  FinanceRequestStatus,
   PaymentRequestItem,
-  getLivePaymentRequests,
   addPaymentRequest,
+  getCustomPaymentRequests,
+  isFinanceEligibleClaim,
+  mapBenefitClaimToPaymentRequest,
+  updatePaymentRequestStatus,
 } from "@/data/finance";
-import { Search, Plus, X, HeartHandshake, Layers, CheckCircle2, Clock } from "lucide-react";
+import { Benefits } from "@/data/benefit";
+import { useBenefitClaims } from "@/hooks/useBenefitsStore";
+import { employees, mockOldEmployeesData } from "@/data/employees";
+import { FinanceBudgetOverview } from "@/components/finance/FinanceBudgetOverview";
+import { SearchInput } from "@/components/SearchInput";
+import {
+  FilterOption,
+  SearchableCheckboxFilter,
+} from "@/components/claim/SearchableCheckboxFilter";
+import { ClaimStatusSelector } from "@/components/claim/ClaimStatusSelector";
+import { ClaimDetailDrawer } from "@/components/claim/ClaimDetailDrawer";
+import {
+  ClaimActionToastQueue,
+  ClaimToastItem,
+} from "@/components/claim/ClaimActionToast";
+import { Backdrop } from "@/components/tailgrids/core/overlay";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRoot,
+  TableRow,
+} from "@/components/tailgrids/core/table";
+import { Dialog, Modal } from "react-aria-components";
+import { cn } from "@/utils/cn";
+import { ChevronDown, Plus, X, HeartHandshake, Layers } from "lucide-react";
+
+type RequestSortKey =
+  | "empId"
+  | "empName"
+  | "type"
+  | "department"
+  | "amount"
+  | "status"
+  | "dueDate";
+
+interface RequestSortState {
+  key: RequestSortKey;
+  direction: "asc" | "desc";
+}
+
+const FINANCE_STATUS_OPTIONS: FilterOption<FinanceRequestStatus>[] = [
+  { value: "pending_fin", label: "รอตรวจสอบ" },
+  { value: "success", label: "จ่ายแล้ว" },
+  { value: "approved_fin", label: "อนุมัติแล้ว (รอโอน)" },
+  { value: "rejected_fin", label: "ปฏิเสธ" },
+];
+
+const STATUS_SORT_ORDER: Record<FinanceRequestStatus, number> = {
+  pending_fin: 1,
+  approved_fin: 2,
+  success: 3,
+  rejected_fin: 4,
+};
+
+function findEmployeeBankInfo(empId: string, empName: string): {
+  bankName: string;
+  bankAccount: string;
+} {
+  const allEmployees = [...employees, ...mockOldEmployeesData];
+  const matched =
+    allEmployees.find((e) => e.empCode === empId) ??
+    allEmployees.find((e) => e.name === empName);
+  return {
+    bankName: matched?.bankName || "-",
+    bankAccount: matched?.bankAccount || "-",
+  };
+}
+
+function buildClaimForDrawer(
+  req: PaymentRequestItem,
+  allClaims: Benefits[]
+): Benefits {
+  if (req.source === "benefit" && req.claimId) {
+    const found = allClaims.find((c) => c.claimId === req.claimId);
+    if (found) {
+      return {
+        ...found,
+        status: req.status,
+      };
+    }
+  }
+
+  return {
+    claimId: req.claimId || req.id,
+    empCode: req.empId,
+    empName: req.empName,
+    department: req.department || "-",
+    benefitCategory: req.benefitCategory || "คำขอจ่ายเงินทั่วไป",
+    benefitId: "GENERAL",
+    claimType: "ตนเอง",
+    requestDate: req.dueDate.replace(/^(จ่ายเมื่อ|รอบตัด)\s*/, ""),
+    amountRequested: req.amount,
+    amountLimit: req.amount,
+    status: req.status,
+    statusNote: null,
+    details: {
+      reason: "-",
+      departmentName: req.department || "-",
+      receiptDate: req.dueDate.replace(/^(จ่ายเมื่อ|รอบตัด)\s*/, ""),
+    },
+    attachments: [],
+    approver: null,
+    approvedAmount: req.amount,
+    cutoffdate: req.dueDate,
+    disbursement: req.status === "success" ? req.dueDate : null,
+  };
+}
+
+function SortableHeader({
+  label,
+  sortKey,
+  activeSort,
+  onToggle,
+  align = "left",
+}: {
+  label: string;
+  sortKey: RequestSortKey;
+  activeSort: RequestSortState;
+  onToggle: (key: RequestSortKey) => void;
+  align?: "left" | "center" | "right";
+}) {
+  const isActive = activeSort.key === sortKey;
+  const isAsc = isActive && activeSort.direction === "asc";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(sortKey)}
+      className={cn(
+        "group inline-flex w-full cursor-pointer items-center gap-1.5 select-none transition-opacity hover:opacity-90",
+        align === "center" && "justify-center",
+        align === "right" && "justify-end",
+        align === "left" && "justify-start"
+      )}
+    >
+      <span>{label}</span>
+      <ChevronDown
+        className={cn(
+          "size-3.5 shrink-0 transition-all duration-200",
+          isActive ? "opacity-100" : "opacity-0 group-hover:opacity-50",
+          isAsc && "rotate-180"
+        )}
+      />
+    </button>
+  );
+}
 
 export default function RequestsPage() {
   const router = useRouter();
-  const [requests, setRequests] = useState<PaymentRequestItem[]>([]);
+  const { allClaims } = useBenefitClaims();
+  const [customRequests, setCustomRequests] = useState<PaymentRequestItem[]>(
+    () => []
+  );
 
   useEffect(() => checkLogin(router, "/requests"), [router]);
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "benefit" | "general">("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "approved" | "pending">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "benefit" | "general">(
+    "all"
+  );
+  const [selectedStatuses, setSelectedStatuses] = useState<
+    FinanceRequestStatus[]
+  >([]);
+  const [sortState, setSortState] = useState<RequestSortState>({
+    key: "status",
+    direction: "asc",
+  });
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
+    null
+  );
+  const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     empId: "",
@@ -26,9 +194,142 @@ export default function RequestsPage() {
     department: "ฝ่ายบริการลูกค้า",
   });
 
-  useEffect(() => {
-    setRequests(getLivePaymentRequests());
+  const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setToastQueue((prev) => [...prev, { ...item, id }]);
   }, []);
+
+  const handleDequeueToast = useCallback((id: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const refreshCustomRequests = useCallback(() => {
+    setCustomRequests(getCustomPaymentRequests());
+  }, []);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      refreshCustomRequests();
+    });
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "edbms_finance_requests") {
+        refreshCustomRequests();
+      }
+    };
+    window.addEventListener(FINANCE_STORE_UPDATED_EVENT, refreshCustomRequests);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener(
+        FINANCE_STORE_UPDATED_EVENT,
+        refreshCustomRequests
+      );
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [refreshCustomRequests]);
+
+  // ซิงก์คำขอเบิกสวัสดิการที่ HR อนุมัติแล้วแบบเรียลไทม์จาก Store กลาง
+  const benefitRequests = useMemo(
+    () =>
+      allClaims
+        .filter(isFinanceEligibleClaim)
+        .map(mapBenefitClaimToPaymentRequest),
+    [allClaims]
+  );
+
+  const requests = useMemo(
+    () => [...benefitRequests, ...customRequests],
+    [benefitRequests, customRequests]
+  );
+
+  const selectedRequest = useMemo(() => {
+    if (!selectedRequestId) return null;
+    return requests.find((r) => r.id === selectedRequestId) ?? null;
+  }, [requests, selectedRequestId]);
+
+  const selectedDrawerData = useMemo(() => {
+    if (!selectedRequest) return null;
+    const claim = buildClaimForDrawer(selectedRequest, allClaims);
+    const bank = findEmployeeBankInfo(
+      selectedRequest.empId,
+      selectedRequest.empName
+    );
+    return { claim, bank };
+  }, [selectedRequest, allClaims]);
+
+  const handleToggleSort = (key: RequestSortKey) => {
+    setSortState((prev) =>
+      prev.key === key
+        ? { key, direction: prev.direction === "desc" ? "asc" : "desc" }
+        : { key, direction: "desc" }
+    );
+  };
+
+  // เปลี่ยนสถานะจาก dropdown ในตาราง (ทำได้เฉพาะหลังอนุมัติแล้ว: approved_fin -> success)
+  const handleStatusChange = (
+    item: PaymentRequestItem,
+    newStatus: FinanceRequestStatus
+  ) => {
+    if (item.status !== "approved_fin") return;
+    if (newStatus === item.status) return;
+
+    updatePaymentRequestStatus(item, newStatus);
+    if (item.source !== "benefit") {
+      refreshCustomRequests();
+    }
+
+    if (newStatus === "success") {
+      enqueueToast({
+        message: "เปลี่ยนสถานะเป็นจ่ายแล้วเรียบร้อยแล้ว",
+        undoLabel: "เลิกทำ",
+        duration: 5000,
+        onUndo: () => {
+          updatePaymentRequestStatus(item, "approved_fin");
+          if (item.source !== "benefit") {
+            refreshCustomRequests();
+          }
+        },
+      });
+    }
+  };
+
+  const handleDrawerApprove = () => {
+    if (!selectedRequest) return;
+    const prevStatus = selectedRequest.status;
+    const targetItem = selectedRequest;
+    updatePaymentRequestStatus(targetItem, "approved_fin");
+    if (targetItem.source !== "benefit") {
+      refreshCustomRequests();
+    }
+    setSelectedRequestId(null);
+
+    enqueueToast({
+      message: "เปลี่ยนสถานะเป็นอนุมัติแล้ว (รอโอน) เรียบร้อยแล้ว",
+      undoLabel: "เลิกทำ",
+      duration: 5000,
+      onUndo: () => {
+        updatePaymentRequestStatus(targetItem, prevStatus);
+        if (targetItem.source !== "benefit") {
+          refreshCustomRequests();
+        }
+      },
+    });
+  };
+
+  const handleDrawerReject = (_claimId: string, reasonNote: string) => {
+    if (!selectedRequest) return;
+    const targetItem = selectedRequest;
+    updatePaymentRequestStatus(targetItem, "rejected_fin", reasonNote);
+    if (targetItem.source !== "benefit") {
+      refreshCustomRequests();
+    }
+    setSelectedRequestId(null);
+
+    enqueueToast({
+      message: "ปฏิเสธรายการเรียบร้อยแล้ว",
+      duration: 5000,
+    });
+  };
 
   const handleAddRequest = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,38 +345,85 @@ export default function RequestsPage() {
       empId: formData.empId,
       empName: formData.empName,
       amount: parseFloat(formData.amount),
-      status: "paid",
+      status: "pending_fin",
       dueDate: formattedDate,
       department: formData.department,
       source: "general",
     };
 
-    const updated = addPaymentRequest(newRequest);
-    setRequests(updated);
-    setFormData({ empId: "", empName: "", amount: "", department: "ฝ่ายบริการลูกค้า" });
+    addPaymentRequest(newRequest);
+    refreshCustomRequests();
+    setFormData({
+      empId: "",
+      empName: "",
+      amount: "",
+      department: "ฝ่ายบริการลูกค้า",
+    });
     setIsModalOpen(false);
   };
 
   const benefitCount = requests.filter((r) => r.source === "benefit").length;
   const generalCount = requests.filter((r) => r.source === "general").length;
 
-  const filteredRequests = requests.filter((req) => {
-    const matchesSearch =
-      req.empName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      req.empId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (req.benefitCategory && req.benefitCategory.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (req.claimId && req.claimId.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredAndSortedRequests = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = requests.filter((req) => {
+      const matchesSearch =
+        !q ||
+        req.empName.toLowerCase().includes(q) ||
+        req.empId.toLowerCase().includes(q) ||
+        (req.benefitCategory &&
+          req.benefitCategory.toLowerCase().includes(q)) ||
+        (req.claimId && req.claimId.toLowerCase().includes(q)) ||
+        (req.department && req.department.toLowerCase().includes(q));
 
-    const matchesType =
-      typeFilter === "all" ? true : req.source === typeFilter;
+      const matchesType =
+        typeFilter === "all" ? true : req.source === typeFilter;
 
-    const matchesStatus =
-      statusFilter === "all" ? true : req.status === statusFilter;
+      const matchesStatus =
+        selectedStatuses.length === 0
+          ? true
+          : selectedStatuses.includes(req.status);
 
-    return matchesSearch && matchesType && matchesStatus;
-  });
+      return matchesSearch && matchesType && matchesStatus;
+    });
 
-  const totalAmount = filteredRequests.reduce((sum, item) => sum + item.amount, 0);
+    const mult = sortState.direction === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      switch (sortState.key) {
+        case "empId":
+          return a.empId.localeCompare(b.empId, "en", { numeric: true }) * mult;
+        case "empName":
+          return a.empName.localeCompare(b.empName, "th") * mult;
+        case "type": {
+          const aLabel = a.benefitCategory || "คำขอทั่วไป";
+          const bLabel = b.benefitCategory || "คำขอทั่วไป";
+          return aLabel.localeCompare(bLabel, "th") * mult;
+        }
+        case "department":
+          return (
+            (a.department || "").localeCompare(b.department || "", "th") * mult
+          );
+        case "amount":
+          return (a.amount - b.amount) * mult;
+        case "status":
+          return (
+            ((STATUS_SORT_ORDER[a.status] ?? 99) -
+              (STATUS_SORT_ORDER[b.status] ?? 99)) *
+            mult
+          );
+        case "dueDate":
+          return a.dueDate.localeCompare(b.dueDate, "th") * mult;
+        default:
+          return 0;
+      }
+    });
+  }, [requests, searchQuery, typeFilter, selectedStatuses, sortState]);
+
+  const totalAmount = filteredAndSortedRequests.reduce(
+    (sum, item) => sum + item.amount,
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -105,7 +453,9 @@ export default function RequestsPage() {
           </div>
           <div>
             <p className="text-[11px] text-gray-400">คำขอเบิกสวัสดิการ (HR)</p>
-            <p className="text-base font-bold text-zinc-900">{benefitCount} รายการ</p>
+            <p className="text-base font-bold text-zinc-900">
+              {benefitCount} รายการ
+            </p>
           </div>
         </div>
 
@@ -115,7 +465,9 @@ export default function RequestsPage() {
           </div>
           <div>
             <p className="text-[11px] text-gray-400">คำขอจ่ายเงินทั่วไป</p>
-            <p className="text-base font-bold text-zinc-900">{generalCount} รายการ</p>
+            <p className="text-base font-bold text-zinc-900">
+              {generalCount} รายการ
+            </p>
           </div>
         </div>
 
@@ -126,26 +478,29 @@ export default function RequestsPage() {
           <div>
             <p className="text-[11px] text-gray-400">ยอดรวมที่แสดงในตาราง</p>
             <p className="text-base font-bold text-emerald-700">
-              ฿{totalAmount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+              ฿
+              {totalAmount.toLocaleString("th-TH", {
+                minimumFractionDigits: 2,
+              })}
             </p>
           </div>
         </div>
       </div>
 
+      {/* Shared Benefit Budget Summary (Synced with Manager) */}
+      <FinanceBudgetOverview fiscalYear="2569" />
+
       {/* Main Table Card */}
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-4">
         {/* Controls */}
         <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ค้นหารหัสพนักงาน / ชื่อ / สวัสดิการ / รหัสคำขอ"
-              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:bg-white transition"
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="ค้นหารหัสพนักงาน / ชื่อ / สวัสดิการ / รหัสคำขอ"
+            ariaLabel="ค้นหารหัสพนักงาน ชื่อ สวัสดิการ หรือรหัสคำขอ"
+            className="w-full lg:w-80 xl:w-96"
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Source Type Filter */}
@@ -182,100 +537,204 @@ export default function RequestsPage() {
               </button>
             </div>
 
-            {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-emerald-700 cursor-pointer"
-            >
-              <option value="all">สถานะทั้งหมด</option>
-              <option value="paid">จ่ายแล้ว</option>
-              <option value="approved">อนุมัติแล้ว (รอจ่าย)</option>
-              <option value="pending">รอตรวจสอบ/เอกสาร</option>
-            </select>
+            {/* Status Filter (SearchableCheckboxFilter) */}
+            <div className="w-full sm:w-48">
+              <SearchableCheckboxFilter<FinanceRequestStatus>
+                options={FINANCE_STATUS_OPTIONS}
+                selectedValues={selectedStatuses}
+                onChange={setSelectedStatuses}
+                placeholder="สถานะทั้งหมด"
+                sectionTitle="สถานะคำขอจ่ายเงิน"
+                searchPlaceholder="ค้นหาสถานะ..."
+                ariaLabel="กรองตามสถานะคำขอจ่ายเงิน"
+                placement="bottom end"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs font-line-seed-sans-th">
-            <thead>
-              <tr className="border-b border-gray-100 text-gray-400 font-medium bg-gray-50/50">
-                <th className="py-3 px-4">รหัสพนักงาน</th>
-                <th className="py-3 px-4">ชื่อพนักงาน</th>
-                <th className="py-3 px-4">ประเภทรายการ</th>
-                <th className="py-3 px-4">แผนก</th>
-                <th className="py-3 px-4 text-right">จำนวนเงิน</th>
-                <th className="py-3 px-4 text-center">สถานะ</th>
-                <th className="py-3 px-4 text-right">กำหนดจ่าย / รอบตัด</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredRequests.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-gray-400">
+        {/* Table (ClaimHistoryTable style + fixed widths to prevent column shift) */}
+        <div className="min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
+          <TableRoot
+            fullBleed
+            className="w-full min-w-[920px] table-fixed border-0"
+          >
+            <TableHeader className="bg-anyprimary-green-700 text-white [&_th]:border-none [&_th]:text-sm [&_th]:font-medium [&_th]:text-white [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
+              <TableRow>
+                <TableHead className="w-[12%] px-4 text-left whitespace-nowrap">
+                  <SortableHeader
+                    label="รหัสพนักงาน"
+                    sortKey="empId"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="left"
+                  />
+                </TableHead>
+                <TableHead className="w-[16%] px-4 text-left whitespace-nowrap">
+                  <SortableHeader
+                    label="ชื่อพนักงาน"
+                    sortKey="empName"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="left"
+                  />
+                </TableHead>
+                <TableHead className="w-[18%] px-4 text-left whitespace-nowrap">
+                  <SortableHeader
+                    label="ประเภทรายการ"
+                    sortKey="type"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="left"
+                  />
+                </TableHead>
+                <TableHead className="w-[13%] px-4 text-left whitespace-nowrap">
+                  <SortableHeader
+                    label="แผนก"
+                    sortKey="department"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="left"
+                  />
+                </TableHead>
+                <TableHead className="w-[12%] px-4 text-right whitespace-nowrap">
+                  <SortableHeader
+                    label="จำนวนเงิน"
+                    sortKey="amount"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="right"
+                  />
+                </TableHead>
+                <TableHead className="w-[15%] px-4 text-center whitespace-nowrap">
+                  <SortableHeader
+                    label="สถานะ"
+                    sortKey="status"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="center"
+                  />
+                </TableHead>
+                <TableHead className="w-[14%] px-4 text-right whitespace-nowrap">
+                  <SortableHeader
+                    label="กำหนดจ่าย / รอบตัด"
+                    sortKey="dueDate"
+                    activeSort={sortState}
+                    onToggle={handleToggleSort}
+                    align="right"
+                  />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {filteredAndSortedRequests.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="py-16 text-center text-sm text-gray-400"
+                  >
                     ไม่พบรายการคำขอจ่ายเงิน
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
-                filteredRequests.map((req) => (
-                  <tr key={req.id} className="hover:bg-gray-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-gray-900 whitespace-nowrap">
-                      {req.empId}
-                      {req.claimId && (
-                        <div className="text-[10px] text-gray-400 font-normal">
-                          {req.claimId}
+                filteredAndSortedRequests.map((req) => {
+                  const isSelected = selectedRequestId === req.id;
+                  return (
+                    <TableRow
+                      key={req.id}
+                      onClick={() => setSelectedRequestId(req.id)}
+                      className={cn(
+                        "cursor-pointer border-b border-gray-100 last:border-b-0 [&>td]:border-gray-100 not-last:*:border-0 transition-colors",
+                        isSelected ? "bg-emerald-50/40" : "hover:bg-gray-50/70"
+                      )}
+                    >
+                      <TableCell className="px-4 text-left whitespace-nowrap">
+                        <div className="truncate font-mono text-sm font-semibold text-gray-900">
+                          {req.empId}
                         </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-gray-800 font-medium whitespace-nowrap">
-                      {req.empName}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {req.source === "benefit" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <HeartHandshake className="w-3 h-3 text-[#105647]" />
-                          {req.benefitCategory || "สวัสดิการ"}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                          คำขอทั่วไป
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap">
-                      {req.department || "-"}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-bold text-zinc-900 whitespace-nowrap">
-                      ฿{req.amount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      {req.status === "paid" && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-emerald-300 text-emerald-700 bg-emerald-50">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> จ่ายแล้ว
-                        </span>
-                      )}
-                      {req.status === "approved" && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-blue-300 text-blue-700 bg-blue-50">
-                          อนุมัติแล้ว (รอโอน)
-                        </span>
-                      )}
-                      {req.status === "pending" && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-amber-300 text-amber-700 bg-amber-50">
-                          <Clock className="w-3 h-3 text-amber-600" /> รอตรวจสอบ
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right text-gray-500 whitespace-nowrap">
-                      {req.dueDate}
-                    </td>
-                  </tr>
-                ))
+                        {req.claimId && (
+                          <div className="truncate text-[11px] font-normal text-gray-400">
+                            {req.claimId}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="truncate px-4 text-left text-sm font-medium text-gray-900">
+                        {req.empName}
+                      </TableCell>
+                      <TableCell className="px-4 text-left">
+                        {req.source === "benefit" ? (
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            <HeartHandshake className="size-3 shrink-0 text-[#105647]" />
+                            <span className="truncate">
+                              {req.benefitCategory || "สวัสดิการ"}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-700">
+                            คำขอทั่วไป
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="truncate px-4 text-left text-sm font-normal text-gray-600">
+                        {req.department || "-"}
+                      </TableCell>
+                      <TableCell className="px-4 text-right text-sm font-semibold whitespace-nowrap text-zinc-900">
+                        ฿
+                        {req.amount.toLocaleString("th-TH", {
+                          minimumFractionDigits: 2,
+                        })}
+                      </TableCell>
+                      <TableCell className="px-4 text-center whitespace-nowrap">
+                        <ClaimStatusSelector<FinanceRequestStatus>
+                          mode="finance"
+                          status={req.status}
+                          disabled={req.status !== "approved_fin"}
+                          onChange={(nextStatus) =>
+                            handleStatusChange(req, nextStatus)
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="truncate px-4 text-right text-sm font-normal whitespace-nowrap text-gray-500">
+                        {req.dueDate}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </TableRoot>
         </div>
       </div>
+
+      {/* Tailgrids Overlay Modal for ClaimDetailDrawer */}
+      <Backdrop
+        isOpen={Boolean(selectedDrawerData)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedRequestId(null);
+        }}
+        className="flex items-center justify-center p-4"
+      >
+        <Modal className="w-full max-w-xl outline-none">
+          <Dialog
+            aria-label="ข้อมูลผู้เบิก"
+            className="outline-none"
+          >
+            {selectedDrawerData && (
+              <ClaimDetailDrawer
+                key={selectedRequest?.id}
+                claim={selectedDrawerData.claim}
+                mode="finance"
+                bankName={selectedDrawerData.bank.bankName}
+                bankAccount={selectedDrawerData.bank.bankAccount}
+                onClose={() => setSelectedRequestId(null)}
+                onApprove={handleDrawerApprove}
+                onReject={handleDrawerReject}
+              />
+            )}
+          </Dialog>
+        </Modal>
+      </Backdrop>
 
       {/* Modal Add Request */}
       {isModalOpen && (
@@ -286,7 +745,9 @@ export default function RequestsPage() {
                 <h3 className="font-bold text-base text-gray-900">
                   เพิ่มคำขอจ่ายเงินพนักงาน
                 </h3>
-                <p className="text-xs text-gray-400">บันทึกคำขอจ่ายเงินหรือเบี้ยเลี้ยง</p>
+                <p className="text-xs text-gray-400">
+                  บันทึกคำขอจ่ายเงินหรือเบี้ยเลี้ยง
+                </p>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -305,7 +766,9 @@ export default function RequestsPage() {
                   required
                   type="text"
                   value={formData.empId}
-                  onChange={(e) => setFormData({ ...formData, empId: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, empId: e.target.value })
+                  }
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-emerald-700 outline-none"
                   placeholder="เช่น CS-001 หรือ P1008"
                 />
@@ -319,7 +782,9 @@ export default function RequestsPage() {
                   required
                   type="text"
                   value={formData.empName}
-                  onChange={(e) => setFormData({ ...formData, empName: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, empName: e.target.value })
+                  }
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-emerald-700 outline-none"
                   placeholder="เช่น นาย สมชาย ใจกล้า"
                 />
@@ -331,20 +796,27 @@ export default function RequestsPage() {
                 </label>
                 <select
                   value={formData.department}
-                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, department: e.target.value })
+                  }
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-emerald-700 outline-none bg-white cursor-pointer"
                 >
                   <option value="ฝ่ายบริการลูกค้า">ฝ่ายบริการลูกค้า</option>
                   <option value="ฝ่ายขาย">ฝ่ายขาย</option>
-                  <option value="ฝ่ายการเงินและบัญชี">ฝ่ายการเงินและบัญชี</option>
+                  <option value="ฝ่ายการเงินและบัญชี">
+                    ฝ่ายการเงินและบัญชี
+                  </option>
                   <option value="ฝ่ายทรัพยากรบุคคล">ฝ่ายทรัพยากรบุคคล</option>
-                  <option value="ฝ่ายเทคโนโลยีสารสนเทศ">ฝ่ายเทคโนโลยีสารสนเทศ</option>
+                  <option value="ฝ่ายเทคโนโลยีสารสนเทศ">
+                    ฝ่ายเทคโนโลยีสารสนเทศ
+                  </option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-medium text-gray-700 block mb-1">
-                  จำนวนเงินเบิกจ่าย (บาท) <span className="text-red-500">*</span>
+                  จำนวนเงินเบิกจ่าย (บาท){" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <input
                   required
@@ -352,7 +824,9 @@ export default function RequestsPage() {
                   step="any"
                   min="0"
                   value={formData.amount}
-                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, amount: e.target.value })
+                  }
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-emerald-700 outline-none"
                   placeholder="25000"
                 />
@@ -377,6 +851,11 @@ export default function RequestsPage() {
           </div>
         </div>
       )}
+
+      <ClaimActionToastQueue
+        queue={toastQueue}
+        onDequeue={handleDequeueToast}
+      />
     </div>
   );
 }

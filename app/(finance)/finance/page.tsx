@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
 import { TableTransfers } from "@/components/TableTransfers";
+import { FinanceBudgetOverview } from "@/components/finance/FinanceBudgetOverview";
 import {
   TransferItem,
   getLiveTransfers,
@@ -30,8 +31,11 @@ export default function FinanceDashboardPage() {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-    setTransfers(getLiveTransfers());
+    const rafId = window.requestAnimationFrame(() => {
+      setIsClient(true);
+      setTransfers(getLiveTransfers());
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   const handleToggleStatus = (id: string) => {
@@ -116,6 +120,9 @@ export default function FinanceDashboardPage() {
         </div>
       </div>
 
+      {/* Shared Benefit Budget Summary (Synced with Manager) */}
+      <FinanceBudgetOverview fiscalYear="2569" />
+
       {/* Chart Section */}
       <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-xs">
         <div className="flex items-center justify-between mb-4">
@@ -147,8 +154,8 @@ export default function FinanceDashboardPage() {
                   tickFormatter={(val) => `฿${(val / 1000).toFixed(0)}k`}
                 />
                 <Tooltip
-                  formatter={(value: any) => [
-                    `฿${Number(value).toLocaleString("th-TH")} บาท`,
+                  formatter={(value) => [
+                    `฿${Number(value ?? 0).toLocaleString("th-TH")} บาท`,
                     "ยอดสุทธิ",
                   ]}
                   contentStyle={{

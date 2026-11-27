@@ -4,6 +4,8 @@ import {
   Benefits,
   getLiveBenefitPolicies,
   getLiveBenefitsData,
+  isApprovedOrPaidStatus,
+  isRejectedClaimStatus,
 } from "@/data/benefit";
 
 export interface BenefitQuotaInfo {
@@ -61,7 +63,7 @@ export function getBenefitQuotaInfo(
     policy.amountUnit === "lifetime" || policy.countUnit === "lifetime";
 
   const matchingClaims = claims.filter((c) => {
-    if (c.benefitId !== policy.id || c.status === "rejected") return false;
+    if (c.benefitId !== policy.id || isRejectedClaimStatus(c.status)) return false;
     if (isLifetime) return true;
     return c.requestDate?.split("/")[2] === fiscalYear;
   });
@@ -69,7 +71,7 @@ export function getBenefitQuotaInfo(
   const usedCount = matchingClaims.length;
   const usedAmount = matchingClaims.reduce((sum, c) => {
     const amt =
-      c.status === "approved" || c.status === "success"
+      isApprovedOrPaidStatus(c.status)
         ? c.approvedAmount || c.amountRequested
         : c.amountRequested;
     return sum + (amt || 0);

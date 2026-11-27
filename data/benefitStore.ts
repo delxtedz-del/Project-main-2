@@ -12,6 +12,7 @@ import {
   getServerBenefitPoliciesSnapshot,
   getServerBenefitsClaimsSnapshot,
   isPolicyCurrentlyActive,
+  isWaitingFinanceStatus,
   restoreBenefitClaim,
   saveBenefitPolicies,
   saveBenefitsClaims,
@@ -33,6 +34,7 @@ export {
   getServerBenefitPoliciesSnapshot,
   getServerBenefitsClaimsSnapshot,
   isPolicyCurrentlyActive,
+  isWaitingFinanceStatus,
   restoreBenefitClaim,
   saveBenefitPolicies,
   saveBenefitsClaims,
@@ -102,7 +104,7 @@ export function getBudgetUsageSummary(
     if (claim.status === "success") {
       paidByBenefit[claim.benefitId] =
         (paidByBenefit[claim.benefitId] ?? 0) + amount;
-    } else if (claim.status === "approved") {
+    } else if (isWaitingFinanceStatus(claim.status)) {
       approvedByBenefit[claim.benefitId] =
         (approvedByBenefit[claim.benefitId] ?? 0) + amount;
     }

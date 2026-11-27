@@ -5,37 +5,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
 import {
-  Benefits,
-  getLiveBenefitsData,
-  BENEFIT_POLICIES,
+  isApprovedOrPaidStatus,
+  isRejectedClaimStatus,
+  isWaitingFinanceStatus,
 } from "@/data/benefit";
+import { useBenefitClaims } from "@/hooks/useBenefitsStore";
+import { FinanceBudgetOverview } from "@/components/finance/FinanceBudgetOverview";
 import {
   Search,
   HeartHandshake,
   ArrowRight,
   Clock,
   CheckCircle2,
-  AlertCircle,
-  FileText,
   DollarSign,
 } from "lucide-react";
 
 export default function BenefitsManagementPage() {
   const router = useRouter();
-  const [benefitsList, setBenefitsList] = useState<Benefits[]>([]);
+  const { allClaims: benefitsList } = useBenefitClaims();
 
   useEffect(() => checkLogin(router, "/benefits"), [router]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  useEffect(() => {
-    setBenefitsList(getLiveBenefitsData());
-  }, []);
-
   const pendingHrCount = benefitsList.filter((b) => b.status === "pending_hr").length;
-  const approvedCount = benefitsList.filter((b) => b.status === "approved").length;
+  const approvedCount = benefitsList.filter((b) => isWaitingFinanceStatus(b.status)).length;
   const successCount = benefitsList.filter((b) => b.status === "success").length;
-  const pendingDocCount = benefitsList.filter((b) => b.status === "pending_document").length;
 
   const filteredBenefits = benefitsList.filter((b) => {
     const matchesSearch =
@@ -45,13 +40,17 @@ export default function BenefitsManagementPage() {
       b.benefitCategory.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus =
-      statusFilter === "all" ? true : b.status === statusFilter;
+      statusFilter === "all"
+        ? true
+        : statusFilter === "approved"
+          ? isWaitingFinanceStatus(b.status)
+          : b.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
 
   const totalApprovedAmount = benefitsList
-    .filter((b) => b.status === "approved" || b.status === "success")
+    .filter((b) => isApprovedOrPaidStatus(b.status))
     .reduce(
       (sum, b) =>
         sum +
@@ -129,6 +128,9 @@ export default function BenefitsManagementPage() {
           <p className="text-[11px] text-gray-400 mt-1">รอบปีงบประมาณ 2569</p>
         </div>
       </div>
+
+      {/* Shared Benefit Budget Summary (Synced with Manager) */}
+      <FinanceBudgetOverview fiscalYear="2569" />
 
       {/* Main Table Card */}
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-4">
@@ -255,9 +257,9 @@ export default function BenefitsManagementPage() {
                           รอ HR ตรวจ
                         </span>
                       )}
-                      {b.status === "approved" && (
-                        <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-medium border border-blue-300 text-blue-700 bg-blue-50">
-                          อนุมัติแล้ว (รอเบิก)
+                      {isWaitingFinanceStatus(b.status) && (
+                        <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-medium border border-sky-300 text-sky-700 bg-sky-50">
+                          รอเบิก
                         </span>
                       )}
                       {b.status === "success" && (
@@ -265,7 +267,7 @@ export default function BenefitsManagementPage() {
                           เบิกสำเร็จ
                         </span>
                       )}
-                      {b.status === "rejected" && (
+                      {isRejectedClaimStatus(b.status) && (
                         <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-medium border border-red-300 text-red-700 bg-red-50">
                           ไม่อนุมัติ
                         </span>

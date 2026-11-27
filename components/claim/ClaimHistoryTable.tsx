@@ -49,6 +49,17 @@ export interface ClaimHistoryTableProps {
   onRowClick?: (claim: Benefits) => void;
 }
 
+const WAITING_FINANCE_BADGE = {
+  icon: Clock,
+  className: "border-sky-400 bg-sky-50/60 text-sky-600 [&>svg]:text-sky-500",
+};
+
+const REJECTED_BADGE = {
+  icon: XCircle,
+  className:
+    "border-rose-400 bg-rose-50/60 text-rose-600 [&>svg]:text-rose-500",
+};
+
 const HR_STATUS_BADGE_CONFIG: Record<
   ClaimStatus,
   {
@@ -66,28 +77,16 @@ const HR_STATUS_BADGE_CONFIG: Record<
     className:
       "border-amber-400 bg-amber-50/60 text-amber-600 [&>svg]:text-amber-500",
   },
-  approved: {
-    icon: Clock,
-    className: "border-sky-400 bg-sky-50/60 text-sky-600 [&>svg]:text-sky-500",
-  },
+  approved_hr: WAITING_FINANCE_BADGE,
+  pending_fin: WAITING_FINANCE_BADGE,
+  approved_fin: WAITING_FINANCE_BADGE,
   success: {
     icon: CheckCircle2,
     className:
       "border-emerald-400 bg-emerald-50/60 text-emerald-700 [&>svg]:text-emerald-600",
   },
-  rejected: {
-    icon: XCircle,
-    className:
-      "border-rose-400 bg-rose-50/60 text-rose-600 [&>svg]:text-rose-500",
-  },
-};
-
-const STATUS_TEXT_CLASS: Record<ClaimStatus, string> = {
-  approved: "text-emerald-700 font-medium",
-  pending_document: "text-amber-700 font-medium",
-  pending_hr: "text-sky-700 font-medium",
-  success: "text-anyprimary-green-700 font-medium",
-  rejected: "text-red-600 font-medium",
+  rejected_hr: REJECTED_BADGE,
+  rejected_fin: REJECTED_BADGE,
 };
 
 function SortableHeader({
@@ -594,13 +593,25 @@ export function ClaimHistoryTable({
                     </TableCell>
                   )}
 
-                  <TableCell
-                    className={cn(
-                      "text-center text-sm whitespace-nowrap",
-                      STATUS_TEXT_CLASS[claim.status] ?? "text-gray-700"
-                    )}
-                  >
-                    {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
+                  <TableCell className="text-center whitespace-nowrap">
+                    {(() => {
+                      const statusConfig =
+                        HR_STATUS_BADGE_CONFIG[claim.status] ??
+                        HR_STATUS_BADGE_CONFIG.pending_hr;
+                      const StatusIcon = statusConfig.icon;
+                      return (
+                        <Badge
+                          size="sm"
+                          className={cn(
+                            "w-24 justify-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-normal whitespace-nowrap",
+                            statusConfig.className
+                          )}
+                          suffixIcon={<StatusIcon className="size-3" />}
+                        >
+                          {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
 
                   {!hideDefaultExtraCols && (

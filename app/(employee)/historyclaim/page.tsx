@@ -7,7 +7,7 @@ import {
 import { ClaimDetailDrawer } from "@/components/claim/ClaimDetailDrawer";
 import { ClaimHistorySection } from "@/components/claim/ClaimHistorySection";
 import Clock from "@/components/Clock";
-import { ClaimStatus } from "@/data/benefit";
+import { ClaimStatus, normalizeClaimStatus } from "@/data/benefit";
 import { User } from "@/data/Login";
 import { useBenefitClaims } from "@/hooks/useBenefitsStore";
 import { checkLogin, getCredential } from "@/utils/login";
@@ -16,11 +16,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 const VALID_STATUSES: Set<ClaimStatus> = new Set([
-  "approved",
+  "approved_hr",
+  "pending_fin",
+  "approved_fin",
   "pending_document",
   "pending_hr",
   "success",
-  "rejected",
+  "rejected_hr",
+  "rejected_fin",
 ]);
 
 const DEFAULT_USER: User = {
@@ -108,7 +111,7 @@ function HistoryClaimContent() {
     if (!raw) return [];
     return raw
       .split(",")
-      .map((s) => s.trim() as ClaimStatus)
+      .map((s) => normalizeClaimStatus(s.trim()))
       .filter((s) => VALID_STATUSES.has(s));
   }, [searchParams]);
 

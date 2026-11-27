@@ -21,6 +21,7 @@ import {
   DEFAULT_CLAIM_SORT,
   isoToThaiSlashDate,
   matchesClaimSearch,
+  matchesClaimStatusFilter,
   sortClaims,
 } from "@/components/claim/claimHistoryUtils";
 import { BenefitPolicyCard } from "@/components/hr/BenefitPolicyCard";
@@ -164,7 +165,7 @@ export default function BenefitsPage() {
     const actionAt = new Date().toISOString();
     updateClaim(claimId, (c) => ({
       ...c,
-      status: "approved",
+      status: "approved_hr",
       statusNote: "อนุมัติโดย HR เรียบร้อย รอฝ่ายการเงินดำเนินการโอนเงิน",
       approver: "นาย ปฏิพัทธ์ สร้างตั้น",
       approvedAmount: c.amountRequested,
@@ -186,7 +187,7 @@ export default function BenefitsPage() {
     const actionAt = new Date().toISOString();
     updateClaim(claimId, (c) => ({
       ...c,
-      status: "rejected",
+      status: "rejected_hr",
       statusNote: reasonNote,
       approver: "นาย ปฏิพัทธ์ สร้างตั้น",
       approvedAmount: 0,
@@ -216,10 +217,7 @@ export default function BenefitsPage() {
           return false;
         }
       } else if (activeTab === "all_records") {
-        if (
-          filters.selectedStatuses.length > 0 &&
-          !filters.selectedStatuses.includes(claim.status)
-        ) {
+        if (!matchesClaimStatusFilter(claim.status, filters.selectedStatuses)) {
           return false;
         }
       }

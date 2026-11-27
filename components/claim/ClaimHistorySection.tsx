@@ -10,6 +10,7 @@ import {
   DEFAULT_CLAIM_SORT,
   isoToThaiSlashDate,
   matchesClaimSearch,
+  matchesClaimStatusFilter,
   sortClaims,
 } from "@/components/claim/claimHistoryUtils";
 import { Pagination } from "@/components/tailgrids/core/pagination";
@@ -77,10 +78,7 @@ export function ClaimHistorySection({
       ) {
         return false;
       }
-      if (
-        filters.selectedStatuses.length > 0 &&
-        !filters.selectedStatuses.includes(claim.status)
-      ) {
+      if (!matchesClaimStatusFilter(claim.status, filters.selectedStatuses)) {
         return false;
       }
       return true;

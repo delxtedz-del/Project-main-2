@@ -67,6 +67,8 @@ export interface Employee extends EmployeeCardItem {
   isSingle: boolean;
   gender: GenderType;
   empFamily: EmpFamily;
+  bankName: string;
+  bankAccount: string;
 }
 
 export interface ExtendedEmployee extends EmployeeCardItem {
@@ -77,6 +79,8 @@ export interface ExtendedEmployee extends EmployeeCardItem {
   isSingle?: boolean;
   gender?: GenderType;
   empFamily?: EmpFamily;
+  bankName?: string;
+  bankAccount?: string;
 }
 
 export const DEPARTMENT_HEAD_LEVEL: Record<string, number | number[]> = {
@@ -111,6 +115,8 @@ export const employees: Employee[] = [
     notes: "มีทักษะการเจรจาสื่อสารดีเด่น ได้รับรางวัล Best Service ประจำไตรมาส",
     tenure: "ทำงานมา 2 เดือน",
     salary: 12000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "137-7-14129-8",
     systemRole: "พนักงานฝึกงาน",
     systemRoleLevel: 1,
     avatarUrl:
@@ -165,6 +171,8 @@ export const employees: Employee[] = [
     notes: "ดูแลภาพรวมการพัฒนาฟีเจอร์หลักของระบบ EDBMS",
     tenure: "ทำงานมา 6 เดือน",
     salary: 20000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "174-4-18258-1",
     systemRole: "พนักงานสัญญาจ้าง",
     systemRoleLevel: 2,
     avatarUrl:
@@ -238,6 +246,8 @@ export const employees: Employee[] = [
     notes: "หัวหน้าทีมพัฒนา Front-end และสถาปัตยกรรมระบบ",
     tenure: "ทำงานมา 4 ปี",
     salary: 28000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "211-1-22387-4",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -320,6 +330,8 @@ export const employees: Employee[] = [
     notes: "รับผิดชอบ Design System และหน้าตาผู้ใช้งานทั้งหมด",
     tenure: "ทำงานมา 2 เดือน",
     salary: 12000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "248-8-26516-7",
     systemRole: "พนักงานฝึกงาน",
     systemRoleLevel: 1,
     avatarUrl:
@@ -383,6 +395,8 @@ export const employees: Employee[] = [
     notes: "ดูแลงานสรรหาบุคลากรและสวัสดิการพนักงาน",
     tenure: "ทำงานมา 3 ปี",
     salary: 36000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "285-5-30645-0",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -456,6 +470,8 @@ export const employees: Employee[] = [
     notes: "เชี่ยวชาญการยิงแอดและวิเคราะห์แคมเปญออนไลน์",
     tenure: "ทำงานมา 8 เดือน",
     salary: 24000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "322-2-34774-3",
     systemRole: "พนักงานสัญญาจ้าง",
     systemRoleLevel: 2,
     avatarUrl:
@@ -510,6 +526,8 @@ export const employees: Employee[] = [
     notes: "จัดทำ Dashboard สรุปยอดขายและพฤติกรรมลูกค้า",
     tenure: "ทำงานมา 3 ปี",
     salary: 38000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "359-9-38903-6",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -583,6 +601,8 @@ export const employees: Employee[] = [
     notes: "ดูแลการปิดงบรายเดือนและตรวจสอบใบแจ้งหนี้",
     tenure: "ทำงานมา 3 ปี",
     salary: 32000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "396-6-43032-9",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -637,6 +657,8 @@ export const employees: Employee[] = [
     notes: "ดูแลคุณภาพซอฟต์แวร์ก่อนปล่อยขึ้นระบบจริง",
     tenure: "ทำงานมา 6 ปี",
     salary: 52000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "433-3-47161-2",
     systemRole: "หัวหน้าพนักงาน",
     systemRoleLevel: 4,
     avatarUrl:
@@ -719,6 +741,8 @@ export const employees: Employee[] = [
     notes: "ประสานงานจัดทำใบเสนอราคาและติดตามสัญญาคู่ค้า",
     tenure: "ทำงานมา 8 ปี",
     salary: 72000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "470-0-51290-5",
     systemRole: "หัวหน้าพนักงาน",
     systemRoleLevel: 4,
     avatarUrl:
@@ -792,6 +816,8 @@ export const employees: Employee[] = [
     notes: "ผู้บริหารสายงานเทคโนโลยีและโครงสร้างพื้นฐานระบบ",
     tenure: "ทำงานมา 5 ปี",
     salary: 45000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "507-7-55419-8",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -874,6 +900,8 @@ export const employees: Employee[] = [
     notes: "พี่เลี้ยงทีมบริการลูกค้าและดูแลเคสเร่งด่วน",
     tenure: "ทำงานมา 5 ปี",
     salary: 48000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "544-4-59548-1",
     systemRole: "พนักงานประจำ",
     systemRoleLevel: 3,
     avatarUrl:
@@ -947,6 +975,8 @@ export const employees: Employee[] = [
     notes: "รับผิดชอบพัฒนาระบบภายในองค์กรและเชื่อมต่อ API",
     tenure: "ทำงานมา 5 ปี",
     salary: 78000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "581-1-63677-4",
     systemRole: "หัวหน้าพนักงาน",
     systemRoleLevel: 4,
     avatarUrl:
@@ -1010,6 +1040,8 @@ export const employees: Employee[] = [
     notes: "ดูแลบทความบนเว็บไซต์และข่าวประชาสัมพันธ์องค์กร",
     tenure: "ทำงานมา 5 ปี",
     salary: 55000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "618-8-67806-7",
     systemRole: "หัวหน้าพนักงาน",
     systemRoleLevel: 4,
     avatarUrl:
@@ -1064,6 +1096,8 @@ export const employees: Employee[] = [
     notes: "ดูแลอุปกรณ์คอมพิวเตอร์ของพนักงานและความปลอดภัยเครือข่าย",
     tenure: "ทำงานมา 1 เดือน",
     salary: 12000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "655-5-71935-0",
     systemRole: "HRฝึกงาน",
     systemRoleLevel: 15,
     avatarUrl:
@@ -1115,6 +1149,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork"],
     tenure: "ทำงานมา 6 เดือน",
     salary: 22000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "692-2-76064-3",
     systemRole: "HRสัญญาจ้าง",
     systemRoleLevel: 16,
     projects: [],
@@ -1164,6 +1200,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork"],
     tenure: "ทำงานมา 2 ปี",
     salary: 47000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "729-9-80193-6",
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
@@ -1232,6 +1270,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork"],
     tenure: "ทำงานมา 2 ปี",
     salary: 44000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "766-6-84322-9",
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
@@ -1300,6 +1340,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork"],
     tenure: "ทำงานมา 2 ปี",
     salary: 38000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "803-3-88451-2",
     systemRole: "HRประจำ",
     systemRoleLevel: 17,
     projects: [],
@@ -1358,6 +1400,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 8 ปี",
     salary: 65000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "840-0-92580-5",
     systemRole: "หัวหน้า HR",
     systemRoleLevel: 18,
     projects: [{ id: "p20", name: "Project 20", completed: true }],
@@ -1435,6 +1479,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Accounting"],
     tenure: "ทำงานมา 1 เดือน",
     salary: 12000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "877-7-96709-8",
     systemRole: "การเงินและบัญชีฝึกงาน",
     systemRoleLevel: 5,
     projects: [],
@@ -1484,6 +1530,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Accounting"],
     tenure: "ทำงานมา 4 ปี",
     salary: 37000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "914-4-10839-1",
     systemRole: "การเงินและบัญชีประจำ",
     systemRoleLevel: 7,
     projects: [],
@@ -1552,6 +1600,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 6 ปี",
     salary: 74000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "951-1-14968-4",
     systemRole: "หัวหน้าการเงินและบัญชี",
     systemRoleLevel: 8,
     projects: [{ id: "p23", name: "Project 23", completed: true }],
@@ -1629,6 +1679,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 10 ปี",
     salary: 180000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "988-8-19097-7",
     systemRole: "ผู้บริหารสูงสุด",
     systemRoleLevel: 14,
     projects: [{ id: "p24", name: "Project 24", completed: true }],
@@ -1706,6 +1758,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 10 ปี",
     salary: 135000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "126-5-23226-0",
     systemRole: "ผู้บริหาร",
     systemRoleLevel: 13,
     projects: [{ id: "p25", name: "Project 25", completed: true }],
@@ -1783,6 +1837,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Auditing"],
     tenure: "ทำงานมา 10 เดือน",
     salary: 35000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "163-2-27355-3",
     systemRole: "ออดิตสัญญาจ้าง",
     systemRoleLevel: 10,
     projects: [],
@@ -1832,6 +1888,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Auditing", "Leadership"],
     tenure: "ทำงานมา 6 ปี",
     salary: 68000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "200-9-31484-6",
     systemRole: "หัวหน้าออดิต",
     systemRoleLevel: 12,
     projects: [{ id: "p27", name: "Project 27", completed: true }],
@@ -1900,6 +1958,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "IT Support"],
     tenure: "ทำงานมา 2 เดือน",
     salary: 12000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "237-6-35613-9",
     systemRole: "ITฝึกงาน",
     systemRoleLevel: 19,
     projects: [],
@@ -1949,6 +2009,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Network"],
     tenure: "ทำงานมา 3 ปี",
     salary: 42000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "274-3-39742-2",
     systemRole: "ITประจำ",
     systemRoleLevel: 21,
     projects: [],
@@ -2017,6 +2079,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 6 ปี",
     salary: 68000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "311-0-43871-5",
     systemRole: "หัวหน้า IT",
     systemRoleLevel: 22,
     projects: [{ id: "p30", name: "Project 30", completed: false }],
@@ -2095,6 +2159,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Accounting"],
     tenure: "ทำงานมา 7 เดือน",
     salary: 25000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "348-7-48000-8",
     systemRole: "การเงินและบัญชีสัญญาจ้าง",
     systemRoleLevel: 6,
     projects: [],
@@ -2144,6 +2210,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Auditing"],
     tenure: "ทำงานมา 1 เดือน",
     salary: 12000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "385-4-52129-1",
     systemRole: "ออดิตฝึกงาน",
     systemRoleLevel: 9,
     projects: [],
@@ -2193,6 +2261,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Auditing"],
     tenure: "ทำงานมา 3 ปี",
     salary: 45000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "422-1-56258-4",
     systemRole: "ออดิตประจำ",
     systemRoleLevel: 11,
     projects: [],
@@ -2261,6 +2331,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "IT Support"],
     tenure: "ทำงานมา 8 เดือน",
     salary: 26000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "459-8-60387-7",
     systemRole: "ITสัญญาจ้าง",
     systemRoleLevel: 20,
     projects: [],
@@ -2319,6 +2391,8 @@ export const employees: Employee[] = [
     skills: ["Communication", "Teamwork", "Leadership"],
     tenure: "ทำงานมา 9 ปี",
     salary: 165000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "496-5-64516-0",
     systemRole: "ผู้บริหารสูงสุด",
     systemRoleLevel: 14,
     projects: [{ id: "p35", name: "Project 35", completed: true }],
@@ -2461,6 +2535,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     notes: "ลาออกเนื่องจากศึกษาต่อต่างประเทศ",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     salary: 32000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "533-2-68645-3",
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
     projects: [],
@@ -2511,6 +2587,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "570-9-72774-6",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80",
@@ -2571,6 +2649,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารกรุงเทพ",
+    bankAccount: "607-6-76903-9",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
@@ -2641,6 +2721,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารกรุงไทย",
+    bankAccount: "644-3-81032-2",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
@@ -2692,6 +2774,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารกรุงศรีอยุธยา",
+    bankAccount: "681-0-85161-5",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
@@ -2752,6 +2836,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารออมสิน",
+    bankAccount: "718-7-89290-8",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80",
@@ -2822,6 +2908,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารทหารไทยธนชาต",
+    bankAccount: "755-4-93419-1",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",
@@ -2873,6 +2961,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารกสิกรไทย",
+    bankAccount: "792-1-97548-4",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
@@ -2933,6 +3023,8 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
     resignedDate: "22 ตุลาคม 2568",
     skills: ["Customer Service", "CRM"],
     salary: 32000,
+    bankName: "ธนาคารไทยพาณิชย์",
+    bankAccount: "829-8-11678-7",
     tenure: "ทำงานมา 2 ปี 2 เดือน",
     avatarUrl:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80",

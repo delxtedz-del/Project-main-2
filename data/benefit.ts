@@ -5,9 +5,57 @@
 export type ClaimStatus =
   | "pending_document"
   | "pending_hr"
-  | "approved"
-  | "rejected"
+  | "approved_hr"
+  | "rejected_hr"
+  | "pending_fin"
+  | "approved_fin"
+  | "rejected_fin"
   | "success";
+
+export const WAITING_FINANCE_STATUSES: readonly ClaimStatus[] = [
+  "approved_hr",
+  "pending_fin",
+  "approved_fin",
+];
+
+export const REJECTED_CLAIM_STATUSES: readonly ClaimStatus[] = [
+  "rejected_hr",
+  "rejected_fin",
+];
+
+export function isWaitingFinanceStatus(status: ClaimStatus): boolean {
+  return (
+    status === "approved_hr" ||
+    status === "pending_fin" ||
+    status === "approved_fin"
+  );
+}
+
+export function isRejectedClaimStatus(status: ClaimStatus): boolean {
+  return status === "rejected_hr" || status === "rejected_fin";
+}
+
+export function isApprovedOrPaidStatus(status: ClaimStatus): boolean {
+  return isWaitingFinanceStatus(status) || status === "success";
+}
+
+export function normalizeClaimStatus(rawStatus: unknown): ClaimStatus {
+  if (rawStatus === "approved") return "approved_hr";
+  if (rawStatus === "rejected") return "rejected_hr";
+  switch (rawStatus) {
+    case "pending_document":
+    case "pending_hr":
+    case "approved_hr":
+    case "rejected_hr":
+    case "pending_fin":
+    case "approved_fin":
+    case "rejected_fin":
+    case "success":
+      return rawStatus;
+    default:
+      return "pending_hr";
+  }
+}
 
 export type ClaimAsMode = "self" | "family" | "employee";
 
@@ -157,7 +205,7 @@ export const benefitsData: Benefits[] = [
     requestDate: "03/11/2569",
     amountRequested: 5000.0,
     amountLimit: 5000,
-    status: "approved",
+    status: "approved_hr",
     statusNote: "อนุมัติแล้ว รอโอนเงินรอบบัญชีถัดไป",
     details: {
       position: "เจ้าหน้าที่บริการลูกค้า",
@@ -215,7 +263,7 @@ export const benefitsData: Benefits[] = [
     requestDate: "10/11/2569",
     amountRequested: 2000.0,
     amountLimit: 5000,
-    status: "rejected",
+    status: "rejected_hr",
     statusNote: "ไม่อนุมัติ เนื่องจากใช้สิทธิ์วงเงินของปีนี้ครบแล้ว",
     details: {
       position: "เจ้าหน้าที่บริการลูกค้า",
@@ -699,7 +747,7 @@ export interface Benefits {
 // ============================================================================
 // Central LocalStorage Store (Single Source of Truth + Event Subscription)
 // ============================================================================
-export const STORE_SCHEMA_VERSION = "4";
+export const STORE_SCHEMA_VERSION = "5";
 export const SCHEMA_VERSION_STORAGE_KEY = "edbms-store-schema-version";
 export const POLICIES_STORAGE_KEY = "edbms-benefit-policies";
 export const CLAIMS_STORAGE_KEY = "edbms-benefits-claims";
@@ -924,8 +972,29 @@ function ensureStoreMigrated(): void {
 
       localStorage.setItem(
         CLAIMS_STORAGE_KEY,
-        JSON.stringify(Array.from(mergedMap.values()))
+        JSON.stringify(
+          Array.from(mergedMap.values()).map((c) => ({
+            ...c,
+            status: normalizeClaimStatus(c.status),
+          }))
+        )
       );
+    } else {
+      try {
+        const parsedExisting = JSON.parse(existingNewClaims);
+        if (Array.isArray(parsedExisting)) {
+          const normalizedExisting = parsedExisting.map((c: Benefits) => ({
+            ...c,
+            status: normalizeClaimStatus(c.status),
+          }));
+          localStorage.setItem(
+            CLAIMS_STORAGE_KEY,
+            JSON.stringify(normalizedExisting)
+          );
+        }
+      } catch {
+        // ignore
+      }
     }
 
     localStorage.setItem(SCHEMA_VERSION_STORAGE_KEY, STORE_SCHEMA_VERSION);
@@ -1114,8 +1183,12 @@ export function getLiveBenefitsData(): Benefits[] {
 
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
+      const normalized = (parsed as Benefits[]).map((c) => ({
+        ...c,
+        status: normalizeClaimStatus(c.status),
+      }));
       cachedClaimsRaw = raw;
-      cachedClaimsSnapshot = parsed as Benefits[];
+      cachedClaimsSnapshot = normalized;
       return cachedClaimsSnapshot;
     }
   } catch {

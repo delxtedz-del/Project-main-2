@@ -152,25 +152,28 @@
 
 ---
 
-## Phase 4: Finance & Manager Budget Sync *(ยังไม่ทำในรอบนี้ — ทำหลังฝั่ง Finance พร้อม)*
+## Phase 4: Finance & Manager Budget Sync
 
-- [ ] **4.1 เชื่อม `data/finance.ts` และ `app/(finance)/requests/page.tsx` กับ Store กลาง**
-  - กรองรายการสวัสดิการให้แสดงเฉพาะคำขอที่ HR อนุมัติแล้ว (`status === "approved"` หรือ `status === "success"`) — ไม่เอา `pending_hr` / `rejected` มาปน
-  - เมื่อการเงินกดเปลี่ยนสถานะเป็น **"จ่ายแล้ว"**: เรียก `updateClaimRecord(claimId, c => ({ ...c, status: "success", disbursement: todayThaiDate }))`
-    - พนักงานและ HR จะเห็นสถานะเปลี่ยนเป็น "จ่ายเงินสำเร็จ" (`success`) ทันที
-- [ ] **4.2 Popup รายละเอียดคำขอใน `app/(finance)/requests/page.tsx`**
-  - คลิกแถวในตารางคำขอ → เปิด Popup/Modal แสดงรายละเอียดคำขอครบถ้วน (ข้อมูลพนักงาน, สวัสดิการ, ยอดขอเบิก/อนุมัติ, เอกสารแนบ, เหตุผล, ผู้อนุมัติ HR) พร้อมปุ่มยืนยันการโอนเงิน/เปลี่ยนสถานะ
-- [ ] **4.3 เชื่อมยอดวงเงินร่วมกันระหว่าง Finance และ Manager (`components/manager/FundCards.tsx` + หน้า Finance)**
-  - ใช้ `useBudgetSummary("2569")` ตัวเดียวกันทั้งหน้า Finance และ Manager (`FundCards.tsx` + `ApprovalProvider.tsx`)
-  - รวม `BEN-01` (สวัสดิการน้ำท่วม) เข้าหมวด `"ด้านครอบครัวและเงินช่วยเหลือ"` ใน `FundCards.tsx` ด้วย
+- [x] **4.1 เชื่อม `data/finance.ts` และ `app/(finance)/requests/page.tsx` กับ Store กลาง (ทำแล้ว)**
+  - กรองรายการสวัสดิการผ่าน `isFinanceEligibleClaim()` ให้แสดงเฉพาะคำขอที่ผ่านการอนุมัติจาก HR แล้ว (`approved_hr`, `pending_fin`, `approved_fin`, `rejected_fin`, `success`) — ไม่นำ `pending_document`, `pending_hr`, `rejected_hr` มาปน
+  - เปลี่ยน `app/(finance)/requests/page.tsx` และ `app/(finance)/benefits/page.tsx` มาใช้ `useBenefitClaims()` เพื่อให้ซิงก์แบบเรียลไทม์ทั้งในแท็บเดียวกันและข้ามแท็บ
+  - เมื่อการเงินกดเปลี่ยนสถานะเป็น **"จ่ายแล้ว"**: เรียก `updatePaymentRequestStatus(...)` → `updateBenefitClaim(...)` ตั้งค่า `status: "success"` และ `disbursement: todayThaiDate` (พร้อมปุ่ม Undo คืนสถานะและคืนยอดงบอัตโนมัติ)
+    - พนักงานและ HR จะเห็นสถานะเปลี่ยนเป็น "เบิกสำเร็จ" (`success`) ทันที
+- [x] **4.2 Popup รายละเอียดคำขอใน `app/(finance)/requests/page.tsx` (ทำแล้ว)**
+  - คงรูปแบบ Popup (`ClaimDetailDrawer` โหมด `finance`) ตามข้อกำหนดจากบทสนทนา Update Finance Tables And Statuses ครบถ้วน (9 หัวข้อ: ชื่อ, แผนก, ชื่อธนาคาร, เลขบัญชี, ประเภท, ยอดเงิน, ยื่นในฐานะ, วันที่ตามใบเสร็จ, เอกสารประกอบ — ซ่อนตำแหน่ง/เบอร์โทร/คำอธิบาย)
+  - อนุมัติ / ไม่อนุมัติใน Popup (เปลี่ยนเป็น `approved_fin` / `rejected_fin`) และกดเปลี่ยน `approved_fin` → `จ่ายแล้ว` (`success`) ผ่าน `ClaimStatusSelector` ในตารางพร้อม Toast `เลิกทำ` ที่ซิงก์ตัดยอดงบและสถานะทุกบทบาททันที
+- [x] **4.3 เชื่อมยอดวงเงินร่วมกันระหว่าง Finance และ Manager (`components/manager/FundCards.tsx` + หน้า Finance) (ทำแล้ว)**
+  - ใช้ `useBudgetSummary("2569")` ตัวเดียวกันทั้งฝั่ง Finance (`components/finance/FinanceBudgetOverview.tsx` บน `/requests`, `/benefits`, `/finance`) และฝั่ง Manager (`components/manager/FundCards.tsx`, `components/manager/ApprovalProvider.tsx`, `app/(Manager)/benefitsit/page.tsx`)
+  - อัปเกรด `components/manager/ApprovalProvider.tsx` ให้ซิงก์ผ่าน `useBenefitClaims()` และ `updateClaim(...)` บน Store กลางแทน legacy key เดิม
+  - รวม **`BEN-01` (สวัสดิการน้ำท่วม)** เข้าหมวด `"ด้านครอบครัวและเงินช่วยเหลือ"` ใน `FundCards.tsx` โดยดึงข้อมูลสดจาก `budgetSummary.groups` (รองรับสวัสดิการที่ HR เพิ่ม/แก้ไขใหม่ทั้งหมดอัตโนมัติ)
   - เมื่อการเงินกดเปลี่ยนสถานะเป็น "จ่ายแล้ว" (`status: "success"`):
     - ยอดในสวัสดิการนั้น (`BEN-xx`) ลดลงจริง
     - ยอดในหมวดย่อย (เช่น หมวดครอบครัว) ลดลงจริง
-    - ยอดก้อนใหญ่ภาพรวม (งบ 3,000,000 บาท) ลดลงจริง และเห็นเลขเดียวกันทั้งฝั่งการเงินและผู้บริหาร
+    - ยอดก้อนใหญ่ภาพรวม (งบ 3,000,000 บาท) ลดลงจริง และแสดงตัวเลขตรงกันทั้งฝั่งการเงินและผู้บริหาร
 
 ---
 
 ## บันทึกการตรวจสอบ (Verification Log)
-- [x] TypeScript check (`.\node_modules\.bin\tsc.cmd --noEmit`) — ไม่มี error ในไฟล์ที่สร้าง/แก้ไขทั้ง 12 ไฟล์ (ทำแล้ว)
-- [x] ESLint check (`.\node_modules\.bin\eslint.cmd`) — ผ่าน 0 errors / 0 warnings ทุกไฟล์ที่สร้าง/แก้ไข (ทำแล้ว)
-- [x] อัปเดตสถานะ `(ทำแล้ว)` ใน `BENEFIT_SYNC_PLAN.md` ครบทุกข้อของ Phase 1–3 (ทำแล้ว)
+- [x] TypeScript check (`.\node_modules\.bin\tsc.cmd --noEmit`) — ผ่าน 0 errors ทั้งโปรเจกต์ (ทำแล้ว)
+- [x] ESLint check (`.\node_modules\.bin\eslint.cmd`) — ผ่าน 0 errors / 0 warnings ทุกไฟล์ที่สร้าง/แก้ไขใน Phase 1–4 (ทำแล้ว)
+- [x] อัปเดตสถานะ `(ทำแล้ว)` ใน `BENEFIT_SYNC_PLAN.md` ครบทุกข้อของ Phase 1–4 (ทำแล้ว)
