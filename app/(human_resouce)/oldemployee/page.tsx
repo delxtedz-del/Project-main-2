@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
-import { UserMinus, Search } from "lucide-react";
+import { UserMinus } from "lucide-react";
+import { SearchInput } from "@/components/SearchInput";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -151,7 +152,7 @@ export default function OldEmployeePage() {
                 </h1>
                 <UserMinus className="size-4 text-zinc-900" />
               </div>
-              <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+              <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
                 รายชื่อพนักงานเก่าที่เคยอยู่ในระบบ ({filteredEmployees.length} คน) - ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
               </p>
             </div>
@@ -165,16 +166,13 @@ export default function OldEmployeePage() {
 
           {/* แถบค้นหา */}
           <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
-            <div className="w-full max-w-[792px] h-11 px-2 flex items-center gap-2.5">
-              <Search className="size-5 text-teal-900 shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ... "
-                className="w-full bg-transparent text-lg font-normal text-zinc-800 placeholder-zinc-500 outline-none"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="ค้นหาชื่อ, รหัสพนักงาน, ตำแหน่ง, อีเมล..."
+              ariaLabel="ค้นหาพนักงานเก่า"
+              className="w-full max-w-[792px]"
+            />
           </div>
 
           {/* รายการพนักงานเก่า: 3 คอลัมน์ Grid ตาม PDF screenshot */}

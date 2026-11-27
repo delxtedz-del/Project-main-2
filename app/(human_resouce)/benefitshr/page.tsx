@@ -1,13 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
 import {
-  Search,
   X,
-  Check,
-  ArrowRight,
   AlertTriangle,
   AlertCircle,
   FileText,
@@ -20,6 +17,24 @@ import {
 } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
+import {
+  ClaimActionToastQueue,
+  ClaimToastItem,
+} from "@/components/claim/ClaimActionToast";
+import { ClaimDetailDrawer } from "@/components/claim/ClaimDetailDrawer";
+import {
+  ClaimHistoryFilter,
+  ClaimHistoryFilterValues,
+} from "@/components/claim/ClaimHistoryFilter";
+import { ClaimHistoryTable } from "@/components/claim/ClaimHistoryTable";
+import {
+  ClaimSortState,
+  DEFAULT_CLAIM_SORT,
+  isoToThaiSlashDate,
+  matchesClaimSearch,
+  sortClaims,
+} from "@/components/claim/claimHistoryUtils";
+import { Pagination } from "@/components/tailgrids/core/pagination";
 import {
   benefitsData,
   Benefits,
@@ -93,15 +108,30 @@ export default function BenefitsPage() {
   }, [policies, hydrated]);
 
   // --- FILTERS & SEARCH STATES ---
-  const [searchQuery, setSearchQuery] = useState("");
-  const [dateFilter, setDateFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [filters, setFilters] = useState<ClaimHistoryFilterValues>({
+    searchQuery: "",
+    selectedDate: "",
+    selectedCategories: [],
+    selectedStatuses: [],
+  });
+  const [sortState, setSortState] = useState<ClaimSortState>(DEFAULT_CLAIM_SORT);
+  const [pageSize, setPageSize] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Selected claim for detail drawer ("ข้อมูลผู้เบิก")
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+
+  // Toast Queue
+  const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
+
+  const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setToastQueue((prev) => [...prev, { ...item, id }]);
+  }, []);
+
+  const handleDequeueToast = useCallback((id: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   const selectedClaim = useMemo(() => {
     if (!selectedClaimId) return null;
@@ -217,6 +247,10 @@ export default function BenefitsPage() {
 
   // Handle Approve / Reject Claim in Drawer
   const handleApproveClaim = (claimId: string) => {
+    const previousClaim = claims.find((c) => c.claimId === claimId);
+    if (!previousClaim) return;
+
+    const actionAt = new Date().toISOString();
     setClaims((prev) =>
       prev.map((c) =>
         c.claimId === claimId
@@ -226,61 +260,90 @@ export default function BenefitsPage() {
               statusNote: "อนุมัติโดย HR เรียบร้อย",
               approver: "นาย ปฏิพัทธ์ สร้างตั้น",
               approvedAmount: c.amountRequested,
+              details: { ...c.details, actionAt },
             }
           : c
       )
     );
+    setSelectedClaimId(null);
+
+    enqueueToast({
+      message: "อนุมัติรายการเรียบร้อยแล้ว",
+      undoLabel: "เลิกทำ",
+      duration: 5000,
+      onUndo: () => {
+        setClaims((prev) =>
+          prev.map((c) => (c.claimId === claimId ? previousClaim : c))
+        );
+      },
+    });
   };
 
-  const handleRejectClaim = (claimId: string) => {
+  const handleConfirmRejectClaim = (claimId: string, reasonNote: string) => {
+    const actionAt = new Date().toISOString();
     setClaims((prev) =>
       prev.map((c) =>
         c.claimId === claimId
           ? {
               ...c,
               status: "rejected",
-              statusNote: "ไม่อนุมัติ เอกสารไม่ผ่านเกณฑ์",
+              statusNote: reasonNote,
               approver: "นาย ปฏิพัทธ์ สร้างตั้น",
+              details: { ...c.details, actionAt },
             }
           : c
       )
     );
+    setSelectedClaimId(null);
+
+    enqueueToast({
+      message: "ปฏิเสธรายการเรียบร้อยแล้ว",
+      duration: 5000,
+    });
   };
 
-  // Filtered Claims for Review Tab & All Records Tab
+  // Filtered & Sorted Claims for Review Tab & All Records Tab
   const filteredClaims = useMemo(() => {
-    return claims.filter((claim) => {
-      // In review tab, prioritize pending claims, or show based on status filter
+    const targetThaiDate = filters.selectedDate
+      ? isoToThaiSlashDate(filters.selectedDate)
+      : "";
+
+    const filtered = claims.filter((claim) => {
       if (activeTab === "review") {
         if (claim.status !== "pending_hr") return false;
       } else if (activeTab === "all_records") {
-        if (statusFilter !== "all" && claim.status !== statusFilter) return false;
+        if (
+          filters.selectedStatuses.length > 0 &&
+          !filters.selectedStatuses.includes(claim.status)
+        ) {
+          return false;
+        }
       }
 
-      // Search Query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesQuery =
-          claim.claimId.toLowerCase().includes(q) ||
-          claim.empName.toLowerCase().includes(q) ||
-          claim.department.toLowerCase().includes(q) ||
-          claim.benefitCategory.toLowerCase().includes(q);
-        if (!matchesQuery) return false;
+      if (!matchesClaimSearch(claim, filters.searchQuery)) {
+        return false;
       }
 
-      // Date Filter
-      if (dateFilter !== "all") {
-        if (claim.requestDate !== dateFilter) return false;
+      if (
+        targetThaiDate &&
+        claim.requestDate !== targetThaiDate &&
+        claim.cutoffdate !== targetThaiDate
+      ) {
+        return false;
       }
 
-      // Category Filter
-      if (categoryFilter !== "all") {
-        if (claim.benefitCategory !== categoryFilter) return false;
+      if (
+        filters.selectedCategories.length > 0 &&
+        !filters.selectedCategories.includes(claim.benefitCategory)
+      ) {
+        return false;
       }
 
       return true;
     });
-  }, [claims, activeTab, statusFilter, searchQuery, dateFilter, categoryFilter]);
+
+    return sortClaims(filtered, sortState);
+  }, [claims, activeTab, filters, sortState]);
 
   // Unique categories for filter dropdown
   const uniqueCategories = useMemo(() => {
@@ -291,20 +354,14 @@ export default function BenefitsPage() {
     return Array.from(set);
   }, [claims]);
 
-  // Unique dates for date dropdown
-  const uniqueDates = useMemo(() => {
-    const set = new Set<string>();
-    claims.forEach((c) => {
-      if (c.requestDate) set.add(c.requestDate);
-    });
-    return Array.from(set);
-  }, [claims]);
-
   // Pagination
+  const totalPages = Math.max(1, Math.ceil(filteredClaims.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
   const paginatedClaims = useMemo(() => {
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    return filteredClaims.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredClaims, currentPage, rowsPerPage]);
+    const startIndex = (safeCurrentPage - 1) * pageSize;
+    return filteredClaims.slice(startIndex, startIndex + pageSize);
+  }, [filteredClaims, safeCurrentPage, pageSize]);
 
   // Active & Inactive policies
   const activePolicies = useMemo(
@@ -327,7 +384,7 @@ export default function BenefitsPage() {
             </h1>
             <HeartHandshake className="size-4 text-zinc-900" />
           </div>
-          <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+          <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
             รายชื่อทุกคนในระบบ ({claims.length} คน) - ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
           </p>
         </div>
@@ -395,337 +452,74 @@ export default function BenefitsPage() {
             {activeTab === "review" ? "ข้อมูลการยื่นสวัสดิการ" : "ประวัติการยื่น"}
           </h2>
 
-          {/* Filter Bar */}
-          <div className="flex flex-wrap items-center gap-3 mb-6">
-            {/* Search Box */}
-            <div className="relative flex-1 min-w-[280px] max-w-[500px]">
-              <Search className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                placeholder="ค้นหาชื่อ,รหัสสวัสดิการ..."
-                className="w-full pl-11 pr-4 py-2.5 bg-white border border-zinc-200/90 rounded-full text-sm shadow-[0_2px_8px_rgba(0,0,0,0.03)] outline-none focus:border-zinc-400 focus:ring-0 transition-all placeholder:text-zinc-400"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-0.5"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Date Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={dateFilter}
-                onChange={(e) => {
-                  setDateFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="appearance-none bg-white border border-zinc-200/90 rounded-full pl-5 pr-10 py-2.5 text-sm text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.03)] outline-none cursor-pointer focus:border-zinc-400"
-              >
-                <option value="all">วันที่ยื่นเรื่อง</option>
-                {uniqueDates.map((date) => (
-                  <option key={date} value={date}>
-                    {date}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="size-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            {/* Category Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="appearance-none bg-white border border-zinc-200/90 rounded-full pl-5 pr-10 py-2.5 text-sm text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.03)] outline-none cursor-pointer focus:border-zinc-400"
-              >
-                <option value="all">ประเภทสวัสดิการ</option>
-                {uniqueCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="size-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            {/* Status Filter (Only in รายการทั้งหมด) */}
-            {activeTab === "all_records" && (
-              <div className="relative">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="appearance-none bg-white border border-zinc-200/90 rounded-full pl-5 pr-10 py-2.5 text-sm text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.03)] outline-none cursor-pointer focus:border-zinc-400"
-                >
-                  <option value="all">สถานะ</option>
-                  <option value="pending_hr">รออนุมัติ</option>
-                  <option value="approved">อนุมัติแล้ว</option>
-                  <option value="rejected">ปฏิเสธ</option>
-                </select>
-                <ChevronDown className="size-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            )}
-          </div>
-
-          {/* Pagination summary row */}
-          <div className="flex items-center gap-4 text-xs text-zinc-500 mb-3 px-1">
-            <div className="flex items-center gap-2">
-              <span>จำนวนต่อหน้า</span>
-              <div className="relative">
-                <select
-                  value={rowsPerPage}
-                  onChange={(e) => {
-                    setRowsPerPage(Number(e.target.value));
-                    setCurrentPage(1);
-                  }}
-                  className="appearance-none bg-white border border-zinc-200 rounded-lg pl-3 pr-7 py-1 text-xs text-zinc-700 outline-none cursor-pointer"
-                >
-                  <option value={5}>จำนวน 5 หน้า</option>
-                  <option value={10}>จำนวน 10 หน้า</option>
-                  <option value={20}>จำนวน 20 หน้า</option>
-                </select>
-                <ChevronDown className="size-3 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-            <span>
-              แสดง {paginatedClaims.length} จาก {filteredClaims.length} รายการ
-            </span>
+          {/* Filter Bar & Page Size */}
+          <div className="mb-5">
+            <ClaimHistoryFilter
+              filters={filters}
+              onFiltersChange={(next) => {
+                setFilters(next);
+                setCurrentPage(1);
+              }}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
+              shownCount={paginatedClaims.length}
+              totalCount={filteredClaims.length}
+              categories={uniqueCategories}
+              showStatusFilter={activeTab === "all_records"}
+            />
           </div>
 
           {/* Layout: Table on left, Drawer on right if open */}
           <div className="flex flex-col lg:flex-row gap-6 items-start">
-            {/* Table Card */}
+            {/* Table (ไม่มีพื้นหลังกรอบนอก) */}
             <div
-              className={`bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.03)] border border-zinc-200/80 overflow-hidden transition-all duration-300 w-full ${
+              className={`flex flex-col gap-5 transition-all duration-300 w-full ${
                 selectedClaim ? "lg:w-[60%]" : "w-full"
               }`}
             >
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-[#0a4d3c] text-white text-xs font-medium">
-                      <th className="py-3.5 px-4 font-normal">วันยื่นเรื่อง</th>
-                      <th className="py-3.5 px-4 font-normal">รหัสคำขอ</th>
-                      <th className="py-3.5 px-4 font-normal">ชื่อผู้ยื่น</th>
-                      <th className="py-3.5 px-4 font-normal">แผนก</th>
-                      <th className="py-3.5 px-4 font-normal">ประเภท</th>
-                      <th className="py-3.5 px-4 font-normal">ยอดเงิน</th>
-                      <th className="py-3.5 px-4 font-normal text-center">
-                        สถานะ
-                      </th>
-                      <th className="py-3.5 px-4 font-normal text-center">
-                        จัดการ
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100 text-xs text-zinc-800">
-                    {paginatedClaims.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={8}
-                          className="py-12 text-center text-zinc-400"
-                        >
-                          ไม่พบข้อมูลรายการสวัสดิการ
-                        </td>
-                      </tr>
-                    ) : (
-                      paginatedClaims.map((claim) => {
-                        const isSelected = selectedClaimId === claim.claimId;
-                        return (
-                          <tr
-                            key={claim.claimId}
-                            onClick={() => setSelectedClaimId(claim.claimId)}
-                            className={`hover:bg-zinc-50/80 transition-colors cursor-pointer ${
-                              isSelected ? "bg-emerald-50/40" : ""
-                            }`}
-                          >
-                            <td className="py-4 px-4 whitespace-nowrap">
-                              {claim.requestDate}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap font-medium text-zinc-900">
-                              {claim.claimId}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap">
-                              {claim.empName}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap">
-                              {claim.department}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap">
-                              {claim.benefitCategory}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap font-medium text-zinc-900">
-                              {claim.amountRequested.toLocaleString()}
-                            </td>
-                            <td className="py-4 px-4 whitespace-nowrap text-center">
-                              {claim.status === "pending_hr" && (
-                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-normal border border-amber-300 text-amber-600 bg-amber-50/50">
-                                  รออนุมัติ
-                                </span>
-                              )}
-                              {claim.status === "approved" && (
-                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-normal border border-emerald-300 text-emerald-700 bg-emerald-50/50">
-                                  อนุมัติแล้ว
-                                </span>
-                              )}
-                              {claim.status === "rejected" && (
-                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-normal border border-rose-300 text-rose-600 bg-rose-50/50">
-                                  ปฏิเสธ
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-4 px-4 text-center">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedClaimId(claim.claimId);
-                                }}
-                                className="p-1 hover:bg-zinc-100 rounded-full text-zinc-600 transition-colors"
-                              >
-                                <ArrowRight className="size-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <ClaimHistoryTable
+                claims={paginatedClaims}
+                variant="hr"
+                hrLastColumn={
+                  activeTab === "all_records" ? "reviewedDate" : "manage"
+                }
+                compact={Boolean(selectedClaim)}
+                noScroll
+                emptyMessage="ไม่พบข้อมูลรายการสวัสดิการ"
+                selectedClaimId={selectedClaimId}
+                sort={sortState}
+                onSortChange={(next) => {
+                  setSortState(next);
+                  setCurrentPage(1);
+                }}
+                onRowClick={(claim) => setSelectedClaimId(claim.claimId)}
+              />
+
+              {totalPages > 1 && (
+                <div className="pt-1 [&_button]:border-gray-200 [&_button]:bg-white [&_button]:text-gray-700 [&_button:hover:not(:disabled)]:bg-gray-100 [&_button:hover:not(:disabled)]:text-black [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-40 [&_button[aria-current=page]]:border-anyprimary-green-700 [&_button[aria-current=page]]:bg-anyprimary-green-700 [&_button[aria-current=page]]:text-white [&_button[aria-current=page]:hover]:bg-anyprimary-green-700 [&_button[aria-current=page]:hover]:text-white">
+                  <Pagination
+                    currentPage={safeCurrentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Drawer: ข้อมูลผู้เบิก */}
             {selectedClaim && (
-              <div className="w-full lg:w-[40%] bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-zinc-200/80 p-6 relative">
-                {/* Close Button */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedClaimId(null)}
-                  className="absolute right-5 top-5 text-zinc-400 hover:text-zinc-600 p-1"
-                >
-                  <X className="size-4" />
-                </button>
-
-                <h3 className="text-base font-bold text-zinc-900 mb-5">
-                  ข้อมูลผู้เบิก
-                </h3>
-
-                {/* Details Grid (Numbered 1-10) */}
-                <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs text-zinc-700 mb-6">
-                  <div>
-                    <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
-                    {selectedClaim.empName}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      2. ตำแหน่ง :
-                    </span>{" "}
-                    {selectedClaim.details?.position || "Staff Member"}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">3. แผนก :</span>{" "}
-                    {selectedClaim.details?.departmentName ||
-                      selectedClaim.department ||
-                      "People Operations"}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      4. เบอร์โทร :
-                    </span>{" "}
-                    {selectedClaim.details?.phone || "081-234-5678"}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      5. ประเภท :
-                    </span>{" "}
-                    {selectedClaim.details?.benefitType ||
-                      selectedClaim.benefitCategory}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      6. ยอดเงิน :
-                    </span>{" "}
-                    {selectedClaim.amountRequested.toLocaleString()}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      7. ยื่นในฐานะ :
-                    </span>{" "}
-                    {selectedClaim.claimType || "ตนเอง"}
-                  </div>
-                  <div>
-                    <span className="font-medium text-zinc-900">
-                      8. วันที่ตามใบเสร็จ :
-                    </span>{" "}
-                    {selectedClaim.details?.receiptDate ||
-                      selectedClaim.requestDate}
-                  </div>
-                  <div className="col-span-2">
-                    <span className="font-medium text-zinc-900">
-                      9. คำอธิบาย :
-                    </span>{" "}
-                    {selectedClaim.details?.reason || "-"}
-                  </div>
-                  <div className="col-span-2">
-                    <span className="font-medium text-zinc-900">
-                      10. เอกสารประกอบ :
-                    </span>
-                    <div className="flex flex-wrap gap-4 mt-3">
-                      {(
-                        selectedClaim.attachments || [
-                          "ใบเสร็จ_cs001.jpg",
-                          "ใบเสร็จ_cs002.jpg",
-                        ]
-                      ).map((file, idx) => (
-                        <div
-                          key={idx}
-                          className="flex flex-col items-center gap-1 group cursor-pointer"
-                        >
-                          <div className="size-12 rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-center text-zinc-500 group-hover:border-zinc-400 transition-colors shadow-2xs">
-                            <FileText className="size-5" />
-                          </div>
-                          <span className="text-[10px] text-zinc-400 max-w-[70px] truncate text-center">
-                            {file}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Approve / Reject Buttons */}
-                <div className="flex items-center gap-3 pt-3 border-t border-zinc-100">
-                  <button
-                    type="button"
-                    onClick={() => handleRejectClaim(selectedClaim.claimId)}
-                    className="flex-1 py-2.5 px-4 rounded-xl border border-rose-300 text-rose-600 bg-white hover:bg-rose-50 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <X className="size-3.5" /> ไม่อนุมัติ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApproveClaim(selectedClaim.claimId)}
-                    className="flex-1 py-2.5 px-4 rounded-xl border border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Check className="size-3.5" /> อนุมัติ
-                  </button>
-                </div>
+              <div className="w-full lg:w-[40%]">
+                <ClaimDetailDrawer
+                  key={selectedClaim.claimId}
+                  claim={selectedClaim}
+                  mode="hr"
+                  onClose={() => setSelectedClaimId(null)}
+                  onApprove={handleApproveClaim}
+                  onReject={handleConfirmRejectClaim}
+                />
               </div>
             )}
           </div>
@@ -1494,6 +1288,11 @@ export default function BenefitsPage() {
           </div>
         </div>
       )}
+      {/* ===== TOAST QUEUE (อนุมัติ / ปฏิเสธ) ===== */}
+      <ClaimActionToastQueue
+        queue={toastQueue}
+        onDequeue={handleDequeueToast}
+      />
     </div>
   );
 }

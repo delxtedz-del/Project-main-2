@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  ClaimActionToastQueue,
+  ClaimToastItem,
+} from "@/components/claim/ClaimActionToast";
+import { ClaimDetailDrawer } from "@/components/claim/ClaimDetailDrawer";
 import { ClaimHistorySection } from "@/components/claim/ClaimHistorySection";
 import Clock from "@/components/Clock";
 import {
@@ -12,7 +17,7 @@ import { User } from "@/data/Login";
 import { Bell } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { checkLogin } from "@/utils/login";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 const VALID_STATUSES: Set<ClaimStatus> = new Set([
   "approved",
@@ -89,6 +94,75 @@ function HistoryClaimContent() {
   useEffect(() => checkLogin(router, "/historyclaim"), [router]);
   const [claims, setClaims] = useState<Benefits[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+  const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
+
+  const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setToastQueue((prev) => [...prev, { ...item, id }]);
+  }, []);
+
+  const handleDequeueToast = useCallback((id: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const selectedClaim = useMemo(() => {
+    if (!selectedClaimId) return null;
+    return claims.find((c) => c.claimId === selectedClaimId) || null;
+  }, [claims, selectedClaimId]);
+
+  const handleCancelClaim = useCallback(
+    (claimId: string) => {
+      const targetIndex = claims.findIndex((c) => c.claimId === claimId);
+      const cancelledClaim = targetIndex >= 0 ? claims[targetIndex] : null;
+      if (!cancelledClaim) return;
+
+      setClaims((prev) => prev.filter((c) => c.claimId !== claimId));
+      setSelectedClaimId(null);
+
+      try {
+        const raw = localStorage.getItem("benefitsCancelledIds");
+        const parsed: string[] = raw ? JSON.parse(raw) : [];
+        if (!parsed.includes(claimId)) {
+          localStorage.setItem(
+            "benefitsCancelledIds",
+            JSON.stringify([...parsed, claimId])
+          );
+        }
+      } catch {
+        // ignore storage errors
+      }
+
+      enqueueToast({
+        message: "ยกเลิกรายการเรียบร้อยแล้ว",
+        undoLabel: "เลิกทำ",
+        duration: 5000,
+        onUndo: () => {
+          setClaims((prev) => {
+            if (prev.some((c) => c.claimId === claimId)) return prev;
+            const next = [...prev];
+            next.splice(
+              Math.min(targetIndex, next.length),
+              0,
+              cancelledClaim
+            );
+            return next;
+          });
+          try {
+            const raw = localStorage.getItem("benefitsCancelledIds");
+            const parsed: string[] = raw ? JSON.parse(raw) : [];
+            localStorage.setItem(
+              "benefitsCancelledIds",
+              JSON.stringify(parsed.filter((id) => id !== claimId))
+            );
+          } catch {
+            // ignore storage errors
+          }
+        },
+      });
+    },
+    [claims, enqueueToast]
+  );
 
   const initialStatuses = useMemo<ClaimStatus[]>(() => {
     const raw = searchParams.get("status");
@@ -163,15 +237,42 @@ function HistoryClaimContent() {
         </div>
       </div>
 
-      {/* Main Content Card */}
-      <div className="mt-7">
-        <ClaimHistorySection
-          key={initialStatuses.join(",")}
-          claims={claims}
-          loading={loading}
-          initialStatuses={initialStatuses}
-        />
+      {/* Main Content Card + Side Drawer */}
+      <div className="mt-7 flex flex-col items-start gap-6 lg:flex-row">
+        <div
+          className={`w-full transition-all duration-300 ${
+            selectedClaim ? "lg:w-[60%]" : "w-full"
+          }`}
+        >
+          <ClaimHistorySection
+            key={initialStatuses.join(",")}
+            claims={claims}
+            loading={loading}
+            initialStatuses={initialStatuses}
+            compact={Boolean(selectedClaim)}
+            noScroll={Boolean(selectedClaim)}
+            selectedClaimId={selectedClaimId}
+            onRowClick={(claim) => setSelectedClaimId(claim.claimId)}
+          />
+        </div>
+
+        {selectedClaim && (
+          <div className="w-full lg:w-[40%]">
+            <ClaimDetailDrawer
+              key={selectedClaim.claimId}
+              claim={selectedClaim}
+              mode="employee"
+              onClose={() => setSelectedClaimId(null)}
+              onCancelClaim={handleCancelClaim}
+            />
+          </div>
+        )}
       </div>
+
+      <ClaimActionToastQueue
+        queue={toastQueue}
+        onDequeue={handleDequeueToast}
+      />
     </div>
   );
 }

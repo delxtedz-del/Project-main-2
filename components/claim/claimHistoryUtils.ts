@@ -135,3 +135,147 @@ export function matchesClaimSearch(claim: Benefits, rawQuery: string): boolean {
     field.toLowerCase().includes(query)
   );
 }
+
+export type ClaimSortKey =
+  | "requestDate"
+  | "claimId"
+  | "empName"
+  | "department"
+  | "category"
+  | "amountRequested"
+  | "status"
+  | "disbursement"
+  | "reviewedDate";
+
+export type ClaimSortDirection = "desc" | "asc";
+
+export interface ClaimSortState {
+  key: ClaimSortKey;
+  direction: ClaimSortDirection;
+}
+
+export const DEFAULT_CLAIM_SORT: ClaimSortState = {
+  key: "requestDate",
+  direction: "desc",
+};
+
+const STATUS_SORT_ORDER: Record<ClaimStatus, number> = {
+  pending_document: 1,
+  pending_hr: 2,
+  approved: 3,
+  rejected: 4,
+  success: 5,
+};
+
+export function parseThaiDateToTimestamp(thaiDate?: string | null): number {
+  if (!thaiDate) return 0;
+  const parts = thaiDate.split("/");
+  if (parts.length !== 3) return 0;
+  const day = Number(parts[0]);
+  const month = Number(parts[1]);
+  const year = Number(parts[2]) - 543;
+  if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(year)) return 0;
+  return new Date(year, month - 1, day).getTime();
+}
+
+export function getReviewedTimestamp(claim: Benefits): number {
+  const actionAt =
+    typeof claim.details?.actionAt === "string" ? claim.details.actionAt : null;
+  if (actionAt) {
+    const parsed = new Date(actionAt).getTime();
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (claim.status === "pending_hr" || claim.status === "pending_document") {
+    return 0;
+  }
+  const fallbackDate = claim.disbursement || claim.requestDate;
+  const baseTs = parseThaiDateToTimestamp(fallbackDate);
+  return baseTs > 0 ? baseTs + 9 * 60 * 60 * 1000 : 0;
+}
+
+export function formatReviewedDateParts(
+  claim: Benefits
+): { date: string; time: string } | null {
+  const actionAt =
+    typeof claim.details?.actionAt === "string" ? claim.details.actionAt : null;
+  if (actionAt) {
+    const parsed = new Date(actionAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      const date = new Intl.DateTimeFormat("th-TH", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(parsed);
+      const time = `${new Intl.DateTimeFormat("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(parsed)} น.`;
+      return { date, time };
+    }
+  }
+
+  if (claim.status === "pending_hr" || claim.status === "pending_document") {
+    return null;
+  }
+
+  const fallbackDate = claim.disbursement || claim.requestDate;
+  if (!fallbackDate) return null;
+  return {
+    date: formatThaiShortDate(fallbackDate),
+    time: "09:00 น.",
+  };
+}
+
+export function sortClaims(
+  claims: Benefits[],
+  sort: ClaimSortState
+): Benefits[] {
+  const multiplier = sort.direction === "desc" ? 1 : -1;
+
+  return [...claims].sort((a, b) => {
+    let cmp = 0;
+
+    switch (sort.key) {
+      case "requestDate":
+        cmp =
+          parseThaiDateToTimestamp(b.requestDate) -
+          parseThaiDateToTimestamp(a.requestDate);
+        break;
+      case "reviewedDate":
+        cmp = getReviewedTimestamp(b) - getReviewedTimestamp(a);
+        break;
+      case "disbursement":
+        cmp =
+          parseThaiDateToTimestamp(b.disbursement) -
+          parseThaiDateToTimestamp(a.disbursement);
+        break;
+      case "amountRequested":
+        cmp = (b.amountRequested || 0) - (a.amountRequested || 0);
+        break;
+      case "claimId":
+        cmp = b.claimId.localeCompare(a.claimId, "en", { numeric: true });
+        break;
+      case "empName":
+        cmp = a.empName.localeCompare(b.empName, "th", { numeric: true });
+        break;
+      case "department":
+        cmp = a.department.localeCompare(b.department, "th", { numeric: true });
+        break;
+      case "category":
+        cmp = getClaimCategoryTitle(a).localeCompare(
+          getClaimCategoryTitle(b),
+          "th",
+          { numeric: true }
+        );
+        break;
+      case "status":
+        cmp =
+          (STATUS_SORT_ORDER[a.status] ?? 99) -
+          (STATUS_SORT_ORDER[b.status] ?? 99);
+        break;
+    }
+
+    return cmp * multiplier;
+  });
+}

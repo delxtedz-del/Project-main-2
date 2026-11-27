@@ -24,6 +24,8 @@ export interface SearchableCheckboxFilterProps<T extends string = string> {
   searchPlaceholder?: string;
   ariaLabel?: string;
   placement?: "bottom start" | "bottom end";
+  selectionMode?: "multiple" | "single";
+  indicatorVariant?: "checkbox" | "radio";
   className?: string;
 }
 
@@ -36,8 +38,14 @@ export function SearchableCheckboxFilter<T extends string = string>({
   searchPlaceholder = "ค้นหา...",
   ariaLabel,
   placement = "bottom start",
+  selectionMode = "multiple",
+  indicatorVariant,
   className,
 }: SearchableCheckboxFilterProps<T>) {
+  const isRadio =
+    indicatorVariant !== undefined
+      ? indicatorVariant === "radio"
+      : selectionMode === "single";
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -69,6 +77,17 @@ export function SearchableCheckboxFilter<T extends string = string>({
   };
 
   const toggleValue = (val: T) => {
+    if (selectionMode === "single") {
+      if (selectedSet.has(val)) {
+        onChange([]);
+      } else {
+        onChange([val]);
+      }
+      setIsOpen(false);
+      setSearchQuery("");
+      return;
+    }
+
     if (selectedSet.has(val)) {
       onChange(selectedValues.filter((v) => v !== val));
     } else {
@@ -154,9 +173,13 @@ export function SearchableCheckboxFilter<T extends string = string>({
                       onClick={() => toggleValue(opt.value)}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-black transition hover:bg-gray-100"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-anyprimary-green-700 bg-anyprimary-green-700 text-white">
-                        <Check className="size-3 stroke-[2.5]" />
-                      </span>
+                      {isRadio ? (
+                        <span className="size-4 shrink-0 rounded-full border-[5px] border-anyprimary-green-700 bg-white" />
+                      ) : (
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-anyprimary-green-700 bg-anyprimary-green-700 text-white">
+                          <Check className="size-3 stroke-[2.5]" />
+                        </span>
+                      )}
                       <span className="truncate">{opt.label}</span>
                     </button>
                   ))}
@@ -175,7 +198,12 @@ export function SearchableCheckboxFilter<T extends string = string>({
                       onClick={() => toggleValue(opt.value)}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-gray-300 bg-white" />
+                      <span
+                        className={cn(
+                          "flex size-4 shrink-0 items-center justify-center border border-gray-300 bg-white",
+                          isRadio ? "rounded-full" : "rounded-[5px]"
+                        )}
+                      />
                       <span className="truncate">{opt.label}</span>
                     </button>
                   ))}
