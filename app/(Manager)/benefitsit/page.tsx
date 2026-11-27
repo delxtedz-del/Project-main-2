@@ -112,7 +112,7 @@ export default function BenefitsBudgetPage() {
               defaultFilter={() => true}
               className="gap-0"
             >
-              <ComboboxInputWrapper className="min-h-10.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15">
+              <ComboboxInputWrapper className="min-h-10.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!">
                 <ComboboxInput
                   readOnly
                   style={{ outline: "none", boxShadow: "none" }}
@@ -159,7 +159,7 @@ export default function BenefitsBudgetPage() {
               key={s.label}
               className={`rounded-xl p-5 transition-all ${
                 s.dark
-                  ? "bg-gradient-to-br from-[#10231f] to-[#105647] text-white shadow-md"
+                  ? "bg-linear-to-br from-brand-900 to-[#105647] text-white shadow-md"
                   : "border border-gray-200 bg-white shadow-xs"
               }`}
             >

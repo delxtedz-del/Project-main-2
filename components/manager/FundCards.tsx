@@ -185,7 +185,7 @@ export default function FundSections() {
         title="งบสวัสดิการ"
         aside={`รอพิจารณา ${pb.count} รายการ · มูลค่า ${fmt(pb.total)} บาท`}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl bg-gradient-to-br from-[#10231f] to-[#105647] p-6 text-center text-white shadow-md">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl bg-linear-to-br from-brand-900 to-[#105647] p-6 text-center text-white shadow-md">
           {welfare.map(([label, v]) => (
             <div key={label} className="py-2">
               <p className="text-sm text-white/70">{label}</p>
@@ -283,7 +283,7 @@ export default function FundSections() {
                             defaultFilter={() => true}
                             className="gap-0"
                           >
-                            <ComboboxInputWrapper className="min-h-9.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15">
+                            <ComboboxInputWrapper className="min-h-9.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!">
                               <ComboboxInput
                                 readOnly
                                 style={{ outline: "none", boxShadow: "none" }}

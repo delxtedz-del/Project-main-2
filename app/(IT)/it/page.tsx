@@ -86,7 +86,7 @@ export default function ITOverviewPage() {
               key={s.label}
               className={`rounded-2xl p-5 transition-all ${
                 s.dark
-                  ? "bg-gradient-to-br from-[#10231f] to-[#105647] text-white shadow-md"
+                  ? "bg-linear-to-br from-brand-900 to-[#105647] text-white shadow-md"
                   : "border border-gray-200 bg-white shadow-xs"
               }`}
             >

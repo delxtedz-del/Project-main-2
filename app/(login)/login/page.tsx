@@ -101,13 +101,13 @@ const handleForgotPassword = () => {
           className="w-full h-full object-cover object-center"
         />
         {/* ไล่สีเขียวเข้มจากขวาไปซ้าย */}
-        <div className="absolute inset-0 bg-gradient-to-l from-[#124b3e]/95 via-[#124b3e]/70 to-[#124b3e]/25 mix-blend-multiply" />
-        <div className="absolute inset-0 bg-gradient-to-l from-[#0e3b31]/60 via-[#0e3b31]/30 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-l from-[#124b3e]/95 via-[#124b3e]/70 to-[#124b3e]/25 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-linear-to-l from-[#0e3b31]/60 via-[#0e3b31]/30 to-transparent" />
       </div>
 
       {/* ฝั่งขวา: ฟอร์มเข้าสู่ระบบ */}
       <div className="flex-1 h-full flex flex-col justify-center items-center px-6 sm:px-12 bg-white overflow-y-auto">
-        <div className="w-full max-w-[360px]">
+        <div className="w-full max-w-90">
           {/* ส่วนหัว: ยินดีต้อนรับกลับมา */}
           <div className="text-center mb-8">
             <h1 className="text-2xl font-medium text-zinc-900 tracking-tight">

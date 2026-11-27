@@ -104,7 +104,7 @@ export default function OldEmployeePage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* ================= DETAIL VIEW (ตรงตาม Image 1 & Image 2) ================= */
         <div className="w-full">
@@ -171,13 +171,13 @@ export default function OldEmployeePage() {
               onChange={setSearchQuery}
               placeholder="ค้นหาชื่อ, รหัสพนักงาน, ตำแหน่ง, อีเมล..."
               ariaLabel="ค้นหาพนักงานเก่า"
-              className="w-full max-w-[792px]"
+              className="w-full max-w-198"
             />
           </div>
 
           {/* รายการพนักงานเก่า: 3 คอลัมน์ Grid ตาม PDF screenshot */}
           {filteredEmployees.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center min-h-[300px] text-center">
+            <div className="w-full flex flex-col items-center justify-center min-h-75 text-center">
               <div className="size-16 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-400 mb-3">
                 <UserMinus className="size-8" />
               </div>

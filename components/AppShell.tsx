@@ -127,7 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AdminProvider>
         <div className="flex h-screen w-full overflow-hidden bg-[#FBFBFC]">
           <Sidebar />
-          <main className="flex-1 min-w-0 h-full overflow-y-auto [scrollbar-gutter:stable]">
+          <main className="flex-1 min-w-0 h-full overflow-y-auto scrollbar-gutter-stable">
             {content}
           </main>
         </div>

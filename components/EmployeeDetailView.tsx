@@ -336,7 +336,7 @@ export function EmployeeDetailView({
                   <div key={idx} className="space-y-2">
                     <Skeleton className="h-3 w-20" />
                     <Skeleton className="h-3.5 w-28" />
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 ))}
               </div>
@@ -345,13 +345,13 @@ export function EmployeeDetailView({
 
           {/* Column 2 */}
           <div className="lg:col-span-3 flex flex-col">
-            <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-[300px] flex-1 flex flex-col justify-between">
+            <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-75 flex-1 flex flex-col justify-between">
               <div>
                 <Skeleton className="h-4 w-36 mb-6" />
                 <div className="relative pl-6 border-l border-zinc-200 ml-2.5 my-6 space-y-6">
                   {[0, 1, 2].map((item) => (
                     <div key={item} className="relative space-y-2">
-                      <div className="absolute -left-[30px] top-1.5 size-3 rounded-full bg-zinc-200" />
+                      <div className="absolute -left-7.5 top-1.5 size-3 rounded-full bg-zinc-200" />
                       <Skeleton className="h-3.5 w-28" />
                       <Skeleton className="h-3 w-36" />
                     </div>
@@ -381,7 +381,7 @@ export function EmployeeDetailView({
                   <Skeleton className="h-3 w-44" />
                   <Skeleton className="h-3 w-36" />
                 </div>
-                <div className="w-full h-[1px] bg-zinc-100 my-4" />
+                <div className="w-full h-px bg-zinc-100 my-4" />
                 <div className="space-y-2.5">
                   <Skeleton className="h-3.5 w-16" />
                   <Skeleton className="h-3 w-40" />
@@ -590,14 +590,14 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.name}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">ชื่อเล่น</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.nickname || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -606,7 +606,7 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.empCode}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -615,28 +615,28 @@ export function EmployeeDetailView({
                   </div>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.birthDate || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">เบอร์โทร</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.phone}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">อีเมล</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1 truncate">
                     {employee.email}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">ที่อยู่</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1 leading-relaxed">
                     {employee.address || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -652,7 +652,7 @@ export function EmployeeDetailView({
                             : ""
                         }`
                       : employee.emergencyContact || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
               </div>
@@ -662,14 +662,14 @@ export function EmployeeDetailView({
                   <p className="text-xs font-medium text-zinc-900">ตำแหน่ง</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.position || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">แผนก</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.department || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -678,7 +678,7 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.employmentType || "ประจำ"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -687,14 +687,14 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.startDate || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">อายุงาน</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.tenure || "-"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -705,7 +705,7 @@ export function EmployeeDetailView({
                       : employee.status === "active"
                         ? "ออนไลน์"
                         : employee.status || "ปกติ"}
-                    <div className="w-36 h-[1px] bg-gray-400/5 mt-4" />
+                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -734,7 +734,7 @@ export function EmployeeDetailView({
 
         {/* คอลัมน์ 2: ลำดับการบริหาร (hierarchy) */}
         <div className="lg:col-span-3 flex flex-col">
-          <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-[300px] flex-1 flex flex-col justify-between">
+          <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-75 flex-1 flex flex-col justify-between">
             <div>
               <h3 className="text-sm font-medium text-zinc-900 mb-6">
                 ลำดับการบริหาร{" "}
@@ -747,7 +747,7 @@ export function EmployeeDetailView({
                 {hierarchyNodes.map((node, index) =>
                   node.isHighlighted ? (
                     <div key={index} className="relative">
-                      <div className="absolute -left-[30px] top-4.5 size-3 rounded-full bg-emerald-500" />
+                      <div className="absolute -left-7.5 top-4.5 size-3 rounded-full bg-emerald-500" />
                       <div className="bg-[#ebf8f0] border border-[#d1f2dc] rounded-2xl px-3.5 py-2.5">
                         {node.badge ? (
                           <div className="flex justify-end -mt-1 -mr-1.5 mb-1">
@@ -768,7 +768,7 @@ export function EmployeeDetailView({
                     </div>
                   ) : (
                     <div key={index} className="relative">
-                      <div className="absolute -left-[30px] top-1.5 size-3 rounded-full bg-zinc-300" />
+                      <div className="absolute -left-7.5 top-1.5 size-3 rounded-full bg-zinc-300" />
                       <p className="text-xs font-medium text-zinc-900">
                         {node.name}
                       </p>
@@ -842,13 +842,13 @@ export function EmployeeDetailView({
                       ))}
                   </ul>
                 ) : (
-                  <p className="font-medium text-xs text-zinc-400 font-thin">
+                  <p className="font-thin text-xs text-zinc-400">
                     ไม่มีงานที่กำลังดำเนินการอยู่
                   </p>
                 )}
               </div>
 
-              <div className="w-full h-[1px] bg-zinc-100 my-4" />
+              <div className="w-full h-px bg-zinc-100 my-4" />
 
               <div>
                 <p className="text-xs font-medium text-zinc-900 mb-1.5">

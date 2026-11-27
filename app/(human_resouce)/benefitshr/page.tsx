@@ -271,7 +271,7 @@ export default function BenefitsPage() {
   }, [filteredClaims, safeCurrentPage, pageSize]);
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[1440px] p-8 md:p-10">
+    <div className="mx-auto min-h-screen w-full max-w-360 p-8 md:p-10">
       {/* ===== ส่วนหัว ===== */}
       <div className="mb-6 flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
@@ -296,7 +296,7 @@ export default function BenefitsPage() {
 
       {/* แถบสลับแท็บกลาง: ตรวจสอบ | แก้ไขสวัสดิการ | รายการทั้งหมด */}
       <div className="mb-8 flex justify-center">
-        <div className="grid w-[520px] max-w-full grid-cols-3 gap-1 rounded-full border border-zinc-100/90 bg-white p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="grid w-130 max-w-full grid-cols-3 gap-1 rounded-full border border-zinc-100/90 bg-white p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => {
@@ -440,11 +440,11 @@ export default function BenefitsPage() {
           {/* Section: เปิดใช้งาน */}
           <div className="mb-10">
             <div className="mb-6 flex items-center gap-4">
-              <div className="h-[1px] flex-1 bg-zinc-200/80" />
+              <div className="h-px flex-1 bg-zinc-200/80" />
               <span className="text-sm font-medium text-zinc-500">
                 เปิดใช้งาน ({activePolicies.length})
               </span>
-              <div className="h-[1px] flex-1 bg-zinc-200/80" />
+              <div className="h-px flex-1 bg-zinc-200/80" />
             </div>
 
             {activePolicies.length === 0 ? (
@@ -468,11 +468,11 @@ export default function BenefitsPage() {
           {/* Section: ปิดใช้งาน */}
           <div className="mb-10">
             <div className="mb-6 flex items-center gap-4">
-              <div className="h-[1px] flex-1 bg-zinc-200/80" />
+              <div className="h-px flex-1 bg-zinc-200/80" />
               <span className="text-sm font-medium text-zinc-400">
                 ปิดใช้งาน ({inactivePolicies.length})
               </span>
-              <div className="h-[1px] flex-1 bg-zinc-200/80" />
+              <div className="h-px flex-1 bg-zinc-200/80" />
             </div>
 
             {inactivePolicies.length === 0 ? (

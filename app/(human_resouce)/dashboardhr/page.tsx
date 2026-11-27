@@ -39,7 +39,7 @@ export default function DashboardHrPage() {
   );
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[1440px] p-8 md:p-10">
+    <div className="mx-auto min-h-screen w-full max-w-360 p-8 md:p-10">
       {/* 1. ส่วนหัว: หัวข้อหน้า และ วันที่/กระดิ่งแจ้งเตือน */}
       <div className="mb-6 flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>

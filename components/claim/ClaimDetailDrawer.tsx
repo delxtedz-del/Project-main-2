@@ -191,7 +191,7 @@ export function ClaimDetailDrawer({
                 <div className="flex size-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-500 shadow-2xs transition-colors group-hover:border-zinc-400">
                   <FileText className="size-5" />
                 </div>
-                <span className="max-w-[70px] truncate text-center text-[10px] text-zinc-400">
+                <span className="max-w-17.5 truncate text-center text-[10px] text-zinc-400">
                   {file}
                 </span>
               </div>
@@ -232,7 +232,7 @@ export function ClaimDetailDrawer({
             style={{
               transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
             }}
-            className={`grid transition-[grid-template-rows] duration-[420ms] ${
+            className={`grid transition-[grid-template-rows] duration-420 ${
               isRejecting ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
             }`}
           >
@@ -310,7 +310,7 @@ export function ClaimDetailDrawer({
                   setRejectError(null);
                 }
               }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-[420ms] ${
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-420 ${
                 isRejecting
                   ? "w-[35%] border-zinc-400 bg-zinc-100 text-zinc-600 shadow-[0_2px_0_rgba(0,0,0,0.08)] hover:bg-zinc-200/80"
                   : "w-1/2 border-rose-300 bg-white text-rose-600 hover:bg-rose-50"
@@ -341,7 +341,7 @@ export function ClaimDetailDrawer({
                   onApprove?.(claim.claimId);
                 }
               }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-[420ms] ${
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-420 ${
                 isRejecting
                   ? "w-[65%] border-rose-400 bg-rose-50/90 text-rose-600 shadow-[0_2px_0_rgba(244,63,94,0.14)] hover:bg-rose-100"
                   : "w-1/2 border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"

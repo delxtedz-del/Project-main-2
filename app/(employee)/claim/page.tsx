@@ -133,7 +133,7 @@ const LIGHT_INPUT_CLASS =
   "w-full bg-white text-sm text-black placeholder:text-gray-400 border-gray-400 hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 focus:ring-anyprimary-green-700/15 disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-300";
 
 const ERROR_INPUT_CLASS =
-  "!border-red-500 !ring-2 !ring-red-500/15 focus:!border-red-500 focus:!ring-red-500/20";
+  "border-red-500! ring-2! ring-red-500/15! focus:border-red-500! focus:ring-red-500/20!";
 
 interface UploadedFileItem {
   name: string;
@@ -1267,7 +1267,7 @@ export default function ClaimPage() {
                   className={cn(
                     "min-h-11 cursor-pointer rounded-lg border border-gray-400 bg-white transition outline-none",
                     "hover:border-anyprimary-green-700 hover:bg-emerald-50/20",
-                    "focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
+                    "focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
                     isPolicyInvalid && ERROR_INPUT_CLASS
                   )}
                 >
@@ -1460,7 +1460,7 @@ export default function ClaimPage() {
                                 "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
                                 claimAs !== "family"
                                   ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
-                                  : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
+                                  : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
                                 isFamilyInvalid && ERROR_INPUT_CLASS
                               )}
                             >
@@ -1546,7 +1546,7 @@ export default function ClaimPage() {
                               "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
                               claimAs !== "employee"
                                 ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
-                                : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:!border-anyprimary-green-700 focus-within:!ring-4 focus-within:!ring-anyprimary-green-700/15",
+                                : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
                               isEmployeeInvalid && ERROR_INPUT_CLASS
                             )}
                           >

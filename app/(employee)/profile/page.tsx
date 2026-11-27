@@ -13,7 +13,7 @@ export default function EmployeeProfilePage() {
 
   useEffect(() => checkLogin(router, "/profile"), [router]);
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       <div className="w-full">
         {/* ส่วนหัว: หัวข้อหน้า และ วันที่/การแจ้งเตือน */}
         <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">

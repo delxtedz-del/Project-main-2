@@ -137,7 +137,7 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* --- Modal 1: ดูรายละเอียดพนักงานฉบับเต็ม ตาม Figma --- */
         <div className="w-full">
@@ -209,7 +209,7 @@ export default function EmployeesPage() {
               onChange={setSearchQuery}
               placeholder="ค้นหาชื่อ, รหัสพนักงาน, ตำแหน่ง, อีเมล..."
               ariaLabel="ค้นหาพนักงาน"
-              className="w-full max-w-[792px]"
+              className="w-full max-w-198"
             />
 
             {/* ปุ่มเพิ่มพนักงานตาม Figma: w-48 h-12 bg-teal-900 rounded-3xl shadow */}
@@ -219,7 +219,7 @@ export default function EmployeesPage() {
                 setModalEmployee(null);
                 setIsAddModalOpen(true);
               }}
-              className="w-48 h-12 bg-teal-900 hover:bg-teal-950 text-white text-xl font-medium  rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25)] shadow-[inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              className="w-48 h-12 bg-teal-900 hover:bg-teal-950 text-white text-xl font-medium rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25),inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
             >
               <Plus className="size-7 stroke-[4.00]" />
               <span>เพิ่มพนักงาน</span>
