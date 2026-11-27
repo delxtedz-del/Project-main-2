@@ -1,9 +1,11 @@
 import {
-  BENEFIT_POLICIES,
   BenefitPolicy,
   BenefitPolicyId,
   Benefits,
+  getLiveBenefitPolicies,
   getLiveBenefitsData,
+  isApprovedOrPaidStatus,
+  isRejectedClaimStatus,
 } from "@/data/benefit";
 
 export interface BenefitQuotaInfo {
@@ -61,7 +63,7 @@ export function getBenefitQuotaInfo(
     policy.amountUnit === "lifetime" || policy.countUnit === "lifetime";
 
   const matchingClaims = claims.filter((c) => {
-    if (c.benefitId !== policy.id || c.status === "rejected") return false;
+    if (c.benefitId !== policy.id || isRejectedClaimStatus(c.status)) return false;
     if (isLifetime) return true;
     return c.requestDate?.split("/")[2] === fiscalYear;
   });
@@ -69,7 +71,7 @@ export function getBenefitQuotaInfo(
   const usedCount = matchingClaims.length;
   const usedAmount = matchingClaims.reduce((sum, c) => {
     const amt =
-      c.status === "approved" || c.status === "success"
+      isApprovedOrPaidStatus(c.status)
         ? c.approvedAmount || c.amountRequested
         : c.amountRequested;
     return sum + (amt || 0);
@@ -99,6 +101,29 @@ export function getBenefitQuotaInfo(
       remainingLabel: isExhausted ? "หมดสิทธิ์" : "ตามเงื่อนไข",
       remainingAmount: null,
       remainingCount: remaining,
+      usedAmount,
+      usedCount,
+    };
+  }
+
+  // จำกัดทั้งจำนวนครั้งต่อปีและวงเงินต่อปีพร้อมกัน (หากอย่างใดอย่างหนึ่งหมดก่อน = หมดสิทธิ์ทันที)
+  if (
+    effectiveMaxCount !== null &&
+    policy.countUnit === "per_year" &&
+    effectiveMaxAmount !== null &&
+    policy.amountUnit === "per_year"
+  ) {
+    const remainingCount = Math.max(0, effectiveMaxCount - usedCount);
+    const remainingAmount = Math.max(0, effectiveMaxAmount - usedAmount);
+    const isExhausted = remainingCount <= 0 || remainingAmount <= 0;
+    return {
+      policy,
+      isExhausted,
+      remainingLabel: isExhausted
+        ? "หมดสิทธิ์"
+        : `${remainingAmount.toLocaleString("en-US")} บาท (${remainingCount.toLocaleString("en-US")} ครั้ง)`,
+      remainingAmount,
+      remainingCount,
       usedAmount,
       usedCount,
     };
@@ -139,7 +164,7 @@ export function getBenefitQuotaInfo(
 }
 
 export function getAllBenefitQuotas(
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims: Benefits[],
   fiscalYear: string,
   empCode?: string
@@ -155,7 +180,7 @@ export function getAllBenefitQuotas(
 export function syncEmployeeYearlyQuota(
   empCode: string,
   fiscalYear: string,
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims?: Benefits[]
 ): YearlyEmployeeQuotaRecord {
   const empClaims =
@@ -211,7 +236,7 @@ export function getEmployeeQuotasFast(
   empCode: string,
   fiscalYear: string,
   currentFiscalYear: string,
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims?: Benefits[]
 ): BenefitQuotaInfo[] {
   if (typeof window !== "undefined" && fiscalYear === currentFiscalYear) {

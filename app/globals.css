@@ -484,6 +484,7 @@
   --shadow-anycard-md : 4px 4px 2px 0px rgba(0, 0, 0, 0.25);
 
   --animate-pulse-custom: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-skeleton-shimmer: skeleton-shimmer 1.6s linear infinite;
 }
 
 @layer base {
@@ -500,6 +501,15 @@
   }
   50% {
     opacity: 0.7;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: 0% 0;
   }
 }
 

@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={lineSeedSansTH.variable}>
-      <body className={`${lineSeedSansTH.className} flex h-screen overflow-hidden bg-[#FBFBFC]`}>
+      <body className={`${lineSeedSansTH.className} min-h-screen bg-[#FBFBFC]`}>
         <AppShell>{children}</AppShell>
       </body>
     </html>

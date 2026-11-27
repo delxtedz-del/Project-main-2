@@ -11,13 +11,13 @@ export const users: User[] = [
   { empCode: "CS-001", email: "cs1@thaibmamail.com", password: "Pass", role: "EMP", level: 1 },
   { empCode: "CS-002", email: "cs2@thaibmamail.com", password: "Pass", role: "EMP", level: 2 },
   { empCode: "CS-003", email: "cs3@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
-  { empCode: "SAL-004", email: "sal1@thaibmamail.com", password: "Pass", role: "EMP", level: 1 },
   { empCode: "CS-005", email: "cs4@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
-  { empCode: "SAL-006", email: "sal2@thaibmamail.com", password: "Pass", role: "EMP", level: 2 },
-  { empCode: "SAL-007", email: "sal3@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
   { empCode: "CS-008", email: "cs5@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
   { empCode: "CS-009", email: "cs6@thaibmamail.com", password: "Pass", role: "EMP", level: 4 },
   { empCode: "CS-010", email: "cs7@thaibmamail.com", password: "Pass", role: "EMP", level: 4 },
+  { empCode: "SAL-004", email: "sal1@thaibmamail.com", password: "Pass", role: "EMP", level: 1 },
+  { empCode: "SAL-006", email: "sal2@thaibmamail.com", password: "Pass", role: "EMP", level: 2 },
+  { empCode: "SAL-007", email: "sal3@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
   { empCode: "SAL-011", email: "sal4@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
   { empCode: "SAL-012", email: "sal5@thaibmamail.com", password: "Pass", role: "EMP", level: 3 },
   { empCode: "SAL-013", email: "sal6@thaibmamail.com", password: "Pass", role: "EMP", level: 4 },
@@ -34,26 +34,26 @@ export const users: User[] = [
   { empCode: "AUD-026", email: "aud1@thaibmamail.com", password: "Pass", role: "AD", level: 10 },
   { empCode: "AUD-033", email: "aud4@thaibmamail.com", password: "Pass", role: "AD", level: 11 },
   { empCode: "AUD-027", email: "aud2@thaibmamail.com", password: "Pass", role: "AD", level: 12 },
-
-  // MD: ผู้บริหาร (Level 13-14)
-  { empCode: "EXE-025", email: "exe2@thaibmamail.com", password: "Pass", role: "MD", level: 13 },
-  { empCode: "EXE-024", email: "exe1@thaibmamail.com", password: "Pass", role: "MD", level: 14 },
-  { empCode: "EXE-035", email: "exe3@thaibmamail.com", password: "Pass", role: "MD", level: 14 },
-
-  // HR: ฝ่ายบุคคล (Level 15-18)
-  { empCode: "HR-015", email: "hr1@thaibmamail.com", password: "Pass", role: "HR", level: 15 },
-  { empCode: "HR-016", email: "hr2@thaibmamail.com", password: "Pass", role: "HR", level: 16 },
-  { empCode: "HR-017", email: "hr3@thaibmamail.com", password: "Pass", role: "HR", level: 17 },
-  { empCode: "HR-018", email: "hr4@thaibmamail.com", password: "Pass", role: "HR", level: 17 },
-  { empCode: "HR-019", email: "hr5@thaibmamail.com", password: "Pass", role: "HR", level: 17 },
-  { empCode: "HR-020", email: "hr6@thaibmamail.com", password: "Pass", role: "HR", level: 18 },
-  { empCode: "DEV-001", email: "delxtedz@gmail.com", password: "Pass", role: "IT", level: 22 },
-
+  
+    // HR: ฝ่ายบุคคล (Level 13-16)
+  { empCode: "HR-015", email: "hr1@thaibmamail.com", password: "Pass", role: "HR", level: 13 },
+  { empCode: "HR-016", email: "hr2@thaibmamail.com", password: "Pass", role: "HR", level: 14 },
+  { empCode: "HR-017", email: "hr3@thaibmamail.com", password: "Pass", role: "HR", level: 15 },
+  { empCode: "HR-018", email: "hr4@thaibmamail.com", password: "Pass", role: "HR", level: 15 },
+  { empCode: "HR-019", email: "hr5@thaibmamail.com", password: "Pass", role: "HR", level: 15 },
+  { empCode: "HR-020", email: "hr6@thaibmamail.com", password: "Pass", role: "HR", level: 16 },
+  
+  // MD: ผู้บริหาร (Level 17-18)
+  { empCode: "EXE-025", email: "exe2@thaibmamail.com", password: "Pass", role: "MD", level: 17 },
+  { empCode: "EXE-024", email: "exe1@thaibmamail.com", password: "Pass", role: "MD", level: 18 },
+  { empCode: "EXE-035", email: "exe3@thaibmamail.com", password: "Pass", role: "MD", level: 18 },
+  
   // IT: ฝ่ายไอที (Level 19-22)
   { empCode: "IT-028", email: "it1@thaibmamail.com", password: "Pass", role: "IT", level: 19 },
   { empCode: "IT-034", email: "it4@thaibmamail.com", password: "Pass", role: "IT", level: 20 },
   { empCode: "IT-029", email: "it2@thaibmamail.com", password: "Pass", role: "IT", level: 21 },
   { empCode: "IT-030", email: "it3@thaibmamail.com", password: "Pass", role: "IT", level: 22 },
+  { empCode: "DEV-001", email: "delxtedz@gmail.com", password: "Pass", role: "IT", level: 22 },
 ];
 
 export type Credential = {

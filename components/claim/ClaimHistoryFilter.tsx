@@ -10,6 +10,7 @@ import {
   formatIsoToThaiShortDate,
   PAGE_SIZE_OPTIONS,
 } from "@/components/claim/claimHistoryUtils";
+import { SearchInput } from "@/components/SearchInput";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,10 +18,9 @@ import {
   DropdownMenuSection,
   DropdownMenuTrigger,
 } from "@/components/tailgrids/core/dropdown";
-import { Input } from "@/components/tailgrids/core/input";
 import { BENEFIT_CATEGORIES, ClaimStatus } from "@/data/benefit";
 import { cn } from "@/utils/cn";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export interface ClaimHistoryFilterValues {
   searchQuery: string;
@@ -37,6 +37,7 @@ export interface ClaimHistoryFilterProps {
   shownCount: number;
   totalCount: number;
   categories?: string[];
+  showStatusFilter?: boolean;
 }
 
 export function ClaimHistoryFilter({
@@ -47,6 +48,7 @@ export function ClaimHistoryFilter({
   shownCount,
   totalCount,
   categories = BENEFIT_CATEGORIES,
+  showStatusFilter = true,
 }: ClaimHistoryFilterProps) {
   const updateFilter = <K extends keyof ClaimHistoryFilterValues>(
     key: K,
@@ -63,27 +65,13 @@ export function ClaimHistoryFilter({
       {/* Row 1: Search + 3 Filter Controls */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Search Input (Ctrl+F style .includes + .filter) */}
-        <div className="relative flex items-center lg:col-span-6">
-          <Search className="pointer-events-none absolute left-3.5 size-4 text-gray-400" />
-          <Input
-            type="text"
-            value={filters.searchQuery}
-            onChange={(e) => updateFilter("searchQuery", e.target.value)}
-            placeholder="ค้นหาชื่อ, รหัส, สวัสดิการ..."
-            aria-label="ค้นหาประวัติการเบิก"
-            className="h-10.5 w-full rounded-xl border-gray-200 bg-white pr-9 pl-10 text-sm text-black shadow-xs placeholder:text-gray-400 hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 focus:ring-anyprimary-green-700/15"
-          />
-          {filters.searchQuery && (
-            <button
-              type="button"
-              aria-label="ล้างคำค้นหา"
-              onClick={() => updateFilter("searchQuery", "")}
-              className="absolute right-3 flex size-5 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          value={filters.searchQuery}
+          onChange={(value) => updateFilter("searchQuery", value)}
+          placeholder="ค้นหาชื่อ, รหัส, สวัสดิการ..."
+          ariaLabel="ค้นหาประวัติการเบิก"
+          className={showStatusFilter ? "lg:col-span-6" : "lg:col-span-8"}
+        />
 
         {/* วันที่งบประมาณ (Calendar component จากหน้า claim) */}
         <div className="lg:col-span-2">
@@ -113,20 +101,22 @@ export function ClaimHistoryFilter({
         </div>
 
         {/* สถานะ */}
-        <div className="lg:col-span-2">
-          <SearchableCheckboxFilter<ClaimStatus>
-            options={CLAIM_STATUS_OPTIONS.filter(
-              (opt): opt is FilterOption<ClaimStatus> => opt.value !== ""
-            )}
-            selectedValues={filters.selectedStatuses}
-            onChange={(next) => updateFilter("selectedStatuses", next)}
-            placeholder="สถานะ"
-            sectionTitle="สถานะคำขอ"
-            searchPlaceholder="ค้นหาสถานะ..."
-            ariaLabel="กรองตามสถานะคำขอ"
-            placement="bottom end"
-          />
-        </div>
+        {showStatusFilter && (
+          <div className="lg:col-span-2">
+            <SearchableCheckboxFilter<ClaimStatus>
+              options={CLAIM_STATUS_OPTIONS.filter(
+                (opt): opt is FilterOption<ClaimStatus> => opt.value !== ""
+              )}
+              selectedValues={filters.selectedStatuses}
+              onChange={(next) => updateFilter("selectedStatuses", next)}
+              placeholder="สถานะ"
+              sectionTitle="สถานะคำขอ"
+              searchPlaceholder="ค้นหาสถานะ..."
+              ariaLabel="กรองตามสถานะคำขอ"
+              placement="bottom end"
+            />
+          </div>
+        )}
       </div>
 
       {/* Row 2: Page Size & Count */}
@@ -134,7 +124,7 @@ export function ClaimHistoryFilter({
         <span className="font-medium text-black">จำนวนต่อหน้า</span>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="group inline-flex h-8.5 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-gray-600 shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:text-black">
+          <DropdownMenuTrigger className="group inline-flex h-8.5 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-600 shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:text-black">
             <span>จำนวน {pageSize} หน้า</span>
             <ChevronDown className="size-3.5 text-gray-400 transition-transform group-data-[state=open]:rotate-180" />
           </DropdownMenuTrigger>

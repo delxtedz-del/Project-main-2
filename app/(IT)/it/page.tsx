@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useAdmin } from "@/components/AdminProvider";
-import { useApprovals } from "@/components/ApprovalProvider";
+import { useApprovals } from "@/components/manager/ApprovalProvider";
 import { TODAY } from "@/data/it";
 import { reserve, yearBudget } from "@/data/budget";
 import { thaiDateTime } from "@/lib/format";
@@ -12,7 +15,10 @@ import { thaiDateTime } from "@/lib/format";
 const fmt = (n: number) => n.toLocaleString("th-TH");
 
 export default function ITOverviewPage() {
+  const router = useRouter();
   const { logs, stats } = useAdmin();
+
+  useEffect(() => checkLogin(router, "/it"), [router]);
   const { calc, getStatus, allRequests } = useApprovals();
 
   const todayCount = logs.filter((l) => l.at.startsWith(TODAY.slice(0, 10))).length;
@@ -80,7 +86,7 @@ export default function ITOverviewPage() {
               key={s.label}
               className={`rounded-2xl p-5 transition-all ${
                 s.dark
-                  ? "bg-gradient-to-br from-[#10231f] to-[#105647] text-white shadow-md"
+                  ? "bg-linear-to-br from-brand-900 to-[#105647] text-white shadow-md"
                   : "border border-gray-200 bg-white shadow-xs"
               }`}
             >

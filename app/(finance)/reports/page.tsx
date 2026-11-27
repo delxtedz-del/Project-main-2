@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 import {
   ChannelReportItem,
   getLiveChannelReports,
@@ -19,7 +21,10 @@ import {
 } from "recharts";
 
 export default function ReportsPage() {
+  const router = useRouter();
   const [reportsData, setReportsData] = useState<ChannelReportItem[]>([]);
+
+  useEffect(() => checkLogin(router, "/reports"), [router]);
   const [isClient, setIsClient] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
 

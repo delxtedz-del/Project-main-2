@@ -3,11 +3,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import { RotateCw, CheckCircle2, XCircle, ChevronDown } from "lucide-react";
 
-export type ClaimStatusType = "pending_hr" | "approved" | "rejected" | string;
+export type ClaimStatusType = "pending_hr" | "approved_hr" | "rejected_hr" | string;
 
 interface ClaimStatusBadgeProps {
   status: ClaimStatusType;
-  onChange?: (newStatus: "pending_hr" | "approved" | "rejected") => void;
+  onChange?: (newStatus: "pending_hr" | "approved_hr" | "rejected_hr") => void;
   disabled?: boolean;
   className?: string;
 }
@@ -20,14 +20,14 @@ const STATUS_CONFIG = {
     badgeClass:
       "border-amber-300 text-amber-600 bg-amber-50/50 hover:bg-amber-100/60",
   },
-  approved: {
+  approved_hr: {
     label: "อนุมัติแล้ว",
     icon: CheckCircle2,
     iconClass: "size-3 text-emerald-600",
     badgeClass:
       "border-emerald-300 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-100/60",
   },
-  rejected: {
+  rejected_hr: {
     label: "ปฏิเสธ",
     icon: XCircle,
     iconClass: "size-3 text-rose-500",
@@ -70,7 +70,7 @@ export function ClaimStatusBadge({
     };
   }, [isOpen]);
 
-  const handleSelect = (newStatus: "pending_hr" | "approved" | "rejected") => {
+  const handleSelect = (newStatus: "pending_hr" | "approved_hr" | "rejected_hr") => {
     if (onChange) {
       onChange(newStatus);
     }
@@ -121,9 +121,9 @@ export function ClaimStatusBadge({
 
           <button
             type="button"
-            onClick={() => handleSelect("approved")}
+            onClick={() => handleSelect("approved_hr")}
             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition-colors cursor-pointer ${
-              status === "approved"
+              status === "approved_hr"
                 ? "bg-emerald-50 text-emerald-700 font-semibold"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
@@ -136,9 +136,9 @@ export function ClaimStatusBadge({
 
           <button
             type="button"
-            onClick={() => handleSelect("rejected")}
+            onClick={() => handleSelect("rejected_hr")}
             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition-colors cursor-pointer ${
-              status === "rejected"
+              status === "rejected_hr"
                 ? "bg-rose-50 text-rose-700 font-semibold"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
             }`}

@@ -1,6 +1,12 @@
 // data/budget.ts
 // เชื่อมโยงข้อมูลสวัสดิการ (data/benefit.ts) และการเงิน (data/finance.ts)
-import { getLiveBenefitsData, type Benefits } from "./benefit";
+import {
+  getLiveBenefitsData,
+  getLivePolicyChangeRequests,
+  type Benefits,
+  type PolicyChangeRequest,
+} from "./benefit";
+import { isHrHeadEmployee } from "./employees";
 
 export type RequestFund = "budget" | "reserve";
 export type ApprovalStatus = "pending" | "approved" | "rejected";
@@ -16,10 +22,14 @@ export type BudgetRequest = {
   amount: number;
   fund: RequestFund;
   status?: ApprovalStatus;
+  rejectReason?: string;
   claimId?: string;
   empCode?: string;
   empName?: string;
   department?: string;
+  isHrHeadClaim?: boolean;
+  policyRequestId?: string;
+  policyRequest?: PolicyChangeRequest;
 };
 
 export type Expense = {
@@ -131,63 +141,132 @@ export const initialRequests: BudgetRequest[] = [
 ];
 
 /**
- * ดึงรายการคำขออนุมัติทั้งหมด โดยเชื่อมต่อคำขอเบิกสวัสดิการสดจาก data/benefit.ts
+ * ดึงรายการคำขออนุมัติทั้งหมดสำหรับหน้าผู้บริหาร:
+ * 1. คำขอแก้ไข / เพิ่ม / ลบสวัสดิการที่ HR ส่งเข้ามาให้ตรวจสอบ
+ * 2. คำขอเบิกสวัสดิการของ "หัวหน้า HR" (ส่งตรงถึงผู้บริหาร ไม่ให้ HR อนุมัติกันเอง)
+ * 3. คำของบประมาณระดับองค์กรตั้งต้น (initialRequests)
  */
-export function getLiveBudgetRequests(): BudgetRequest[] {
-  const claims = getLiveBenefitsData();
-  const claimRequests: BudgetRequest[] = [];
+export function getLiveBudgetRequests(
+  liveClaims?: Benefits[],
+  livePolicyRequests?: PolicyChangeRequest[]
+): BudgetRequest[] {
+  const claims = liveClaims ?? getLiveBenefitsData();
+  const policyReqs = livePolicyRequests ?? getLivePolicyChangeRequests();
 
+  const policyBudgetRequests: BudgetRequest[] = policyReqs.map((pr) => {
+    const actionLabel =
+      pr.action === "create"
+        ? "เพิ่มสวัสดิการใหม่"
+        : pr.action === "delete"
+          ? "ลบสวัสดิการ"
+          : "แก้ไขสวัสดิการ";
+    const titlePrefix =
+      pr.action === "create"
+        ? "ขอเพิ่มสวัสดิการใหม่"
+        : pr.action === "delete"
+          ? "ขอลบสวัสดิการ"
+          : "ขอแก้ไขสวัสดิการ";
+
+    return {
+      id: pr.requestId,
+      type: actionLabel,
+      urgent: false,
+      title: `${titlePrefix}: ${pr.proposedPolicy.name} (${pr.proposedPolicy.code})`,
+      affected: 35,
+      date: pr.requestedDate,
+      amount: pr.proposedPolicy.budgetLimit || 0,
+      fund: "budget",
+      status: pr.status,
+      rejectReason: pr.rejectReason,
+      empCode: pr.requestedByCode,
+      empName: pr.requestedByName,
+      department: "ฝ่ายทรัพยากรบุคคล",
+      detail: `${pr.proposedPolicy.category} • ${pr.proposedPolicy.subtitle || pr.proposedPolicy.description || "คลิกเพื่อดูรายละเอียดสวัสดิการ"}`,
+      policyRequestId: pr.requestId,
+      policyRequest: pr,
+    };
+  });
+
+  const hrHeadClaimRequests: BudgetRequest[] = [];
   for (const claim of claims) {
-    // นำเฉพาะคำขอที่รอตรวจสอบ (pending_hr หรือ pending_document) มาแสดงในรายการรออนุมัติ
-    if (claim.status === "pending_hr" || claim.status === "pending_document") {
-      const isUrgent = claim.benefitCategory === "สวัสดิการน้ำท่วม";
-      claimRequests.push({
-        id: claim.claimId,
-        type: "คำขอเบิกสวัสดิการ",
-        urgent: isUrgent,
-        title: `${claim.benefitCategory} (${claim.empName})`,
-        affected: 1,
-        date: claim.requestDate,
-        amount: claim.amountRequested,
-        fund: claim.benefitCategory === "สวัสดิการน้ำท่วม" ? "reserve" : "budget",
-        detail: claim.details?.reason || `คำขอเบิก ${claim.benefitCategory} รหัส ${claim.claimId}`,
-        claimId: claim.claimId,
-        empCode: claim.empCode,
-        empName: claim.empName,
-        department: claim.department,
-      });
+    if (!isHrHeadEmployee(claim.empCode)) continue;
+
+    let derivedStatus: ApprovalStatus = "pending";
+    if (
+      claim.status === "approved_hr" ||
+      claim.status === "pending_fin" ||
+      claim.status === "approved_fin" ||
+      claim.status === "success"
+    ) {
+      derivedStatus = "approved";
+    } else if (
+      claim.status === "rejected_hr" ||
+      claim.status === "rejected_fin"
+    ) {
+      derivedStatus = "rejected";
     }
+
+    const isUrgent = claim.benefitCategory === "สวัสดิการน้ำท่วม";
+    hrHeadClaimRequests.push({
+      id: claim.claimId,
+      type: "คำขอเบิกสวัสดิการ (หัวหน้า HR)",
+      urgent: isUrgent,
+      title: `${claim.benefitCategory} (${claim.empName})`,
+      affected: 1,
+      date: claim.requestDate,
+      amount: claim.amountRequested,
+      fund: "budget",
+      status: derivedStatus,
+      rejectReason:
+        derivedStatus === "rejected" ? (claim.statusNote ?? undefined) : undefined,
+      detail:
+        claim.details?.reason ||
+        `คำขอเบิก ${claim.benefitCategory} รหัส ${claim.claimId}`,
+      claimId: claim.claimId,
+      empCode: claim.empCode,
+      empName: claim.empName,
+      department: claim.department,
+      isHrHeadClaim: true,
+    });
   }
 
-  return [...initialRequests, ...claimRequests];
+  return [...policyBudgetRequests, ...hrHeadClaimRequests, ...initialRequests];
 }
 
 /**
- * ดึงรายการใช้จ่ายทั้งหมดของปีที่ระบุ โดยเชื่อมต่อรายการที่ได้รับอนุมัติสดจาก data/benefit.ts
+ * ดึงรายการใช้จ่ายทั้งหมดของปีที่ระบุ โดยเชื่อมต่อเฉพาะรายการที่ฝ่ายการเงินจ่ายเงินสำเร็จแล้ว (status === "success")
+ * เพื่อให้นับตัดยอดจริงตรงกันทั้งฝ่ายการเงินและผู้บริหาร
  */
-export function getLiveBudgetExpenses(year: number = 2569): Expense[] {
+export function getLiveBudgetExpenses(
+  year: number = 2569,
+  liveClaims?: Benefits[]
+): Expense[] {
   const baseExpenses = initialExpenses.filter((x) => x.year === year);
-  const claims = getLiveBenefitsData();
-  const liveApprovedExpenses: Expense[] = [];
+  const claims = liveClaims ?? getLiveBenefitsData();
+  const livePaidExpenses: Expense[] = [];
 
   for (const claim of claims) {
-    if (claim.status === "approved" || claim.status === "success") {
-      const parts = (claim.requestDate || "").split("/");
+    if (claim.status === "success") {
+      const refDate = claim.disbursement || claim.requestDate || "";
+      const parts = refDate.split("/");
       const claimYear = parts.length === 3 ? parseInt(parts[2], 10) : 2569;
       const claimMonth = parts.length >= 2 ? Math.max(0, parseInt(parts[1], 10) - 1) : 10;
 
       if (claimYear === year) {
-        liveApprovedExpenses.push({
+        livePaidExpenses.push({
           year: claimYear,
           month: claimMonth,
           title: `${claim.benefitCategory} (${claim.empName})`,
-          amount: claim.approvedAmount || claim.amountRequested,
-          fund: claim.benefitCategory === "สวัสดิการน้ำท่วม" ? "reserve" : "budget",
+          amount:
+            typeof claim.approvedAmount === "number" && claim.approvedAmount > 0
+              ? claim.approvedAmount
+              : claim.amountRequested,
+          fund: "budget",
           claimId: claim.claimId,
         });
       }
     }
   }
 
-  return [...baseExpenses, ...liveApprovedExpenses];
+  return [...baseExpenses, ...livePaidExpenses];
 }

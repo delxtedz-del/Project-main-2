@@ -18,11 +18,18 @@ const tableRootStyles = cva(
 );
 
 type TableRootProps = ComponentProps<"table"> &
-  VariantProps<typeof tableRootStyles>;
+  VariantProps<typeof tableRootStyles> & {
+    noScroll?: boolean;
+  };
 
-export function TableRoot({ className, fullBleed, ...props }: TableRootProps) {
+export function TableRoot({
+  className,
+  fullBleed,
+  noScroll = false,
+  ...props
+}: TableRootProps) {
   return (
-    <div className="overflow-x-auto">
+    <div className={noScroll ? "overflow-hidden" : "overflow-x-auto"}>
       <table
         className={cn(tableRootStyles({ fullBleed }), className)}
         {...props}

@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
 
-import { User, Search, Plus, X } from "lucide-react";
+import { User, Plus } from "lucide-react";
+import { SearchInput } from "@/components/SearchInput";
 import { EmployeeCard } from "@/components/EmployeeCard";
 import {
   EmployeeDetailData,
   EmployeeDetailView,
-} from "@/components/EmployeeDetailView";
+} from "@/components/hr/EmployeeDetailView";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -20,8 +23,11 @@ import EmployeeModal from "@/components/EmployeeModal";
 const STORAGE_KEY = "edbms-employees";
 
 export default function EmployeesPage() {
+  const router = useRouter();
   const [employees, setEmployees] =
     useState<ExtendedEmployee[]>(mockEmployeesData);
+
+  useEffect(() => checkLogin(router, "/employees"), [router]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -131,7 +137,7 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* --- Modal 1: ดูรายละเอียดพนักงานฉบับเต็ม ตาม Figma --- */
         <div className="w-full">
@@ -163,10 +169,7 @@ export default function EmployeesPage() {
           <EmployeeDetailView
             employee={selectedEmployee}
             isOldEmployee={false}
-            onEditClick={() => {
-              setModalEmployee(selectedEmployee);
-              setIsAddModalOpen(true);
-            }}
+            mode="hr"
             onUpdateEmployee={handleUpdateEmployeeFromDetail}
           />
         </div>
@@ -182,7 +185,7 @@ export default function EmployeesPage() {
                 </h1>
                 <User className="size-4 text-zinc-900" />
               </div>
-              <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+              <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
                 รายชื่อทุกคนในระบบ ({filteredEmployees.length} คน) -
                 ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
               </p>
@@ -197,26 +200,14 @@ export default function EmployeesPage() {
 
           {/* แถบค้นหา และ ปุ่มเพิ่มพนักงาน ตาม Figma */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 ">
-            {/* ช่องค้นหาแบบมีเส้นใต้เงาตาม Figma */}
-            <div className="w-full max-w-[792px] h-11 px-2 flex items-center gap-2.5">
-              <Search className="size-5 text-teal-900 shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหา ... "
-                className="w-full bg-transparent text-lg font-normal text-zinc-800 placeholder-zinc-500 outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="text-zinc-400 hover:text-zinc-700"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
+            {/* ช่องค้นหา */}
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="ค้นหาชื่อ, รหัสพนักงาน, ตำแหน่ง, อีเมล..."
+              ariaLabel="ค้นหาพนักงาน"
+              className="w-full max-w-198"
+            />
 
             {/* ปุ่มเพิ่มพนักงานตาม Figma: w-48 h-12 bg-teal-900 rounded-3xl shadow */}
             <button
@@ -225,7 +216,7 @@ export default function EmployeesPage() {
                 setModalEmployee(null);
                 setIsAddModalOpen(true);
               }}
-              className="w-48 h-12 bg-teal-900 hover:bg-teal-950 text-white text-xl font-medium  rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25)] shadow-[inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              className="w-48 h-12 bg-teal-900 hover:bg-teal-950 text-white text-xl font-medium rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25),inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
             >
               <Plus className="size-7 stroke-[4.00]" />
               <span>เพิ่มพนักงาน</span>

@@ -1,9 +1,20 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
-import { useApprovals } from "@/components/ApprovalProvider";
+import { useApprovals } from "@/components/manager/ApprovalProvider";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxInputWrapper,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/tailgrids/core/combobox";
 import {
   reserve,
   monthNames,
@@ -12,6 +23,7 @@ import {
   getLiveBudgetExpenses,
   type Expense,
 } from "@/data/budget";
+import { useBenefitClaims, useBudgetSummary } from "@/hooks/useBenefitsStore";
 
 const fmt = (n: number) => n.toLocaleString("th-TH");
 const sum = (l: Expense[]) => l.reduce((t, x) => t + x.amount, 0);
@@ -19,9 +31,15 @@ const fundName = (f: Expense["fund"]) =>
   f === "reserve" ? "งบสำรองฉุกเฉิน" : "งบสวัสดิการ";
 
 export default function BenefitsBudgetPage() {
+  const router = useRouter();
+  const pathname = usePathname();
   const { calc, getStatus, allRequests } = useApprovals();
+  const { allClaims } = useBenefitClaims();
+
+  useEffect(() => checkLogin(router, pathname || "/benefitsit"), [router, pathname]);
   const [year, setYear] = useState(2569);
   const [open, setOpen] = useState<number[]>([]); // เดือนที่กางดูรายละเอียด
+  const budgetSummary = useBudgetSummary(String(year));
 
   // คำขอองค์กรที่อนุมัติแล้ว (ไม่รวม live claims ที่ถูกนับใน getLiveBudgetExpenses แล้ว)
   const approvedOrgExpenses: Expense[] =
@@ -37,7 +55,7 @@ export default function BenefitsBudgetPage() {
             fund: r.fund,
           }));
 
-  const liveExpenses = getLiveBudgetExpenses(year);
+  const liveExpenses = getLiveBudgetExpenses(year, allClaims);
   const items = [...liveExpenses, ...approvedOrgExpenses];
 
   const total = yearBudget[year] || 3_000_000;
@@ -46,9 +64,21 @@ export default function BenefitsBudgetPage() {
   const left = Math.max(0, total - budgetUsed);
 
   const stats = [
-    { label: "ใช้ไปทั้งปี", value: fmt(budgetUsed), dark: true },
+    {
+      label: "ใช้ไปทั้งปี",
+      value: fmt(budgetUsed),
+      dark: true,
+      note: `จ่ายผ่านคำขอออนไลน์ ${fmt(budgetSummary.paidTotal)} บ.`,
+    },
     { label: "งบสวัสดิการเฉพาะปี", value: fmt(total) },
-    { label: "ยอดคงเหลือ", value: fmt(left), note: "ใช้ได้ถึงสิ้นปี" },
+    {
+      label: "ยอดคงเหลือ",
+      value: fmt(left),
+      note:
+        budgetSummary.approvedPendingPayTotal > 0
+          ? `รอการเงินโอน ${fmt(budgetSummary.approvedPendingPayTotal)} บ.`
+          : "ใช้ได้ถึงสิ้นปี",
+    },
     { label: "รออนุมัติ", value: String(calc.pendingCount), unit: "รายการ" },
   ];
 
@@ -73,26 +103,63 @@ export default function BenefitsBudgetPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="year-select" className="text-sm font-medium text-gray-600">
+        <div className="flex items-center gap-2.5">
+          <label
+            id="year-select-label"
+            className="text-sm font-medium whitespace-nowrap text-gray-600"
+          >
             เลือกปีงบประมาณ:
           </label>
-          <select
-            id="year-select"
-            value={year}
-            onChange={(e) => {
-              setYear(Number(e.target.value));
-              setOpen([]);
-            }}
-            aria-label="เลือกปีงบประมาณ"
-            className="cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-[#105647]"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                ปี พ.ศ. {y}
-              </option>
-            ))}
-          </select>
+          <div className="w-44">
+            <Combobox
+              aria-labelledby="year-select-label"
+              value={String(year)}
+              inputValue={`ปี พ.ศ. ${year}`}
+              onChange={(key) => {
+                if (key) {
+                  setYear(Number(key));
+                  setOpen([]);
+                }
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+              }}
+              defaultFilter={() => true}
+              className="gap-0"
+            >
+              <ComboboxInputWrapper className="min-h-10.5 cursor-pointer rounded-xl border border-gray-300 bg-white shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!">
+                <ComboboxInput
+                  readOnly
+                  style={{ outline: "none", boxShadow: "none" }}
+                  className="min-h-10.5 cursor-pointer rounded-xl pr-10 pl-4 text-sm font-medium text-gray-700 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+                />
+                <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+              </ComboboxInputWrapper>
+
+              <ComboboxContent
+                offset={6}
+                className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+              >
+                <ComboboxList className="p-1.5">
+                  {[...years]
+                    .sort((a, b) => b - a)
+                    .map((y) => {
+                      const label = `ปี พ.ศ. ${y}`;
+                      return (
+                        <ComboboxItem
+                          key={y}
+                          id={String(y)}
+                          textValue={label}
+                          className="rounded-lg py-2 pr-3 pl-8 text-sm font-medium text-gray-800 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                        >
+                          {label}
+                        </ComboboxItem>
+                      );
+                    })}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+          </div>
         </div>
       </div>
 
@@ -107,7 +174,7 @@ export default function BenefitsBudgetPage() {
               key={s.label}
               className={`rounded-xl p-5 transition-all ${
                 s.dark
-                  ? "bg-gradient-to-br from-[#10231f] to-[#105647] text-white shadow-md"
+                  ? "bg-linear-to-br from-brand-900 to-[#105647] text-white shadow-md"
                   : "border border-gray-200 bg-white shadow-xs"
               }`}
             >

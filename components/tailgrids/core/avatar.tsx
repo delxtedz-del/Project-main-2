@@ -69,11 +69,15 @@ export function AvatarFallback({
 
 interface AvatarBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   status?: "online" | "offline" | "busy" | "away" | string;
+  size?: "sm" | "md" | "lg" | "xl";
 }
+
+export type AvatarStatus = "online" | "offline" | "busy" | "away";
 
 export function AvatarBadge({
   status = "online",
   className = "",
+  size = "md",
   ...props
 }: AvatarBadgeProps) {
   const statusColors: Record<string, string> = {
@@ -84,10 +88,16 @@ export function AvatarBadge({
   };
 
   const badgeColor = statusColors[status] || "bg-emerald-500";
+  const sizeClasses = {
+    sm: "size-2.5",
+    md: "size-3.5",
+    lg: "size-4",
+    xl: "size-5",
+  };
 
   return (
     <span
-      className={`absolute -bottom-0.5 -right-0.5 z-20 size-3.5 rounded-full border-2 border-white ${badgeColor} ${className}`}
+      className={`absolute -bottom-0.5 -right-0.5 z-20 rounded-full border-2 border-white ${sizeClasses[size]} ${badgeColor} ${className}`}
       {...props}
     />
   );

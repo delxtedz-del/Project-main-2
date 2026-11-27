@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/tailgrids/core/input";
 import { cn } from "@/utils/cn";
 import { Search, X } from "lucide-react";
 
@@ -10,8 +11,12 @@ export interface SearchInputProps {
   ariaLabel?: string;
   autoFocus?: boolean;
   className?: string;
+  inputClassName?: string;
 }
 
+/**
+ * Reusable pill-shaped search input with a leading search icon and clear button.
+ */
 export function SearchInput({
   value,
   onChange,
@@ -19,32 +24,29 @@ export function SearchInput({
   ariaLabel = "ค้นหา",
   autoFocus = false,
   className,
+  inputClassName,
 }: SearchInputProps) {
   return (
-    <div
-      className={cn(
-        "flex w-full items-center gap-2  px-2 py-1.5",
-        className
-      )}
-    >
-      <Search className="size-5 shrink-0 text-zinc-600 " />
-
-      <input
+    <div className={cn("relative flex items-center", className)}>
+      <Search className="pointer-events-none absolute left-3.5 size-4 text-gray-400" />
+      <Input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
-        className="w-full border-0! bg-transparent! p-0! text-lg text-black shadow-none! ring-0! outline-none! placeholder:text-zinc-900 focus:border-0! focus:ring-0! focus:outline-none!"
+        className={cn(
+          "h-10.5 w-full rounded-full border-gray-200 bg-white pr-9 pl-10 text-sm text-black shadow-xs placeholder:text-gray-400 hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 focus:ring-anyprimary-green-700/15",
+          inputClassName
+        )}
       />
-
       {value && (
         <button
           type="button"
           aria-label="ล้างคำค้นหา"
           onClick={() => onChange("")}
-          className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+          className="absolute right-3 flex size-5 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
         >
           <X className="size-3.5" />
         </button>
