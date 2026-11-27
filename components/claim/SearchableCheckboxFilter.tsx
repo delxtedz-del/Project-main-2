@@ -26,7 +26,10 @@ export interface SearchableCheckboxFilterProps<T extends string = string> {
   placement?: "bottom start" | "bottom end";
   selectionMode?: "multiple" | "single";
   indicatorVariant?: "checkbox" | "radio";
+  clearable?: boolean;
   className?: string;
+  popoverClassName?: string;
+  dialogClassName?: string;
 }
 
 export function SearchableCheckboxFilter<T extends string = string>({
@@ -40,7 +43,10 @@ export function SearchableCheckboxFilter<T extends string = string>({
   placement = "bottom start",
   selectionMode = "multiple",
   indicatorVariant,
+  clearable = true,
   className,
+  popoverClassName,
+  dialogClassName,
 }: SearchableCheckboxFilterProps<T>) {
   const isRadio =
     indicatorVariant !== undefined
@@ -105,6 +111,7 @@ export function SearchableCheckboxFilter<T extends string = string>({
 
   const hasSelection = selectedValues.length > 0;
   const isSingleSelection = selectedValues.length === 1;
+  const showClearButton = clearable && isSingleSelection;
 
   return (
     <div className="relative flex w-full items-center">
@@ -114,13 +121,13 @@ export function SearchableCheckboxFilter<T extends string = string>({
           className={cn(
             "group flex h-10.5 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-500 shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:text-black focus:border-anyprimary-green-700 focus:ring-4 focus:ring-anyprimary-green-700/15",
             hasSelection && "font-medium text-black",
-            isSingleSelection && "pr-10",
+            showClearButton && "pr-10",
             className
           )}
         >
           <span className="truncate">{latestSelectedLabel}</span>
 
-          {!hasSelection && (
+          {!showClearButton && selectedValues.length <= 1 && (
             <ChevronDown className="size-4 shrink-0 text-gray-400 transition-transform group-data-[state=open]:rotate-180" />
           )}
 
@@ -131,8 +138,17 @@ export function SearchableCheckboxFilter<T extends string = string>({
           )}
         </AriaButton>
 
-        <Popover placement={placement} offset={6} className="z-50 outline-none">
-          <Dialog className="w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg outline-none">
+        <Popover
+          placement={placement}
+          offset={6}
+          className={cn("z-50 outline-none", popoverClassName)}
+        >
+          <Dialog
+            className={cn(
+              "w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg outline-none",
+              dialogClassName
+            )}
+          >
             {/* Search Input */}
             <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
               <Search className="size-4 shrink-0 text-gray-400" />
@@ -220,7 +236,7 @@ export function SearchableCheckboxFilter<T extends string = string>({
         </Popover>
       </DialogTrigger>
 
-      {isSingleSelection && (
+      {showClearButton && (
         <button
           type="button"
           aria-label={`ล้างตัวกรอง${placeholder}`}

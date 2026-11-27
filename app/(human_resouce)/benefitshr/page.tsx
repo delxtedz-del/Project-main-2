@@ -3,18 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { checkLogin } from "@/utils/login";
-import {
-  X,
-  AlertTriangle,
-  AlertCircle,
-  FileText,
-  Coins,
-  Pencil,
-  Plus,
-  Calendar,
-  ChevronDown,
-  HeartHandshake,
-} from "lucide-react";
+import { Plus, HeartHandshake } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -34,16 +23,11 @@ import {
   matchesClaimSearch,
   sortClaims,
 } from "@/components/claim/claimHistoryUtils";
+import { BenefitPolicyCard } from "@/components/hr/BenefitPolicyCard";
+import { BenefitPolicyModal } from "@/components/hr/BenefitPolicyModal";
 import { Pagination } from "@/components/tailgrids/core/pagination";
-import {
-  benefitsData,
-  Benefits,
-  initialBenefitPolicies,
-  BenefitPolicyConfig,
-} from "@/data/benefit";
-
-const CLAIMS_STORAGE_KEY = "edbms-benefits";
-const POLICIES_STORAGE_KEY = "edbms-benefit-policies";
+import { BenefitPolicyConfig } from "@/data/benefit";
+import { useBenefitClaims, useBenefitPolicies } from "@/hooks/useBenefitsStore";
 
 type ActiveTab = "review" | "edit_benefits" | "all_records";
 
@@ -52,60 +36,17 @@ export default function BenefitsPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("review");
 
   useEffect(() => checkLogin(router, "/benefitshr"), [router]);
-  const [hydrated, setHydrated] = useState(false);
 
-  // ข้อมูลคำขอเบิกสวัสดิการ
-  const [claims, setClaims] = useState<Benefits[]>(benefitsData as Benefits[]);
-
-  // ข้อมูลการตั้งค่าสวัสดิการ (การ์ดเปิด/ปิดใช้งาน)
-  const [policies, setPolicies] = useState<BenefitPolicyConfig[]>(
-    initialBenefitPolicies
-  );
-
-  // Load from localStorage safely
-  useEffect(() => {
-    try {
-      const savedClaims = localStorage.getItem(CLAIMS_STORAGE_KEY);
-      if (savedClaims) {
-        const parsed = JSON.parse(savedClaims);
-        window.requestAnimationFrame(() => {
-          setClaims(parsed);
-        });
-      }
-      const savedPolicies = localStorage.getItem(POLICIES_STORAGE_KEY);
-      if (savedPolicies) {
-        const parsed = JSON.parse(savedPolicies);
-        window.requestAnimationFrame(() => {
-          setPolicies(parsed);
-        });
-      }
-    } catch {
-      /* ignore */
-    }
-    window.requestAnimationFrame(() => {
-      setHydrated(true);
-    });
-  }, []);
-
-  // Sync claims to localStorage
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(CLAIMS_STORAGE_KEY, JSON.stringify(claims));
-    } catch {
-      /* ignore */
-    }
-  }, [claims, hydrated]);
-
-  // Sync policies to localStorage
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(POLICIES_STORAGE_KEY, JSON.stringify(policies));
-    } catch {
-      /* ignore */
-    }
-  }, [policies, hydrated]);
+  // ใช้ Store กลาง (sync กับ Employee Dashboard, Claim, History, HR Dashboard และ Finance)
+  const { claims, updateClaim } = useBenefitClaims();
+  const {
+    policies,
+    activePolicies,
+    inactivePolicies,
+    togglePolicyActive,
+    upsertPolicy,
+    deletePolicy,
+  } = useBenefitPolicies();
 
   // --- FILTERS & SEARCH STATES ---
   const [filters, setFilters] = useState<ClaimHistoryFilterValues>({
@@ -114,7 +55,8 @@ export default function BenefitsPage() {
     selectedCategories: [],
     selectedStatuses: [],
   });
-  const [sortState, setSortState] = useState<ClaimSortState>(DEFAULT_CLAIM_SORT);
+  const [sortState, setSortState] =
+    useState<ClaimSortState>(DEFAULT_CLAIM_SORT);
   const [pageSize, setPageSize] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -138,111 +80,80 @@ export default function BenefitsPage() {
     return claims.find((c) => c.claimId === selectedClaimId) || null;
   }, [claims, selectedClaimId]);
 
-  // --- MODAL & POPUP STATES ---
+  // --- POLICY MODAL STATES ---
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] =
     useState<BenefitPolicyConfig | null>(null);
-  const [isFormDirty, setIsFormDirty] = useState(false);
 
-  // Form states for Benefit Policy Modal
-  const defaultPolicyForm: BenefitPolicyConfig = {
-    id: "",
-    code: "",
-    name: "",
-    category: "ค่ารักษาพยาบาล",
-    subtitle: "",
-    maxPerTimeText: "สูงสุด ครั้งละ 10,000 บาท",
-    limitPerTime: "10,000 บาท",
-    eligibleGroup: "พนักงานทุกคน",
-    requiredDocs: "ใบรับรองแพทย์, ใบเสร็จรับเงิน",
-    claimAs: "ตนเอง",
-    formType: "ฟอร์มทั่วไป",
-    duration: "permanent",
-    startDate: "",
-    endDate: "",
-    description: "",
-    quotaType: "ต่อครั้ง",
-    maxPerTimeAmount: "10,000 บาท",
-    maxTimesPerYear: "30 ครั้ง",
-    maxPerYearAmount: "30,000 บาท",
-    active: true,
-  };
-
-  const [policyForm, setPolicyForm] =
-    useState<BenefitPolicyConfig>(defaultPolicyForm);
-
-  // Popups: Save confirmation, Delete confirmation, Unsaved changes confirmation
-  const [showSaveConfirm, setShowSaveConfirm] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false);
-  const [deleteConfirmInput, setDeleteConfirmInput] = useState("");
-
-  // Open modal for new policy
-  const handleOpenAddPolicy = () => {
-    const nextNum = policies.length + 1;
-    const nextCode = `AID-${String(nextNum).padStart(2, "0")}`;
-    setEditingPolicy(null);
-    setPolicyForm({
-      ...defaultPolicyForm,
-      id: nextCode,
-      code: nextCode,
+  const nextSuggestedCode = useMemo(() => {
+    let maxNum = policies.length;
+    policies.forEach((p) => {
+      const match = p.id.match(/^BEN-(\d+)$/i);
+      if (match) {
+        const num = Number(match[1]);
+        if (!Number.isNaN(num) && num > maxNum) {
+          maxNum = num;
+        }
+      }
     });
-    setIsFormDirty(false);
+    return `BEN-${String(maxNum + 1).padStart(2, "0")}`;
+  }, [policies]);
+
+  const handleOpenAddPolicy = () => {
+    setEditingPolicy(null);
     setIsPolicyModalOpen(true);
   };
 
-  // Open modal for editing existing policy
   const handleOpenEditPolicy = (policy: BenefitPolicyConfig) => {
     setEditingPolicy(policy);
-    setPolicyForm({ ...policy });
-    setIsFormDirty(false);
     setIsPolicyModalOpen(true);
   };
 
-  // Close modal with check for dirty form
-  const handleRequestClosePolicyModal = () => {
-    if (isFormDirty) {
-      setShowUnsavedConfirm(true);
-    } else {
-      setIsPolicyModalOpen(false);
-      setEditingPolicy(null);
-    }
-  };
-
-  // Toggle active status directly on policy card
-  const handleTogglePolicyActive = (policyId: string) => {
-    setPolicies((prev) =>
-      prev.map((p) => (p.id === policyId ? { ...p, active: !p.active } : p))
-    );
-  };
-
-  // Save Policy confirmed
-  const handleConfirmSavePolicy = () => {
-    if (editingPolicy) {
-      // Update
-      setPolicies((prev) =>
-        prev.map((p) => (p.id === editingPolicy.id ? { ...policyForm } : p))
-      );
-    } else {
-      // Create
-      setPolicies((prev) => [...prev, { ...policyForm }]);
-    }
-    setShowSaveConfirm(false);
+  const handleSavePolicy = (policy: BenefitPolicyConfig) => {
+    upsertPolicy(policy);
     setIsPolicyModalOpen(false);
     setEditingPolicy(null);
-    setIsFormDirty(false);
+    enqueueToast({
+      message: editingPolicy
+        ? `อัปเดตสวัสดิการ "${policy.name}" เรียบร้อยแล้ว`
+        : `เพิ่มสวัสดิการ "${policy.name}" เรียบร้อยแล้ว`,
+      duration: 4000,
+    });
   };
 
-  // Delete Policy confirmed
-  const handleConfirmDeletePolicy = () => {
-    if (editingPolicy) {
-      setPolicies((prev) => prev.filter((p) => p.id !== editingPolicy.id));
-    }
-    setShowDeleteConfirm(false);
+  const handleDeletePolicy = (policyId: string) => {
+    const target = policies.find((p) => p.id === policyId);
+    deletePolicy(policyId);
     setIsPolicyModalOpen(false);
     setEditingPolicy(null);
-    setDeleteConfirmInput("");
-    setIsFormDirty(false);
+    enqueueToast({
+      message: `ลบสวัสดิการ "${target?.name ?? policyId}" เรียบร้อยแล้ว`,
+      duration: 4000,
+    });
+  };
+
+  // Handle Confirm Document Received (pending_document -> pending_hr)
+  const handleConfirmDocumentReceived = (claimId: string) => {
+    const previousClaim = claims.find((c) => c.claimId === claimId);
+    if (!previousClaim) return;
+
+    const actionAt = new Date().toISOString();
+    updateClaim(claimId, (c) => ({
+      ...c,
+      status: "pending_hr",
+      statusNote: "HR ได้รับเอกสารตัวจริงแล้ว อยู่ระหว่างรอตรวจสอบ",
+      details: { ...c.details, actionAt },
+    }));
+    setSelectedClaimId(null);
+
+    enqueueToast({
+      message: "ยืนยันได้รับเอกสารแล้ว สถานะเปลี่ยนเป็นรอตรวจสอบ",
+      undoLabel: "เลิกทำ",
+      duration: 5000,
+      onUndo: () => {
+        updateClaim(claimId, () => previousClaim);
+      },
+    });
   };
 
   // Handle Approve / Reject Claim in Drawer
@@ -251,20 +162,14 @@ export default function BenefitsPage() {
     if (!previousClaim) return;
 
     const actionAt = new Date().toISOString();
-    setClaims((prev) =>
-      prev.map((c) =>
-        c.claimId === claimId
-          ? {
-              ...c,
-              status: "approved",
-              statusNote: "อนุมัติโดย HR เรียบร้อย",
-              approver: "นาย ปฏิพัทธ์ สร้างตั้น",
-              approvedAmount: c.amountRequested,
-              details: { ...c.details, actionAt },
-            }
-          : c
-      )
-    );
+    updateClaim(claimId, (c) => ({
+      ...c,
+      status: "approved",
+      statusNote: "อนุมัติโดย HR เรียบร้อย รอฝ่ายการเงินดำเนินการโอนเงิน",
+      approver: "นาย ปฏิพัทธ์ สร้างตั้น",
+      approvedAmount: c.amountRequested,
+      details: { ...c.details, actionAt },
+    }));
     setSelectedClaimId(null);
 
     enqueueToast({
@@ -272,28 +177,21 @@ export default function BenefitsPage() {
       undoLabel: "เลิกทำ",
       duration: 5000,
       onUndo: () => {
-        setClaims((prev) =>
-          prev.map((c) => (c.claimId === claimId ? previousClaim : c))
-        );
+        updateClaim(claimId, () => previousClaim);
       },
     });
   };
 
   const handleConfirmRejectClaim = (claimId: string, reasonNote: string) => {
     const actionAt = new Date().toISOString();
-    setClaims((prev) =>
-      prev.map((c) =>
-        c.claimId === claimId
-          ? {
-              ...c,
-              status: "rejected",
-              statusNote: reasonNote,
-              approver: "นาย ปฏิพัทธ์ สร้างตั้น",
-              details: { ...c.details, actionAt },
-            }
-          : c
-      )
-    );
+    updateClaim(claimId, (c) => ({
+      ...c,
+      status: "rejected",
+      statusNote: reasonNote,
+      approver: "นาย ปฏิพัทธ์ สร้างตั้น",
+      approvedAmount: 0,
+      details: { ...c.details, actionAt },
+    }));
     setSelectedClaimId(null);
 
     enqueueToast({
@@ -310,7 +208,13 @@ export default function BenefitsPage() {
 
     const filtered = claims.filter((claim) => {
       if (activeTab === "review") {
-        if (claim.status !== "pending_hr") return false;
+        // แสดงทั้งรายการรอ HR ตรวจ และรายการที่พนักงานเพิ่งยื่น (pending_document)
+        if (
+          claim.status !== "pending_hr" &&
+          claim.status !== "pending_document"
+        ) {
+          return false;
+        }
       } else if (activeTab === "all_records") {
         if (
           filters.selectedStatuses.length > 0 &&
@@ -345,14 +249,17 @@ export default function BenefitsPage() {
     return sortClaims(filtered, sortState);
   }, [claims, activeTab, filters, sortState]);
 
-  // Unique categories for filter dropdown
+  // Unique categories for filter dropdown (รวมจาก policies จริงและ claims ที่มี)
   const uniqueCategories = useMemo(() => {
     const set = new Set<string>();
+    policies.forEach((p) => {
+      if (p.name) set.add(p.name);
+    });
     claims.forEach((c) => {
       if (c.benefitCategory) set.add(c.benefitCategory);
     });
     return Array.from(set);
-  }, [claims]);
+  }, [policies, claims]);
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredClaims.length / pageSize));
@@ -363,52 +270,43 @@ export default function BenefitsPage() {
     return filteredClaims.slice(startIndex, startIndex + pageSize);
   }, [filteredClaims, safeCurrentPage, pageSize]);
 
-  // Active & Inactive policies
-  const activePolicies = useMemo(
-    () => policies.filter((p) => p.active),
-    [policies]
-  );
-  const inactivePolicies = useMemo(
-    () => policies.filter((p) => !p.active),
-    [policies]
-  );
-
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
-      {/* ===== ส่วนหัว: ให้เท่ากันและสอดคล้องกับหน้าพนักงาน ===== */}
-      <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+    <div className="mx-auto min-h-screen w-full max-w-[1440px] p-8 md:p-10">
+      {/* ===== ส่วนหัว ===== */}
+      <div className="mb-6 flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <div className="flex items-center gap-2 h-9">
-            <h1 className="text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
+          <div className="flex h-9 items-center gap-2">
+            <h1 className="text-2xl leading-9 font-medium tracking-[0.031em] text-[#0b1e1b]">
               จัดการสวัสดิการ
             </h1>
             <HeartHandshake className="size-4 text-zinc-900" />
           </div>
-          <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
-            รายชื่อทุกคนในระบบ ({claims.length} คน) - ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
+          <p className="mt-0.5 text-base font-thin tracking-tight text-[#0b1e1b]">
+            คำขอเบิกทั้งหมดในระบบ ({claims.length} รายการ) • สวัสดิการที่เปิดใช้งาน (
+            {activePolicies.length}/{policies.length} รายการ)
           </p>
         </div>
 
         {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-        <div className="flex items-center gap-3 h-9 self-end sm:self-auto text-[#0b1e1b]">
-          <Clock className="text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
+        <div className="flex h-9 items-center gap-3 self-end text-[#0b1e1b] sm:self-auto">
+          <Clock className="flex items-center text-base leading-9 font-medium tracking-wide text-zinc-900" />
           <NotificationBell />
         </div>
       </div>
 
-      {/* แถบสลับแท็บกลาง: ตรวจสอบ | แก้ไขสวัสดิการ | รายการทั้งหมด (ขนาดเท่ากันทุกแท็บและจัดกึ่งกลางด้วย Grid) */}
-      <div className="flex justify-center mb-8">
-        <div className="w-[520px] max-w-full grid grid-cols-3 p-1.5 bg-white rounded-full shadow-[0_4px_24px_rgba(0,0,0,0.06)] border border-zinc-100/90 gap-1">
+      {/* แถบสลับแท็บกลาง: ตรวจสอบ | แก้ไขสวัสดิการ | รายการทั้งหมด */}
+      <div className="mb-8 flex justify-center">
+        <div className="grid w-[520px] max-w-full grid-cols-3 gap-1 rounded-full border border-zinc-100/90 bg-white p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => {
               setActiveTab("review");
               setSelectedClaimId(null);
             }}
-            className={`w-full h-11 flex items-center justify-center text-center rounded-full text-sm font-medium transition-colors cursor-pointer select-none ${
+            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
               activeTab === "review"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
-                : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
           >
             ตรวจสอบ
@@ -419,10 +317,10 @@ export default function BenefitsPage() {
               setActiveTab("edit_benefits");
               setSelectedClaimId(null);
             }}
-            className={`w-full h-11 flex items-center justify-center text-center rounded-full text-sm font-medium transition-colors cursor-pointer select-none ${
+            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
               activeTab === "edit_benefits"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
-                : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
           >
             แก้ไขสวัสดิการ
@@ -433,10 +331,10 @@ export default function BenefitsPage() {
               setActiveTab("all_records");
               setSelectedClaimId(null);
             }}
-            className={`w-full h-11 flex items-center justify-center text-center rounded-full text-sm font-medium transition-colors cursor-pointer select-none ${
+            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
               activeTab === "all_records"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
-                : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
           >
             รายการทั้งหมด
@@ -447,8 +345,7 @@ export default function BenefitsPage() {
       {/* ===== VIEW 1 & VIEW 3: ตรวจสอบ / รายการทั้งหมด (Claims Table) ===== */}
       {(activeTab === "review" || activeTab === "all_records") && (
         <div>
-          {/* Page Title */}
-          <h2 className="text-2xl font-bold text-zinc-900 mb-6">
+          <h2 className="mb-6 text-2xl font-bold text-zinc-900">
             {activeTab === "review" ? "ข้อมูลการยื่นสวัสดิการ" : "ประวัติการยื่น"}
           </h2>
 
@@ -473,10 +370,9 @@ export default function BenefitsPage() {
           </div>
 
           {/* Layout: Table on left, Drawer on right if open */}
-          <div className="flex flex-col lg:flex-row gap-6 items-start">
-            {/* Table (ไม่มีพื้นหลังกรอบนอก) */}
+          <div className="flex flex-col items-start gap-6 lg:flex-row">
             <div
-              className={`flex flex-col gap-5 transition-all duration-300 w-full ${
+              className={`flex w-full flex-col gap-5 transition-all duration-300 ${
                 selectedClaim ? "lg:w-[60%]" : "w-full"
               }`}
             >
@@ -518,6 +414,7 @@ export default function BenefitsPage() {
                   mode="hr"
                   onClose={() => setSelectedClaimId(null)}
                   onApprove={handleApproveClaim}
+                  onConfirmDocumentReceived={handleConfirmDocumentReceived}
                   onReject={handleConfirmRejectClaim}
                 />
               </div>
@@ -529,15 +426,12 @@ export default function BenefitsPage() {
       {/* ===== VIEW 2: แก้ไขสวัสดิการ (Benefit Policies Management) ===== */}
       {activeTab === "edit_benefits" && (
         <div>
-          {/* Header row with "+ เพิ่มสวัสดิการใหม่" */}
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-zinc-900">
-              รายการสวัสดิการ
-            </h2>
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-zinc-900">รายการสวัสดิการ</h2>
             <button
               type="button"
               onClick={handleOpenAddPolicy}
-              className="inline-flex items-center gap-2 bg-[#0a4d3c] hover:bg-[#07362a] text-white text-sm font-medium px-5 py-2.5 rounded-full transition-all shadow-sm cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0a4d3c] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#07362a]"
             >
               <Plus className="size-4" /> เพิ่มสวัสดิการใหม่
             </button>
@@ -545,750 +439,79 @@ export default function BenefitsPage() {
 
           {/* Section: เปิดใช้งาน */}
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="h-[1px] flex-1 bg-zinc-200/80"></div>
+            <div className="mb-6 flex items-center gap-4">
+              <div className="h-[1px] flex-1 bg-zinc-200/80" />
               <span className="text-sm font-medium text-zinc-500">
-                เปิดใช้งาน
+                เปิดใช้งาน ({activePolicies.length})
               </span>
-              <div className="h-[1px] flex-1 bg-zinc-200/80"></div>
+              <div className="h-[1px] flex-1 bg-zinc-200/80" />
             </div>
 
-            {/* Cards Grid: 2 columns */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {activePolicies.map((policy) => (
-                <div
-                  key={policy.id}
-                  className="bg-white rounded-3xl p-6 border border-zinc-200/90 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Top Row: Code & Limit Text */}
-                    <div className="flex items-center justify-between text-xs text-zinc-400 mb-2 font-medium">
-                      <span>{policy.code}</span>
-                      <span>{policy.maxPerTimeText}</span>
-                    </div>
-
-                    {/* Benefit Name & Subtitle */}
-                    <h3 className="text-base font-bold text-zinc-900 leading-snug">
-                      {policy.name}
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 mb-5">
-                      {policy.subtitle || "เบิกได้ไม่เกิน 1,000 บ./ครั้ง"}
-                    </p>
-
-                    {/* Info rows */}
-                    <div className="space-y-2 text-xs border-t border-zinc-100 pt-4 mb-6">
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">ลิมิตต่อครั้ง :</span>
-                        <span className="text-zinc-700 font-medium">
-                          {policy.limitPerTime || "10,000 บาท"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">กลุ่มผู้ใช้สิทธิ์ :</span>
-                        <span className="text-zinc-700">
-                          {policy.eligibleGroup || "พนักงานทุกคน"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">เอกสารจำเป็น :</span>
-                        <span className="text-zinc-700">
-                          {policy.requiredDocs || "ใบรับรองแพทย์, ใบเสร็จรับเงิน"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer: Toggle Switch & Edit button */}
-                  <div className="flex items-center justify-between pt-4 border-t border-zinc-100">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-zinc-700 font-medium">
-                        เปิดใช้งาน
-                      </span>
-                      {/* Toggle Switch */}
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePolicyActive(policy.id)}
-                        className="w-10 h-5 bg-emerald-500 rounded-full relative p-0.5 transition-colors cursor-pointer"
-                      >
-                        <div className="size-4 bg-white rounded-full shadow-sm transform translate-x-5 transition-transform" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditPolicy(policy)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
-                    >
-                      <Pencil className="size-3 text-zinc-500" /> แก้ไข
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            {activePolicies.length === 0 ? (
+              <p className="py-8 text-center text-sm text-zinc-400">
+                ไม่มีสวัสดิการที่เปิดใช้งานอยู่
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {activePolicies.map((policy) => (
+                  <BenefitPolicyCard
+                    key={policy.id}
+                    policy={policy}
+                    onToggleActive={togglePolicyActive}
+                    onEdit={handleOpenEditPolicy}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Section: ปิดใช้งาน */}
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="h-[1px] flex-1 bg-zinc-200/80"></div>
+            <div className="mb-6 flex items-center gap-4">
+              <div className="h-[1px] flex-1 bg-zinc-200/80" />
               <span className="text-sm font-medium text-zinc-400">
-                ปิดใช้งาน
+                ปิดใช้งาน ({inactivePolicies.length})
               </span>
-              <div className="h-[1px] flex-1 bg-zinc-200/80"></div>
+              <div className="h-[1px] flex-1 bg-zinc-200/80" />
             </div>
 
-            {/* Cards Grid for Inactive */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {inactivePolicies.map((policy) => (
-                <div
-                  key={policy.id}
-                  className="bg-white/70 rounded-3xl p-6 border border-zinc-200/70 shadow-2xs flex flex-col justify-between opacity-85"
-                >
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-zinc-400 mb-2 font-medium">
-                      <span>{policy.code}</span>
-                      <span>{policy.maxPerTimeText}</span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-zinc-700 leading-snug">
-                      {policy.name}
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 mb-5">
-                      {policy.subtitle || "เบิกได้ไม่เกิน 1,000 บ./ครั้ง"}
-                    </p>
-
-                    <div className="space-y-2 text-xs border-t border-zinc-100 pt-4 mb-6">
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">ลิมิตต่อครั้ง :</span>
-                        <span className="text-zinc-600 font-medium">
-                          {policy.limitPerTime || "10,000 บาท"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">กลุ่มผู้ใช้สิทธิ์ :</span>
-                        <span className="text-zinc-600">
-                          {policy.eligibleGroup || "พนักงานทุกคน"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">เอกสารจำเป็น :</span>
-                        <span className="text-zinc-600">
-                          {policy.requiredDocs || "ใบรับรองแพทย์, ใบเสร็จรับเงิน"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-4 border-t border-zinc-100">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-zinc-400 font-medium">
-                        ปิดใช้งาน
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePolicyActive(policy.id)}
-                        className="w-10 h-5 bg-zinc-300 rounded-full relative p-0.5 transition-colors cursor-pointer"
-                      >
-                        <div className="size-4 bg-white rounded-full shadow-sm transform translate-x-0 transition-transform" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditPolicy(policy)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 text-xs text-zinc-600 hover:bg-zinc-50 transition-colors cursor-pointer"
-                    >
-                      <Pencil className="size-3 text-zinc-400" /> แก้ไข
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Bottom Button "+ เพิ่มกล่อง" */}
-            <div className="mt-8 flex justify-center">
-              <button
-                type="button"
-                onClick={handleOpenAddPolicy}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl border border-dashed border-zinc-300 text-zinc-600 hover:text-zinc-900 hover:border-zinc-400 text-sm font-medium transition-colors cursor-pointer"
-              >
-                <Plus className="size-4" /> เพิ่มกล่อง
-              </button>
-            </div>
+            {inactivePolicies.length === 0 ? (
+              <p className="py-6 text-center text-sm text-zinc-400">
+                ไม่มีสวัสดิการที่ปิดใช้งาน
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {inactivePolicies.map((policy) => (
+                  <BenefitPolicyCard
+                    key={policy.id}
+                    policy={policy}
+                    onToggleActive={togglePolicyActive}
+                    onEdit={handleOpenEditPolicy}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* ===== MODAL: ข้อมูลสวัสดิการ (Add/Edit Benefit Modal) ===== */}
+      {/* Modal: กำหนด/แก้ไขข้อมูลสวัสดิการ */}
       {isPolicyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-8 shadow-2xl relative">
-            {/* Close Button ✕ */}
-            <button
-              type="button"
-              onClick={handleRequestClosePolicyModal}
-              className="absolute right-6 top-6 text-zinc-400 hover:text-zinc-600 p-1.5 rounded-full transition-colors cursor-pointer"
-            >
-              <X className="size-5" />
-            </button>
-
-            {/* Section 1 Header */}
-            <div className="flex items-center gap-2 mb-6">
-              <h3 className="text-xl font-bold text-zinc-900">
-                ข้อมูลสวัสดิการ
-              </h3>
-              <FileText className="size-5 text-zinc-600" />
-            </div>
-
-            {/* Form Fields Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
-              {/* ชื่อสวัสดิการ * */}
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  ชื่อสวัสดิการ *
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={policyForm.name}
-                    onChange={(e) => {
-                      setPolicyForm({ ...policyForm, name: e.target.value });
-                      setIsFormDirty(true);
-                    }}
-                    placeholder="[ กรุณาระบุ ]"
-                    className="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"
-                  />
-                </div>
-              </div>
-
-              {/* ประเภทสวัสดิการ * */}
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  ประเภทสวัสดิการ *
-                </label>
-                <div className="relative">
-                  <select
-                    value={policyForm.category}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        category: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    className="w-full appearance-none bg-white border border-zinc-200 rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400 cursor-pointer"
-                  >
-                    <option value="ค่ารักษาพยาบาล">ค่ารักษาพยาบาล</option>
-                    <option value="เงินช่วยเหลือ">เงินช่วยเหลือ</option>
-                    <option value="ทุนการศึกษา">ทุนการศึกษา</option>
-                    <option value="นันทนาการ">นันทนาการ</option>
-                    <option value="สวัสดิการทำงาน">สวัสดิการทำงาน</option>
-                  </select>
-                  <ChevronDown className="size-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* รหัสสวัสดิการ * */}
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  รหัสสวัสดิการ *
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={policyForm.code}
-                    onChange={(e) => {
-                      setPolicyForm({ ...policyForm, code: e.target.value });
-                      setIsFormDirty(true);
-                    }}
-                    placeholder="[ กรุณาระบุ ]"
-                    className="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"
-                  />
-                </div>
-                <p className="text-[10px] text-zinc-400 mt-1 leading-tight">
-                  หากมีอยู่แล้วจะเติมให้อัตโนมัติ หากไม่มีประเภทสวัสดิการมาก่อนต้องระบุ
-                </p>
-              </div>
-            </div>
-
-            {/* Row 2: กลุ่มที่มีสิทธิ์ & รูปแบบฟอร์ม */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  กลุ่มที่มีสิทธิ์ *
-                </label>
-                <div className="relative">
-                  <select
-                    value={policyForm.eligibleGroup}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        eligibleGroup: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    className="w-full appearance-none bg-white border border-zinc-200 rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400 cursor-pointer"
-                  >
-                    <option value="พนักงานทุกคน">พนักงานทุกคน</option>
-                    <option value="พนักงานประจำ">พนักงานประจำ</option>
-                    <option value="พนักงานทดลองงาน">พนักงานทดลองงาน</option>
-                  </select>
-                  <ChevronDown className="size-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  รูปแบบฟอร์ม *
-                </label>
-                <div className="relative">
-                  <select
-                    value={policyForm.formType}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        formType: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    className="w-full appearance-none bg-white border border-zinc-200 rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400 cursor-pointer"
-                  >
-                    <option value="ฟอร์มทั่วไป">ฟอร์มทั่วไป</option>
-                    <option value="ฟอร์มค่ารักษาพยาบาล">
-                      ฟอร์มค่ารักษาพยาบาล
-                    </option>
-                    <option value="ฟอร์มการศึกษา">ฟอร์มการศึกษา</option>
-                  </select>
-                  <ChevronDown className="size-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Row 3: เอกสารที่ต้องใช้ & เบิกในฐานะ */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  เอกสารที่ต้องใช้ *
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={policyForm.requiredDocs}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        requiredDocs: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    placeholder="[ กรุณาเลือก หรือระบุ ]"
-                    className="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  เบิกในฐานะ *
-                </label>
-                <div className="relative">
-                  <select
-                    value={policyForm.claimAs}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        claimAs: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    className="w-full appearance-none bg-white border border-zinc-200 rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400 cursor-pointer"
-                  >
-                    <option value="ตนเอง">ตนเอง</option>
-                    <option value="ครอบครัว">ครอบครัว</option>
-                    <option value="ตนเองและครอบครัว">
-                      ตนเองและครอบครัว
-                    </option>
-                  </select>
-                  <ChevronDown className="size-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Row 4: ระยะเวลาสวัสดิการ & คำอธิบาย */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-2">
-                  ระยะเวลาสวัสดิการ *
-                </label>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700">
-                      <input
-                        type="radio"
-                        checked={policyForm.duration === "range"}
-                        onChange={() => {
-                          setPolicyForm({
-                            ...policyForm,
-                            duration: "range",
-                          });
-                          setIsFormDirty(true);
-                        }}
-                        className="accent-emerald-700"
-                      />
-                      <span>ช่วงเวลา</span>
-                    </label>
-
-                    {/* Date Inputs */}
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                      <div className="relative flex items-center">
-                        <input
-                          type="text"
-                          placeholder="dd / mm / yy"
-                          value={policyForm.startDate || ""}
-                          onChange={(e) => {
-                            setPolicyForm({
-                              ...policyForm,
-                              startDate: e.target.value,
-                            });
-                            setIsFormDirty(true);
-                          }}
-                          className="w-28 border border-zinc-200 rounded-lg px-2.5 py-1 text-xs text-zinc-700 outline-none"
-                        />
-                        <Calendar className="size-3 text-zinc-400 absolute right-2 pointer-events-none" />
-                      </div>
-                      <span>-</span>
-                      <div className="relative flex items-center">
-                        <input
-                          type="text"
-                          placeholder="dd / mm / yy"
-                          value={policyForm.endDate || ""}
-                          onChange={(e) => {
-                            setPolicyForm({
-                              ...policyForm,
-                              endDate: e.target.value,
-                            });
-                            setIsFormDirty(true);
-                          }}
-                          className="w-28 border border-zinc-200 rounded-lg px-2.5 py-1 text-xs text-zinc-700 outline-none"
-                        />
-                        <Calendar className="size-3 text-zinc-400 absolute right-2 pointer-events-none" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700">
-                    <input
-                      type="radio"
-                      checked={policyForm.duration === "permanent"}
-                      onChange={() => {
-                        setPolicyForm({
-                          ...policyForm,
-                          duration: "permanent",
-                        });
-                        setIsFormDirty(true);
-                      }}
-                      className="accent-emerald-700"
-                    />
-                    <span>ถาวร</span>
-                  </label>
-                </div>
-                <p className="text-[10px] text-zinc-400 mt-1.5">
-                  การเลือกจะส่งผลต่อเวลาการเปิดใช้งานสวัสดิการ
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  คำอธิบาย *
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={policyForm.description || ""}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        description: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    placeholder="[ กรุณาระบุ ]"
-                    className="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: วงเงินสวัสดิการ */}
-            <div className="pt-6 border-t border-zinc-100 mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <h3 className="text-xl font-bold text-zinc-900">
-                  วงเงินสวัสดิการ
-                </h3>
-                <Coins className="size-5 text-zinc-600" />
-              </div>
-
-              {/* รูปแบบการตัดสิทธิ์ * */}
-              <div className="max-w-md mb-6">
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                  รูปแบบการตัดสิทธิ์ *
-                </label>
-                <div className="relative">
-                  <select
-                    value={policyForm.quotaType || "ต่อครั้ง"}
-                    onChange={(e) => {
-                      setPolicyForm({
-                        ...policyForm,
-                        quotaType: e.target.value,
-                      });
-                      setIsFormDirty(true);
-                    }}
-                    className="w-full appearance-none bg-white border border-zinc-200 rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400 cursor-pointer"
-                  >
-                    <option value="ต่อครั้ง">ต่อครั้ง</option>
-                    <option value="ต่อปี">ต่อปี</option>
-                    <option value="ตลอดอายุงาน">ตลอดอายุงาน</option>
-                  </select>
-                  <ChevronDown className="size-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* เงื่อนไขวงเงิน */}
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="text-xs font-semibold text-zinc-800">
-                    เงื่อนไขวงเงิน
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {}}
-                    className="px-2.5 py-1 bg-zinc-600 hover:bg-zinc-700 text-white text-[11px] font-medium rounded-md transition-colors cursor-pointer"
-                  >
-                    + เพิ่มเงื่อนไข
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-[11px] text-zinc-600 mb-1">
-                      1. วงเงินสูงสุดต่อครั้ง *
-                    </label>
-                    <input
-                      type="text"
-                      value={policyForm.maxPerTimeAmount || ""}
-                      onChange={(e) => {
-                        setPolicyForm({
-                          ...policyForm,
-                          maxPerTimeAmount: e.target.value,
-                          limitPerTime: e.target.value,
-                        });
-                        setIsFormDirty(true);
-                      }}
-                      placeholder="[ กรุณาระบุ ]"
-                      className="w-full border border-zinc-200 rounded-xl px-3 py-2 text-xs text-zinc-800 outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] text-zinc-600 mb-1">
-                      จำนวนสูงสุดต่อปี
-                    </label>
-                    <input
-                      type="text"
-                      value={policyForm.maxTimesPerYear || ""}
-                      onChange={(e) => {
-                        setPolicyForm({
-                          ...policyForm,
-                          maxTimesPerYear: e.target.value,
-                        });
-                        setIsFormDirty(true);
-                      }}
-                      placeholder="[ กรุณาระบุ ]"
-                      className="w-full border border-zinc-200 rounded-xl px-3 py-2 text-xs text-zinc-800 outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] text-zinc-600 mb-1">
-                      วงเงินสูงสุดต่อปี
-                    </label>
-                    <input
-                      type="text"
-                      value={policyForm.maxPerYearAmount || ""}
-                      onChange={(e) => {
-                        setPolicyForm({
-                          ...policyForm,
-                          maxPerYearAmount: e.target.value,
-                        });
-                        setIsFormDirty(true);
-                      }}
-                      placeholder="[ กรุณาระบุ ]"
-                      className="w-full border border-zinc-200 rounded-xl px-3 py-2 text-xs text-zinc-800 outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Actions Footer */}
-            <div className="flex items-center justify-between pt-6 border-t border-zinc-100">
-              {editingPolicy ? (
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="px-4 py-2 border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-medium rounded-xl transition-colors cursor-pointer"
-                >
-                  ลบสวัสดิการ
-                </button>
-              ) : (
-                <div />
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowSaveConfirm(true)}
-                className="bg-[#0a4d3c] hover:bg-[#07362a] text-white text-xs font-medium px-6 py-2.5 rounded-xl transition-all shadow-sm cursor-pointer"
-              >
-                {editingPolicy ? "ยืนยันการแก้ไข" : "บันทึกข้อมูล"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <BenefitPolicyModal
+          key={editingPolicy?.id ?? "new-policy"}
+          isOpen={isPolicyModalOpen}
+          editingPolicy={editingPolicy}
+          nextSuggestedCode={nextSuggestedCode}
+          onClose={() => {
+            setIsPolicyModalOpen(false);
+            setEditingPolicy(null);
+          }}
+          onSave={handleSavePolicy}
+          onDelete={editingPolicy ? handleDeletePolicy : undefined}
+        />
       )}
 
-      {/* ===== POPUP 1: ยืนยันการบันทึกข้อมูล ===== */}
-      {showSaveConfirm && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40 backdrop-blur-2xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-zinc-100">
-            <div className="size-16 rounded-full bg-amber-50 text-amber-500 mx-auto flex items-center justify-center mb-4">
-              <AlertTriangle className="size-8 stroke-[2]" />
-            </div>
-
-            <h4 className="text-lg font-bold text-zinc-900 mb-2">
-              ยืนยันการบันทึกข้อมูล
-            </h4>
-            <p className="text-xs text-zinc-500 mb-6 leading-relaxed">
-              คุณต้องการบันทึกข้อมูลนี้ใช่หรือไม่?
-              <br />
-              โปรดตรวจสอบความถูกต้องก่อนกดยืนยัน
-            </p>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowSaveConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-xs font-medium transition-colors cursor-pointer"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmSavePolicy}
-                className="flex-1 py-2.5 rounded-xl bg-[#0a4d3c] hover:bg-[#07362a] text-white text-xs font-medium transition-colors shadow-sm cursor-pointer"
-              >
-                บันทึก
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== POPUP 2: ยืนยันการลบข้อมูล ===== */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40 backdrop-blur-2xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-zinc-100">
-            <div className="size-16 rounded-full bg-rose-50 text-rose-500 mx-auto flex items-center justify-center mb-4">
-              <AlertCircle className="size-8 stroke-[2]" />
-            </div>
-
-            <h4 className="text-lg font-bold text-zinc-900 mb-2">
-              ยืนยันการลบข้อมูล
-            </h4>
-            <p className="text-xs text-zinc-500 mb-4 leading-relaxed">
-              คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลนี้?
-              <br />
-              การกระทำนี้ไม่สามารถยกเลิกได้
-            </p>
-
-            <div className="mb-6 text-left">
-              <label className="block text-[11px] text-zinc-400 mb-1.5 text-center">
-                กรุณาพิมพ์ &quot;ยืนยัน&quot; แล้วกดตกลง
-              </label>
-              <input
-                type="text"
-                value={deleteConfirmInput}
-                onChange={(e) => setDeleteConfirmInput(e.target.value)}
-                placeholder="พิมพ์คำว่า ยืนยัน ที่นี่"
-                className="w-full border border-rose-300 rounded-xl px-3 py-2 text-xs text-center text-zinc-900 outline-none focus:border-rose-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDeleteConfirm(false);
-                  setDeleteConfirmInput("");
-                }}
-                className="flex-1 py-2.5 rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-xs font-medium transition-colors cursor-pointer"
-              >
-                ย้อนกลับ
-              </button>
-              <button
-                type="button"
-                disabled={deleteConfirmInput.trim() !== "ยืนยัน"}
-                onClick={handleConfirmDeletePolicy}
-                className="flex-1 py-2.5 rounded-xl bg-zinc-600 hover:bg-rose-600 disabled:opacity-40 text-white text-xs font-medium transition-colors shadow-sm cursor-pointer disabled:cursor-not-allowed"
-              >
-                ลบข้อมูล
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== POPUP 3: ข้อมูลยังไม่ถูกบันทึก ===== */}
-      {showUnsavedConfirm && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40 backdrop-blur-2xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-zinc-100">
-            <div className="size-16 rounded-full bg-amber-50 text-amber-500 mx-auto flex items-center justify-center mb-4">
-              <AlertTriangle className="size-8 stroke-[2]" />
-            </div>
-
-            <h4 className="text-lg font-bold text-zinc-900 mb-2">
-              ข้อมูลยังไม่ถูกบันทึก
-            </h4>
-            <p className="text-xs text-zinc-500 mb-6 leading-relaxed">
-              ข้อมูลที่คุณกรอกจะไม่ถูกบันทึก
-              <br />
-              ต้องการออกจากหน้านี้ใช่หรือไม่?
-            </p>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowUnsavedConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-xs font-medium transition-colors cursor-pointer"
-              >
-                แก้ไขต่อ
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowUnsavedConfirm(false);
-                  setIsPolicyModalOpen(false);
-                  setEditingPolicy(null);
-                  setIsFormDirty(false);
-                }}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors shadow-sm cursor-pointer"
-              >
-                ออกจากหน้านี้
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* ===== TOAST QUEUE (อนุมัติ / ปฏิเสธ) ===== */}
+      {/* Toast Queue */}
       <ClaimActionToastQueue
         queue={toastQueue}
         onDequeue={handleDequeueToast}

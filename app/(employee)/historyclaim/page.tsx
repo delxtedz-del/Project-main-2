@@ -7,16 +7,12 @@ import {
 import { ClaimDetailDrawer } from "@/components/claim/ClaimDetailDrawer";
 import { ClaimHistorySection } from "@/components/claim/ClaimHistorySection";
 import Clock from "@/components/Clock";
-import {
-  Benefits,
-  benefitsSort,
-  ClaimStatus,
-  getLiveBenefitsData,
-} from "@/data/benefit";
+import { ClaimStatus } from "@/data/benefit";
 import { User } from "@/data/Login";
+import { useBenefitClaims } from "@/hooks/useBenefitsStore";
+import { checkLogin, getCredential } from "@/utils/login";
 import { Bell } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { checkLogin } from "@/utils/login";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 const VALID_STATUSES: Set<ClaimStatus> = new Set([
@@ -35,67 +31,42 @@ const DEFAULT_USER: User = {
   level: 1,
 };
 
-async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
-  let lastError: unknown;
-  for (let i = 0; i < retries; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastError = err;
-      if (err === "ไม่พบข้อมูลการเบิกสวัสดิการ") throw err;
-    }
-  }
-  throw lastError;
-}
-
-function mergeEmployeeClaims(empCode: string): Benefits[] {
-  const merged = new Map<string, Benefits>();
-
-  // 1. ดึงจาก benefitsData + localStorage (benefitsAddedData / benefitsCancelledIds)
-  getLiveBenefitsData()
-    .filter((item) => item.empCode === empCode)
-    .forEach((item) => {
-      merged.set(item.claimId, item);
-    });
-
-  // 2. ผสานกับ userBenefit ที่ dashboard / claim เก็บไว้ใน localStorage
-  try {
-    const rawUserBenefit = localStorage.getItem("userBenefit");
-    if (rawUserBenefit) {
-      const parsed = JSON.parse(rawUserBenefit);
-      if (Array.isArray(parsed)) {
-        const cancelledRaw = localStorage.getItem("benefitsCancelledIds");
-        const cancelledSet = new Set<string>(
-          cancelledRaw ? JSON.parse(cancelledRaw) : []
-        );
-        (parsed as Benefits[])
-          .filter(
-            (item) =>
-              item.empCode === empCode && !cancelledSet.has(item.claimId)
-          )
-          .forEach((item) => {
-            if (!merged.has(item.claimId)) {
-              merged.set(item.claimId, item);
-            }
-          });
-      }
-    }
-  } catch {
-    // ignore storage parse errors
-  }
-
-  return Array.from(merged.values());
-}
-
 function HistoryClaimContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => checkLogin(router, "/historyclaim"), [router]);
-  const [claims, setClaims] = useState<Benefits[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
   const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
+
+  useEffect(() => {
+    let parsedUser: User = DEFAULT_USER;
+    try {
+      const credential = getCredential();
+      if (credential?.empCode) {
+        parsedUser = {
+          ...DEFAULT_USER,
+          empCode: credential.empCode,
+          email: credential.email,
+          role: credential.role,
+        };
+      } else {
+        const rawUser = localStorage.getItem("currentUser");
+        if (rawUser) parsedUser = JSON.parse(rawUser) as User;
+      }
+    } catch {
+      parsedUser = DEFAULT_USER;
+    }
+    window.requestAnimationFrame(() => {
+      setCurrentUser(parsedUser);
+    });
+  }, []);
+
+  // ดึงข้อมูลคำขอเบิกสดๆ ของพนักงานคนนี้จาก Store กลาง (ซิงก์ทันทีเมื่อยื่นเบิกใหม่หรือ HR อนุมัติ/ปฏิเสธ)
+  const { claims, removeClaim, restoreClaim } = useBenefitClaims(
+    currentUser.empCode
+  );
 
   const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -117,51 +88,19 @@ function HistoryClaimContent() {
       const cancelledClaim = targetIndex >= 0 ? claims[targetIndex] : null;
       if (!cancelledClaim) return;
 
-      setClaims((prev) => prev.filter((c) => c.claimId !== claimId));
+      removeClaim(claimId, currentUser.empCode);
       setSelectedClaimId(null);
-
-      try {
-        const raw = localStorage.getItem("benefitsCancelledIds");
-        const parsed: string[] = raw ? JSON.parse(raw) : [];
-        if (!parsed.includes(claimId)) {
-          localStorage.setItem(
-            "benefitsCancelledIds",
-            JSON.stringify([...parsed, claimId])
-          );
-        }
-      } catch {
-        // ignore storage errors
-      }
 
       enqueueToast({
         message: "ยกเลิกรายการเรียบร้อยแล้ว",
         undoLabel: "เลิกทำ",
         duration: 5000,
         onUndo: () => {
-          setClaims((prev) => {
-            if (prev.some((c) => c.claimId === claimId)) return prev;
-            const next = [...prev];
-            next.splice(
-              Math.min(targetIndex, next.length),
-              0,
-              cancelledClaim
-            );
-            return next;
-          });
-          try {
-            const raw = localStorage.getItem("benefitsCancelledIds");
-            const parsed: string[] = raw ? JSON.parse(raw) : [];
-            localStorage.setItem(
-              "benefitsCancelledIds",
-              JSON.stringify(parsed.filter((id) => id !== claimId))
-            );
-          } catch {
-            // ignore storage errors
-          }
+          restoreClaim(cancelledClaim, targetIndex);
         },
       });
     },
-    [claims, enqueueToast]
+    [claims, currentUser.empCode, removeClaim, restoreClaim, enqueueToast]
   );
 
   const initialStatuses = useMemo<ClaimStatus[]>(() => {
@@ -172,45 +111,6 @@ function HistoryClaimContent() {
       .map((s) => s.trim() as ClaimStatus)
       .filter((s) => VALID_STATUSES.has(s));
   }, [searchParams]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadHistory = async () => {
-      let parsedUser: User = DEFAULT_USER;
-      try {
-        const rawUser = localStorage.getItem("currentUser");
-        if (rawUser) parsedUser = JSON.parse(rawUser) as User;
-      } catch {
-        parsedUser = DEFAULT_USER;
-      }
-
-      const instantClaims = mergeEmployeeClaims(parsedUser.empCode);
-      setClaims(instantClaims);
-      setLoading(false);
-
-      try {
-        const freshClaims = await withRetry(() =>
-          benefitsSort(parsedUser.empCode)
-        );
-        if (!active || !Array.isArray(freshClaims)) return;
-        setClaims(freshClaims);
-        try {
-          localStorage.setItem("userBenefit", JSON.stringify(freshClaims));
-        } catch {
-          // ignore storage quota errors
-        }
-      } catch {
-        // คงข้อมูลล่าสุดที่โหลดจาก localStorage/live data ไว้
-      }
-    };
-
-    loadHistory();
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-black md:px-12">
@@ -247,11 +147,13 @@ function HistoryClaimContent() {
           <ClaimHistorySection
             key={initialStatuses.join(",")}
             claims={claims}
-            loading={loading}
+            loading={false}
             initialStatuses={initialStatuses}
-            compact={Boolean(selectedClaim)}
-            noScroll={Boolean(selectedClaim)}
+            title="ประวัติการยื่น"
+            emptyMessage="ยังไม่มีประวัติการเบิกสวัสดิการ"
+            variant="default"
             selectedClaimId={selectedClaimId}
+            compact={Boolean(selectedClaim)}
             onRowClick={(claim) => setSelectedClaimId(claim.claimId)}
           />
         </div>
@@ -269,6 +171,7 @@ function HistoryClaimContent() {
         )}
       </div>
 
+      {/* Toast Queue */}
       <ClaimActionToastQueue
         queue={toastQueue}
         onDequeue={handleDequeueToast}
@@ -277,9 +180,15 @@ function HistoryClaimContent() {
   );
 }
 
-export default function Page() {
+export default function HistoryClaimPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-sm text-black/50 md:px-12">
+          กำลังโหลดประวัติการเบิกสวัสดิการ...
+        </div>
+      }
+    >
       <HistoryClaimContent />
     </Suspense>
   );

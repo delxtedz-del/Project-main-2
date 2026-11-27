@@ -1,8 +1,8 @@
 import {
-  BENEFIT_POLICIES,
   BenefitPolicy,
   BenefitPolicyId,
   Benefits,
+  getLiveBenefitPolicies,
   getLiveBenefitsData,
 } from "@/data/benefit";
 
@@ -104,6 +104,29 @@ export function getBenefitQuotaInfo(
     };
   }
 
+  // จำกัดทั้งจำนวนครั้งต่อปีและวงเงินต่อปีพร้อมกัน (หากอย่างใดอย่างหนึ่งหมดก่อน = หมดสิทธิ์ทันที)
+  if (
+    effectiveMaxCount !== null &&
+    policy.countUnit === "per_year" &&
+    effectiveMaxAmount !== null &&
+    policy.amountUnit === "per_year"
+  ) {
+    const remainingCount = Math.max(0, effectiveMaxCount - usedCount);
+    const remainingAmount = Math.max(0, effectiveMaxAmount - usedAmount);
+    const isExhausted = remainingCount <= 0 || remainingAmount <= 0;
+    return {
+      policy,
+      isExhausted,
+      remainingLabel: isExhausted
+        ? "หมดสิทธิ์"
+        : `${remainingAmount.toLocaleString("en-US")} บาท (${remainingCount.toLocaleString("en-US")} ครั้ง)`,
+      remainingAmount,
+      remainingCount,
+      usedAmount,
+      usedCount,
+    };
+  }
+
   // จำกัดจำนวนครั้งต่อปี (เช่น ค่ารักษาพยาบาลพนักงาน 30 ครั้ง, ตรวจสุขภาพ 1 ครั้ง, น้ำท่วม 1 ครั้ง)
   if (effectiveMaxCount !== null && policy.countUnit === "per_year") {
     const remaining = Math.max(0, effectiveMaxCount - usedCount);
@@ -139,7 +162,7 @@ export function getBenefitQuotaInfo(
 }
 
 export function getAllBenefitQuotas(
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims: Benefits[],
   fiscalYear: string,
   empCode?: string
@@ -155,7 +178,7 @@ export function getAllBenefitQuotas(
 export function syncEmployeeYearlyQuota(
   empCode: string,
   fiscalYear: string,
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims?: Benefits[]
 ): YearlyEmployeeQuotaRecord {
   const empClaims =
@@ -211,7 +234,7 @@ export function getEmployeeQuotasFast(
   empCode: string,
   fiscalYear: string,
   currentFiscalYear: string,
-  policies: BenefitPolicy[] = BENEFIT_POLICIES,
+  policies: BenefitPolicy[] = getLiveBenefitPolicies(),
   claims?: Benefits[]
 ): BenefitQuotaInfo[] {
   if (typeof window !== "undefined" && fiscalYear === currentFiscalYear) {

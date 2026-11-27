@@ -24,17 +24,15 @@ import {
 } from "@/components/tailgrids/core/table";
 import Clock from "@/components/Clock";
 import {
-  BENEFIT_POLICIES,
+  BENEFIT_DASHBOARD_GROUPS,
   BenefitPolicy,
-  BenefitPolicyId,
+  BenefitPolicyConfig,
   Benefits,
-  benefitsSort,
-  fetchBenefitsPolicy,
-  getLiveBenefitsData,
 } from "@/data/benefit";
 import { syncEmployeeYearlyQuota } from "@/data/benefitQuota";
 import { User } from "@/data/Login";
-import { checkLogin } from "@/utils/login";
+import { useBenefitClaims, useBenefitPolicies } from "@/hooks/useBenefitsStore";
+import { checkLogin, getCredential } from "@/utils/login";
 import { Bell, ChevronDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -49,43 +47,11 @@ const DEFAULT_USER: User = {
   level: 1,
 };
 
-const POLICY_GROUPS: { title: string; ids: BenefitPolicyId[] }[] = [
-  {
-    title: "ด้านการรักษาพยาบาลและสุขภาพพนักงาน",
-    ids: ["BEN-02", "BEN-10", "BEN-09"],
-  },
-  {
-    title: "ด้านครอบครัวและเงินช่วยเหลือ",
-    ids: ["BEN-03", "BEN-06", "BEN-07"],
-  },
-  {
-    title: "ด้านการเรียนรู้และพัฒนาทักษะ",
-    ids: ["BEN-04", "BEN-05"],
-  },
-  {
-    title: "ด้านไลฟ์สไตล์และเทคโนโลยี",
-    ids: ["BEN-08", "BEN-11"],
-  },
-];
-
 const UNIT_SUFFIX: Record<BenefitPolicy["amountUnit"], string> = {
   per_time: "บ./ครั้ง",
   per_year: "บ./ปี",
   lifetime: "บ.",
 };
-
-async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
-  let lastError: unknown;
-  for (let i = 0; i < retries; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastError = err;
-      if (err === "ไม่พบข้อมูลการเบิกสวัสดิการ") throw err;
-    }
-  }
-  throw lastError;
-}
 
 function getStatusText(item: Benefits): string {
   switch (item.status) {
@@ -100,23 +66,37 @@ function getStatusText(item: Benefits): string {
   }
 }
 
-function getPolicyDescription(policy: BenefitPolicy): string[] {
+function getPolicyDescription(policy: BenefitPolicyConfig): string[] {
   const lines: string[] = [];
-  if (typeof policy.maxAmount === "number") {
-    const suffix = policy.subLimits ? "บ. โดยแบ่งเป็น" : UNIT_SUFFIX[policy.amountUnit];
-    lines.push(`เบิกได้ไม่เกิน ${policy.maxAmount.toLocaleString("en-US")} ${suffix}`);
+  if (Array.isArray(policy.maxAmount) && policy.maxAmount.length > 0) {
+    lines.push(
+      `เบิกได้ ${policy.maxAmount.map((a) => a.toLocaleString("en-US")).join(" / ")} ${UNIT_SUFFIX[policy.amountUnit]}`
+    );
+  } else if (typeof policy.maxAmount === "number") {
+    const suffix = policy.subLimits
+      ? "บ. โดยแบ่งเป็น"
+      : UNIT_SUFFIX[policy.amountUnit];
+    lines.push(
+      `เบิกได้ไม่เกิน ${policy.maxAmount.toLocaleString("en-US")} ${suffix}`
+    );
   } else if (policy.maxCount && policy.countUnit === "per_year") {
     lines.push(`เบิกได้ไม่เกิน ${policy.maxCount} ครั้ง/ปี`);
   }
 
   if (policy.subLimits) {
     policy.subLimits.forEach((sub) => {
-      lines.push(`• ${sub.label} ไม่เกิน ${sub.maxAmount.toLocaleString("en-US")} บ.`);
+      lines.push(
+        `• ${sub.label} ไม่เกิน ${sub.maxAmount.toLocaleString("en-US")} บ.`
+      );
     });
   }
 
-  if (policy.id === "BEN-04" && policy.maxCount) {
-    lines.push(`เบิกได้เพียง ${policy.maxCount} หลักสูตรครั้งเดียวเท่านั้น`);
+  if (policy.amountUnit === "lifetime" && policy.maxCount) {
+    lines.push(`เบิกได้เพียง ${policy.maxCount} ครั้งตลอดอายุงาน`);
+  }
+
+  if (lines.length === 0 && policy.description) {
+    lines.push(policy.description);
   }
 
   return lines;
@@ -126,81 +106,45 @@ export default function Page() {
   const router = useRouter();
 
   useEffect(() => checkLogin(router, "/dashboard"), [router]);
-  const [benefit, setBenefit] = useState<Benefits[]>([]);
-  const [policies, setPolicies] = useState<BenefitPolicy[]>([]);
+  const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
   const [selectedYear, setSelectedYear] = useState<string>("2569");
-  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    let active = true;
-
-    const loadDashboardData = async () => {
-      if (Array.isArray(BENEFIT_POLICIES)) {
-        setPolicies(BENEFIT_POLICIES);
-      }
-
-      let parsedUser: User = DEFAULT_USER;
-      try {
+    let parsedUser: User = DEFAULT_USER;
+    try {
+      const credential = getCredential();
+      if (credential?.empCode) {
+        parsedUser = {
+          ...DEFAULT_USER,
+          empCode: credential.empCode,
+          email: credential.email,
+          role: credential.role,
+        };
+      } else {
         const rawUser = localStorage.getItem("currentUser");
         if (rawUser) parsedUser = JSON.parse(rawUser) as User;
-      } catch {
-        parsedUser = DEFAULT_USER;
       }
-
-      // แสดงข้อมูลล่าสุดจาก benefitsData + localStorage ทันทีโดยไม่ต้องรอ delay
-      const instantClaims = getLiveBenefitsData().filter(
-        (item) => item.empCode === parsedUser.empCode
-      );
-      setBenefit(instantClaims);
-      setLoading(false);
-
-      const [claimsResult, policyResult] = await Promise.allSettled([
-        withRetry(() => benefitsSort(parsedUser.empCode)),
-        withRetry(() => fetchBenefitsPolicy()),
-      ]);
-
-      if (!active) return;
-
-      if (claimsResult.status === "fulfilled" && Array.isArray(claimsResult.value)) {
-        setBenefit(claimsResult.value);
-        try {
-          localStorage.setItem("userBenefit", JSON.stringify(claimsResult.value));
-        } catch {
-          // ignore storage quota errors
-        }
-        syncEmployeeYearlyQuota(
-          parsedUser.empCode,
-          "2569",
-          policyResult.status === "fulfilled" && Array.isArray(policyResult.value)
-            ? policyResult.value
-            : BENEFIT_POLICIES,
-          claimsResult.value
-        );
-      } else {
-        const liveClaims = getLiveBenefitsData().filter(
-          (item) => item.empCode === parsedUser.empCode
-        );
-        setBenefit(liveClaims);
-        syncEmployeeYearlyQuota(
-          parsedUser.empCode,
-          "2569",
-          BENEFIT_POLICIES,
-          liveClaims
-        );
-      }
-
-      if (policyResult.status === "fulfilled" && Array.isArray(policyResult.value)) {
-        setPolicies(policyResult.value);
-      }
-
-      setLoading(false);
-    };
-
-    loadDashboardData();
-    return () => {
-      active = false;
-    };
+    } catch {
+      parsedUser = DEFAULT_USER;
+    }
+    window.requestAnimationFrame(() => {
+      setCurrentUser(parsedUser);
+    });
   }, []);
+
+  // ดึงข้อมูลสดจาก Store กลาง (เฉพาะสวัสดิการที่ HR เปิดใช้งาน active: true)
+  const { currentlyAvailablePolicies: activePolicies } = useBenefitPolicies();
+  const { claims: benefit } = useBenefitClaims(currentUser.empCode);
+
+  // ซิงก์ cache โควต้ารายปีทุกครั้งที่ข้อมูลคำขอหรือนโยบายเปลี่ยนแปลง
+  useEffect(() => {
+    syncEmployeeYearlyQuota(
+      currentUser.empCode,
+      "2569",
+      activePolicies,
+      benefit
+    );
+  }, [currentUser.empCode, activePolicies, benefit]);
 
   const pendingClaims = useMemo(
     () =>
@@ -213,12 +157,15 @@ export default function Page() {
     [benefit]
   );
 
-  const policyMap = useMemo(
-    () => new Map((policies ?? []).map((p) => [p.id, p])),
-    [policies]
-  );
+  // จัดกลุ่มสวัสดิการที่เปิดใช้งานตาม 4 หมวดหมู่หลัก (รวม BEN-01 ในหมวดครอบครัวฯ และรองรับรายการที่ HR เพิ่มใหม่)
+  const visibleGroups = useMemo(() => {
+    return BENEFIT_DASHBOARD_GROUPS.map((group) => ({
+      ...group,
+      policies: activePolicies.filter((p) => p.dashboardGroup === group.id),
+    })).filter((group) => group.policies.length > 0);
+  }, [activePolicies]);
 
-  const getQuotaDisplay = (policy: BenefitPolicy) => {
+  const getQuotaDisplay = (policy: BenefitPolicyConfig) => {
     const isLifetime =
       policy.amountUnit === "lifetime" || policy.countUnit === "lifetime";
 
@@ -242,8 +189,8 @@ export default function Page() {
       const limit = typeof policy.maxAmount === "number" ? policy.maxAmount : 0;
       return {
         labelLeft: "เงื่อนไข",
-        currentText: limit.toLocaleString("en-US"),
-        totalText: "/ ครั้ง",
+        currentText: limit > 0 ? limit.toLocaleString("en-US") : "ตามเงื่อนไข",
+        totalText: limit > 0 ? "/ ครั้ง" : "",
         percent: 0,
         showBar: false,
       };
@@ -261,7 +208,34 @@ export default function Page() {
       };
     }
 
-    // จำกัดจำนวนครั้งต่อปี (เช่น ค่ารักษาพยาบาลพนักงาน 30 ครั้ง, ตรวจสุขภาพ 1 ครั้ง)
+    // จำกัดทั้งจำนวนครั้งต่อปีและวงเงินต่อปีพร้อมกัน (อย่างใดหมดก่อน = หมดสิทธิ์ทันที)
+    if (
+      policy.maxCount !== null &&
+      policy.countUnit === "per_year" &&
+      typeof policy.maxAmount === "number" &&
+      policy.amountUnit === "per_year"
+    ) {
+      const remainingCount = Math.max(0, policy.maxCount - usedCount);
+      const remainingAmount = Math.max(0, policy.maxAmount - usedAmount);
+      const countPct =
+        policy.maxCount > 0 ? (remainingCount / policy.maxCount) * 100 : 0;
+      const amtPct =
+        policy.maxAmount > 0 ? (remainingAmount / policy.maxAmount) * 100 : 0;
+      const isExhausted = remainingCount <= 0 || remainingAmount <= 0;
+      return {
+        labelLeft: "คงเหลือ",
+        currentText: isExhausted
+          ? "0"
+          : remainingAmount.toLocaleString("en-US"),
+        totalText: isExhausted
+          ? `/ ${policy.maxAmount.toLocaleString("en-US")} บาท (หมดสิทธิ์)`
+          : `/ ${policy.maxAmount.toLocaleString("en-US")} บาท (${remainingCount}/${policy.maxCount} ครั้ง)`,
+        percent: isExhausted ? 0 : Math.min(countPct, amtPct),
+        showBar: true,
+      };
+    }
+
+    // จำกัดจำนวนครั้งต่อปี (เช่น ค่ารักษาพยาบาลพนักงาน 30 ครั้ง, ตรวจสุขภาพ 1 ครั้ง, น้ำท่วม 1 ครั้ง)
     if (policy.maxCount !== null && policy.countUnit === "per_year") {
       const remaining = Math.max(0, policy.maxCount - usedCount);
       return {
@@ -274,7 +248,8 @@ export default function Page() {
     }
 
     // จำกัดวงเงินต่อปี (เช่น ทันตกรรม, รักษาพยาบาลครอบครัว, Certifications, นันทนาการ, AI)
-    const maxAmount = typeof policy.maxAmount === "number" ? policy.maxAmount : 0;
+    const maxAmount =
+      typeof policy.maxAmount === "number" ? policy.maxAmount : 0;
     const remaining = Math.max(0, maxAmount - usedAmount);
     return {
       labelLeft: "คงเหลือ",
@@ -343,7 +318,7 @@ export default function Page() {
             <h2 className="text-base font-medium">รายการรอเบิก</h2>
             <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-sm">
               <span className="font-semibold text-foreground-sandybrown">
-                {loading ? "-" : pendingClaims.length}
+                {pendingClaims.length}
               </span>
               <span>รายการ</span>
             </div>
@@ -351,16 +326,7 @@ export default function Page() {
 
           <TableRoot fullBleed className="border-0">
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={2}
-                    className="py-8 text-center text-sm font-normal text-black/45"
-                  >
-                    กำลังโหลดรายการรอเบิก...
-                  </TableCell>
-                </TableRow>
-              ) : pendingClaims.length === 0 ? (
+              {pendingClaims.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={2}
@@ -451,79 +417,112 @@ export default function Page() {
         </DropdownMenu>
       </div>
 
-      {/* Benefit Quota Groups (Driven by policies state) */}
+      {/* Benefit Quota Groups (Driven live by HR active policies) */}
       <div className="mt-5 flex flex-col gap-5">
-        {POLICY_GROUPS.map((group) => (
-          <section
-            key={group.title}
-            className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
-          >
-            <div className="mb-6 flex items-center gap-2.5">
-              <span className="h-5 w-0.5 rounded-full bg-anyprimary-green-700" />
-              <h3 className="text-base font-semibold text-black">
-                {group.title}
-              </h3>
-            </div>
+        {visibleGroups.length === 0 ? (
+          <section className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-black/50 shadow-sm">
+            ยังไม่มีสวัสดิการที่เปิดใช้งานในขณะนี้
+          </section>
+        ) : (
+          visibleGroups.map((group) => (
+            <section
+              key={group.id}
+              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+            >
+              <div className="mb-5 flex items-center gap-2.5 border-b border-gray-100 pb-3.5">
+                <span className="h-5 w-0.5 rounded-full bg-anyprimary-green-700" />
+                <h3 className="text-base font-semibold text-black">
+                  {group.title}
+                </h3>
+              </div>
 
-            <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-              {group.ids.map((id) => {
-                const policy = policyMap.get(id);
-                if (!policy) return null;
-                const quota = getQuotaDisplay(policy);
-                const description = getPolicyDescription(policy);
+              {(() => {
+                const policyRows: (typeof group.policies)[] = [];
+                for (let i = 0; i < group.policies.length; i += 3) {
+                  policyRows.push(group.policies.slice(i, i + 3));
+                }
 
                 return (
-                  <div
-                    key={policy.id}
-                    className="flex flex-col justify-between gap-4"
-                  >
-                    <div>
-                      <h4 className="text-sm font-medium text-black">
-                        {policy.name}
-                      </h4>
-                      <div className="mt-1 space-y-0.5 text-xs leading-relaxed text-black/45">
-                        {description.map((line, idx) => (
-                          <p key={idx}>{line}</p>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="space-y-4 md:space-y-0">
+                    {policyRows.map((rowPolicies, rowIndex) => (
+                      <div key={rowIndex}>
+                        <div className="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-3">
+                          {rowPolicies.map((policy) => {
+                            const quota = getQuotaDisplay(policy);
+                            const description = getPolicyDescription(policy);
 
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="text-black/70">{quota.labelLeft}</span>
-                        <div className="text-right">
-                          <span className="text-sm font-semibold text-black">
-                            {quota.currentText}
-                          </span>
-                          {quota.totalText && (
-                            <span className="ml-1 text-xs text-black/45">
-                              {quota.totalText}
-                            </span>
-                          )}
+                            return (
+                              <div
+                                key={policy.id}
+                                className="flex h-full flex-col justify-between gap-4 rounded-xl p-4 transition-colors"
+                              >
+                                <div>
+                                  <h4 className="text-sm font-medium text-black">
+                                    {policy.name}
+                                  </h4>
+                                  <div className="mt-1 space-y-0.5 text-xs leading-relaxed text-black/45">
+                                    {description.map((line, idx) => (
+                                      <p key={idx}>{line}</p>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <div className="pt-3">
+                                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                                    <span className="text-black/70">
+                                      {quota.labelLeft}
+                                    </span>
+                                    <div className="text-right">
+                                      <span className="text-base font-medium text-anyprimary-green-700">
+                                        {quota.currentText}
+                                      </span>
+                                      {quota.totalText && (
+                                        <span className="ml-1 text-xs text-black/45">
+                                          {quota.totalText}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {quota.showBar ? (
+                                    <div
+                                      className="mt-2 h-2.5 w-full overflow-hidden rounded-full border border-[#e3dfd5]"
+                                      style={{
+                                        backgroundImage:
+                                          "repeating-linear-gradient(135deg, #f5f2eb 0px, #f5f2eb 4px, #e8e3d7 4px, #e8e3d7 8px)",
+                                      }}
+                                    >
+                                      <div
+                                        className="h-full rounded-full bg-anyprimary-green-700 transition-all duration-300"
+                                        style={{ width: `${quota.percent}%` }}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div
+                                      className="mt-2 h-2.5"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
-                      </div>
 
-                      {quota.showBar && (
-                        <div
-                          className="mt-2 h-2.5 w-full overflow-hidden rounded-full border border-[#e3dfd5]"
-                          style={{
-                            backgroundImage:
-                              "repeating-linear-gradient(135deg, #f5f2eb 0px, #f5f2eb 4px, #e8e3d7 4px, #e8e3d7 8px)",
-                          }}
-                        >
+                        {rowIndex < policyRows.length - 1 && (
                           <div
-                            className="h-full rounded-full bg-anyprimary-green-700 transition-all duration-300"
-                            style={{ width: `${quota.percent}%` }}
+                            className="mx-auto my-5 hidden h-px w-[90%] bg-gray-200 md:block"
+                            aria-hidden="true"
                           />
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 );
-              })}
-            </div>
-          </section>
-        ))}
+              })()}
+            </section>
+          ))
+        )}
       </div>
     </div>
   );

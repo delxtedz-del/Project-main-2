@@ -22,16 +22,11 @@ import {
 import { Input } from "@/components/tailgrids/core/input";
 import { TextArea } from "@/components/tailgrids/core/text-area";
 import {
-  addBenefitClaim,
-  BENEFIT_POLICIES,
-  BenefitPolicy,
+  BenefitPolicyConfig,
   BenefitPolicyId,
   Benefits,
-  benefitsSort,
-  cancelBenefitClaim,
-  fetchBenefitsPolicy,
+  ClaimAsMode,
   generateNextClaimId,
-  getLiveBenefitsData,
 } from "@/data/benefit";
 import {
   BenefitQuotaInfo,
@@ -40,6 +35,7 @@ import {
 } from "@/data/benefitQuota";
 import { DEPARTMENT_HEAD_LEVEL, employees } from "@/data/employees";
 import { User, users } from "@/data/Login";
+import { useBenefitClaims, useBenefitPolicies } from "@/hooks/useBenefitsStore";
 import { cn } from "@/utils/cn";
 import { checkLogin, getCredential } from "@/utils/login";
 import { CalendarDate, getLocalTimeZone, today } from "@internationalized/date";
@@ -51,7 +47,7 @@ import {
   FileText,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChangeEvent,
   DragEvent,
@@ -139,8 +135,6 @@ const LIGHT_INPUT_CLASS =
 const ERROR_INPUT_CLASS =
   "!border-red-500 !ring-2 !ring-red-500/15 focus:!border-red-500 focus:!ring-red-500/20";
 
-type ClaimAsMode = "self" | "family" | "employee";
-
 interface UploadedFileItem {
   name: string;
   size: number;
@@ -174,14 +168,11 @@ export default function ClaimPage() {
 
   useEffect(() => checkLogin(router, "/claim"), [router]);
 
-  // User & quota states
+  // User & store states (sync สดกับ HR & Dashboard)
   const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
   const [isSupervisor, setIsSupervisor] = useState<boolean>(false);
-  const [policies, setPolicies] = useState<BenefitPolicy[]>(BENEFIT_POLICIES);
-  const [userBenefits, setUserBenefits] = useState<Benefits[]>([]);
-  const [employeeClaimsCache, setEmployeeClaimsCache] = useState<
-    Record<string, Benefits[]>
-  >({});
+  const { currentlyAvailablePolicies: policies } = useBenefitPolicies();
+  const { allClaims, addClaim, removeClaim } = useBenefitClaims();
   const [quotaVersion, setQuotaVersion] = useState<number>(0);
   const [draftLoaded, setDraftLoaded] = useState<boolean>(false);
 
@@ -222,6 +213,18 @@ export default function ClaimPage() {
   const [modalType, setModalType] = useState<ClaimModalType>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState<string>("");
   const [submittedClaim, setSubmittedClaim] = useState<Benefits | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname !== "/claim") {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+    }
+    return () => {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+    };
+  }, [pathname]);
 
   const [maxSelectableDate, setMaxSelectableDate] = useState<
     CalendarDate | undefined
@@ -285,12 +288,6 @@ export default function ClaimPage() {
       setCurrentUser(parsedUser);
       setIsSupervisor(SUPERVISOR_LEVELS.includes(parsedUser.level));
 
-      // โหลดข้อมูลคำขอที่มีอยู่ทันที (ไม่ต้องรอ delay)
-      const initialClaims = getLiveBenefitsData().filter(
-        (item) => item.empCode === parsedUser.empCode
-      );
-      setUserBenefits(initialClaims);
-
       // คืนค่าแบบร่างที่กรอกค้างไว้ (ถ้ามี)
       try {
         const rawDraft = localStorage.getItem(
@@ -323,15 +320,6 @@ export default function ClaimPage() {
         // ignore invalid draft JSON
       } finally {
         if (active) setDraftLoaded(true);
-      }
-
-      try {
-        const fetchedPolicies = await fetchBenefitsPolicy();
-        if (active && Array.isArray(fetchedPolicies)) {
-          setPolicies(fetchedPolicies);
-        }
-      } catch {
-        // fallback to BENEFIT_POLICIES
       }
     };
 
@@ -397,42 +385,15 @@ export default function ClaimPage() {
     files,
   ]);
 
-  // Load target employee claims when supervisor claims on behalf of an employee
-  useEffect(() => {
-    let active = true;
-    if (!isSupervisor || claimAs !== "employee" || !selectedEmployeeCode) {
-      return;
-    }
-
-    benefitsSort(selectedEmployeeCode)
-      .then((remoteClaims) => {
-        if (!active || !Array.isArray(remoteClaims)) return;
-        setEmployeeClaimsCache((prev) => ({
-          ...prev,
-          [selectedEmployeeCode]: remoteClaims,
-        }));
-      })
-      .catch(() => {
-        // already using getLiveBenefitsData fallback
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isSupervisor, claimAs, selectedEmployeeCode]);
-
   const activeEmpCode =
     isSupervisor && claimAs === "employee" && selectedEmployeeCode
       ? selectedEmployeeCode
       : currentUser.empCode;
 
-  const activeClaims =
-    isSupervisor && claimAs === "employee" && selectedEmployeeCode
-      ? (employeeClaimsCache[selectedEmployeeCode] ??
-        getLiveBenefitsData().filter(
-          (item) => item.empCode === selectedEmployeeCode
-        ))
-      : userBenefits;
+  const activeClaims = useMemo(
+    () => allClaims.filter((item) => item.empCode === activeEmpCode),
+    [allClaims, activeEmpCode]
+  );
 
   const activeEmployee = useMemo(
     () => employees.find((emp) => emp.empCode === activeEmpCode) ?? null,
@@ -464,21 +425,27 @@ export default function ClaimPage() {
     );
   }, [activeEmpCode, policies, activeClaims, quotaVersion]);
 
-  const isQuotaUnavailable = (q: BenefitQuotaInfo) =>
-    q.policy.id === "BEN-06" && !isBirthBenefitEligible;
-
   const availableQuotas = useMemo(
-    () => quotaList.filter((q) => !q.isExhausted && !isQuotaUnavailable(q)),
+    () =>
+      quotaList.filter(
+        (q) => !q.isExhausted && !(q.policy.id === "BEN-06" && !isBirthBenefitEligible)
+      ),
     [quotaList, isBirthBenefitEligible]
   );
 
   const exhaustedQuotas = useMemo(
-    () => quotaList.filter((q) => q.isExhausted && !isQuotaUnavailable(q)),
+    () =>
+      quotaList.filter(
+        (q) => q.isExhausted && !(q.policy.id === "BEN-06" && !isBirthBenefitEligible)
+      ),
     [quotaList, isBirthBenefitEligible]
   );
 
   const unavailableQuotas = useMemo(
-    () => quotaList.filter((q) => isQuotaUnavailable(q)),
+    () =>
+      quotaList.filter(
+        (q) => q.policy.id === "BEN-06" && !isBirthBenefitEligible
+      ),
     [quotaList, isBirthBenefitEligible]
   );
 
@@ -487,7 +454,10 @@ export default function ClaimPage() {
     [quotaList, selectedPolicyId]
   );
 
-  const selectedPolicy = selectedQuota?.policy ?? null;
+  const selectedPolicy: BenefitPolicyConfig | null = useMemo(
+    () => policies.find((p) => p.id === selectedPolicyId) ?? null,
+    [policies, selectedPolicyId]
+  );
 
   const clearDraftFromStorage = () => {
     try {
@@ -522,26 +492,44 @@ export default function ClaimPage() {
 
     setBenefitSearchText(policy.name);
 
-    if (newId === "BEN-03" || newId === "BEN-07") {
-      setClaimAs("family");
-    } else if (newId === "BEN-06") {
-      if (canClaimBirthSelf) {
+    // เลือกค่าเริ่มต้นของ "เบิกในฐานะ" ตามที่ HR ติ๊กเปิดไว้ในนโยบาย
+    const allowedModes =
+      policy.allowedClaimAs && policy.allowedClaimAs.length > 0
+        ? policy.allowedClaimAs
+        : (["self"] as ClaimAsMode[]);
+
+    if (newId === "BEN-06") {
+      if (allowedModes.includes("self") && canClaimBirthSelf) {
         setClaimAs("self");
-      } else if (canClaimBirthFamily && eligibleBirthPartner) {
+      } else if (
+        allowedModes.includes("family") &&
+        canClaimBirthFamily &&
+        eligibleBirthPartner
+      ) {
         setClaimAs("family");
         setSelectedFamilyMember(eligibleBirthPartner.name);
+      } else if (allowedModes.includes("employee") && isSupervisor) {
+        setClaimAs("employee");
       } else {
-        setClaimAs("self");
+        setClaimAs(allowedModes[0]);
       }
-    } else {
+    } else if (allowedModes.includes("self")) {
       setClaimAs("self");
+    } else if (allowedModes.includes("family")) {
+      setClaimAs("family");
+    } else if (allowedModes.includes("employee") && isSupervisor) {
+      setClaimAs("employee");
+    } else {
+      setClaimAs(allowedModes[0]);
     }
 
     if (policy.subLimits && policy.subLimits.length > 0) {
       setSelectedSubLimitLabel(policy.subLimits[0].label);
       setAmountInput("");
     } else if (newId === "BEN-06" || newId === "BEN-07") {
-      setAmountInput("10000");
+      const fixedAmt =
+        typeof policy.maxAmount === "number" ? policy.maxAmount : 10000;
+      setAmountInput(String(fixedAmt));
       setSelectedSubLimitLabel("");
     } else if (newId === "BEN-01" && Array.isArray(policy.maxAmount)) {
       setFloodLevel(1);
@@ -641,7 +629,12 @@ export default function ClaimPage() {
   const isFixedAmount =
     selectedPolicy?.id === "BEN-06" || selectedPolicy?.id === "BEN-07";
 
-  const numericAmount = isFixedAmount ? 10000 : Number(amountInput);
+  const fixedAmountValue =
+    typeof selectedPolicy?.maxAmount === "number"
+      ? selectedPolicy.maxAmount
+      : 10000;
+
+  const numericAmount = isFixedAmount ? fixedAmountValue : Number(amountInput);
 
   const isPolicyInvalid = hasSubmitted && !selectedPolicyId;
   const isFamilyInvalid =
@@ -791,7 +784,11 @@ export default function ClaimPage() {
       statusNote: `พนักงานต้องนำส่งใบเสร็จตัวจริงให้ HR ภายในวันที่ ${CLAIM_MOCK_CONFIG.docDeadlineDay}`,
       details: {
         reason: reason.trim() || "-",
+        position: targetEmployee?.position,
+        departmentName: targetEmployee?.department,
+        phone: targetEmployee?.phone,
         documentDate: formatThaiDate(documentDate),
+        receiptDate: formatThaiDate(documentDate),
         ...(selectedFamilyMember
           ? { familyMemberName: selectedFamilyMember }
           : {}),
@@ -815,22 +812,13 @@ export default function ClaimPage() {
       disbursement: null,
     };
 
-    const updatedEmpClaims = addBenefitClaim(newClaim);
+    const updatedEmpClaims = addClaim(newClaim);
     syncEmployeeYearlyQuota(
       newClaim.empCode,
       CLAIM_MOCK_CONFIG.fiscalYear,
       policies,
       updatedEmpClaims
     );
-
-    if (newClaim.empCode === currentUser.empCode) {
-      setUserBenefits(updatedEmpClaims);
-    } else {
-      setEmployeeClaimsCache((prev) => ({
-        ...prev,
-        [newClaim.empCode]: updatedEmpClaims,
-      }));
-    }
 
     setQuotaVersion((v) => v + 1);
     clearDraftFromStorage();
@@ -842,7 +830,7 @@ export default function ClaimPage() {
   const handleConfirmCancelClaim = () => {
     if (!submittedClaim || deleteConfirmText.trim() !== "ยืนยัน") return;
 
-    const updatedEmpClaims = cancelBenefitClaim(
+    const updatedEmpClaims = removeClaim(
       submittedClaim.claimId,
       submittedClaim.empCode
     );
@@ -852,15 +840,6 @@ export default function ClaimPage() {
       policies,
       updatedEmpClaims
     );
-
-    if (submittedClaim.empCode === currentUser.empCode) {
-      setUserBenefits(updatedEmpClaims);
-    } else {
-      setEmployeeClaimsCache((prev) => ({
-        ...prev,
-        [submittedClaim.empCode]: updatedEmpClaims,
-      }));
-    }
 
     setQuotaVersion((v) => v + 1);
     setDeleteConfirmText("");
@@ -873,6 +852,11 @@ export default function ClaimPage() {
     if (!submittedClaim && selectedPolicyId) {
       setModalType("unsaved_back");
       return;
+    }
+    if (submittedClaim) {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+      resetFormFields("");
     }
     router.push("/dashboard");
   };
@@ -890,21 +874,29 @@ export default function ClaimPage() {
     setDeleteConfirmText("");
   };
 
-  const showClaimAsSection =
-    isSupervisor ||
-    selectedPolicy?.id === "BEN-03" ||
-    selectedPolicy?.id === "BEN-06" ||
-    selectedPolicy?.id === "BEN-07";
+  const allowedClaimModes = selectedPolicy?.allowedClaimAs ?? ["self"];
 
   const showSelfOption =
     selectedPolicy?.id === "BEN-06"
-      ? canClaimBirthSelf
-      : selectedPolicy?.id !== "BEN-03" && selectedPolicy?.id !== "BEN-07";
+      ? allowedClaimModes.includes("self") && canClaimBirthSelf
+      : allowedClaimModes.includes("self");
 
   const showFamilyOption =
-    selectedPolicy?.id === "BEN-03" ||
-    selectedPolicy?.id === "BEN-07" ||
-    (selectedPolicy?.id === "BEN-06" && canClaimBirthFamily);
+    selectedPolicy?.id === "BEN-06"
+      ? allowedClaimModes.includes("family") && canClaimBirthFamily
+      : allowedClaimModes.includes("family");
+
+  const showEmployeeOption =
+    allowedClaimModes.includes("employee") && isSupervisor;
+
+  const visibleClaimAsCount =
+    Number(showSelfOption) +
+    Number(showFamilyOption) +
+    Number(showEmployeeOption);
+
+  const showClaimAsSection =
+    Boolean(selectedPolicy) &&
+    (visibleClaimAsCount > 1 || showFamilyOption || showEmployeeOption);
 
   const familyMemberOptions = useMemo(() => {
     const family = activeEmployee?.empFamily;
@@ -951,11 +943,17 @@ export default function ClaimPage() {
   }, [selectedEmployeeCode]);
 
   useEffect(() => {
-    setFamilySearchText(selectedFamilyLabel);
+    const rafId = window.requestAnimationFrame(() => {
+      setFamilySearchText(selectedFamilyLabel);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [selectedFamilyLabel]);
 
   useEffect(() => {
-    setEmployeeSearchText(selectedEmployeeLabel);
+    const rafId = window.requestAnimationFrame(() => {
+      setEmployeeSearchText(selectedEmployeeLabel);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [selectedEmployeeLabel]);
 
   const employeeDropdownPlaceholder =
@@ -968,7 +966,10 @@ export default function ClaimPage() {
     "วันที่ตามใบเสร็จ *";
 
   const attachmentLabel =
-    (selectedPolicy && ATTACHMENT_LABELS[selectedPolicy.id]) || "ใบเสร็จ";
+    selectedPolicy?.attachmentLabel ||
+    (selectedPolicy && ATTACHMENT_LABELS[selectedPolicy.id]) ||
+    selectedPolicy?.requiredDocsList?.[0] ||
+    "ใบเสร็จ";
 
   const renderAmountBlock = () => {
     if (!selectedPolicy) return null;
@@ -982,11 +983,14 @@ export default function ClaimPage() {
           <Input
             type="text"
             readOnly
-            value="10,000.00 บาท (คงที่ตามเกณฑ์)"
+            value={`${fixedAmountValue.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })} บาท (คงที่ตามเกณฑ์)`}
             className="w-full border-gray-300 bg-gray-100 text-sm font-medium text-gray-600 focus:ring-0"
           />
           <p className="mt-1.5 text-xs text-black/55">
-            วงเงิน 10,000 บาท/ครั้ง
+            วงเงิน {fixedAmountValue.toLocaleString("en-US")} บาท/ครั้ง
           </p>
         </div>
       );
@@ -1128,8 +1132,9 @@ export default function ClaimPage() {
           </span>
         </div>
         <p className="mt-1.5 text-xs text-black/55">
-          {selectedPolicy.id === "BEN-02"
-            ? `ระบุยอดส่วนเกินจากประกันที่จ่ายจริงตามใบเสร็จ สูงสุดไม่เกิน 1,000 บาท/ครั้ง (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
+          {selectedPolicy.id === "BEN-02" &&
+          typeof selectedPolicy.maxAmount === "number"
+            ? `ระบุยอดส่วนเกินจากประกันที่จ่ายจริงตามใบเสร็จ สูงสุดไม่เกิน ${selectedPolicy.maxAmount.toLocaleString("en-US")} บาท/ครั้ง (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
             : typeof selectedPolicy.maxAmount === "number"
               ? `วงเงินสูงสุดไม่เกิน ${selectedPolicy.maxAmount.toLocaleString("en-US")} บาท (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
               : `ระบุยอดเงินตามใบเสร็จจริง (คงเหลือ ${selectedQuota?.remainingLabel ?? "1 ครั้ง/ปี"})`}
@@ -1193,12 +1198,19 @@ export default function ClaimPage() {
           docDeadlineDay={CLAIM_MOCK_CONFIG.docDeadlineDay}
           docDeadlineDateText={CLAIM_MOCK_CONFIG.docDeadlineDateText}
           requiredDocs={
+            policies.find((p) => p.id === submittedClaim.benefitId)
+              ?.requiredDocsList ??
             REQUIRED_DOCS[submittedClaim.benefitId] ?? [
               "ใบเสร็จรับเงินฉบับจริง",
               "สำเนาบัตรพนักงาน",
             ]
           }
-          onGoHome={() => router.push("/dashboard")}
+          onGoHome={() => {
+            setSubmittedClaim(null);
+            setHasSubmitted(false);
+            resetFormFields("");
+            router.push("/dashboard");
+          }}
           onRequestCancel={() => {
             setDeleteConfirmText("");
             setModalType("confirm_delete");
@@ -1486,7 +1498,7 @@ export default function ClaimPage() {
                     </div>
                   )}
 
-                  {isSupervisor && (
+                  {showEmployeeOption && (
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="flex min-w-24 cursor-pointer items-center gap-2.5 text-sm text-black">
                         <input

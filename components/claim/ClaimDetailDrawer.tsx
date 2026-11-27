@@ -5,7 +5,7 @@ import {
   SearchableCheckboxFilter,
 } from "@/components/claim/SearchableCheckboxFilter";
 import { Benefits } from "@/data/benefit";
-import { Check, FileText, X } from "lucide-react";
+import { AlertTriangle, Check, FileText, X } from "lucide-react";
 import { useState } from "react";
 
 const REJECT_REASON_OPTIONS: FilterOption<string>[] = [
@@ -63,6 +63,7 @@ export interface ClaimDetailDrawerProps {
   mode: "employee" | "hr";
   onClose: () => void;
   onApprove?: (claimId: string) => void;
+  onConfirmDocumentReceived?: (claimId: string) => void;
   onReject?: (claimId: string, reasonNote: string) => void;
   onCancelClaim?: (claimId: string) => void;
 }
@@ -72,6 +73,7 @@ export function ClaimDetailDrawer({
   mode,
   onClose,
   onApprove,
+  onConfirmDocumentReceived,
   onReject,
   onCancelClaim,
 }: ClaimDetailDrawerProps) {
@@ -211,9 +213,21 @@ export function ClaimDetailDrawer({
         </div>
       )}
 
-      {/* Mode 2a: HR - pending_hr (Approve / Reject with animated form) */}
-      {mode === "hr" && claim.status === "pending_hr" && (
+      {/* Mode 2a: HR - pending_hr or pending_document (Approve / Confirm Document / Reject with animated form) */}
+      {mode === "hr" &&
+        (claim.status === "pending_hr" ||
+          claim.status === "pending_document") && (
         <>
+          {claim.status === "pending_document" && (
+            <div className="mb-4 flex items-center gap-3 rounded-xl bg-amber-100/90 px-4 py-3 text-amber-950">
+              <AlertTriangle className="size-5 shrink-0 text-amber-800" />
+              <div className="flex-1 text-center text-xs leading-relaxed font-medium">
+                <p>รายการนี้ต้องใช้เอกสารตัวจริง</p>
+                <p>กรุณายืนยันว่าได้รับและตรวจสอบเอกสารครบถ้วนแล้ว</p>
+              </div>
+            </div>
+          )}
+
           <div
             style={{
               transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -306,7 +320,10 @@ export function ClaimDetailDrawer({
                 "ยกเลิก"
               ) : (
                 <>
-                  <X className="size-3.5" /> ไม่อนุมัติ
+                  <X className="size-3.5" />{" "}
+                  {claim.status === "pending_document"
+                    ? "ปฏิเสธคำขอ"
+                    : "ไม่อนุมัติ"}
                 </>
               )}
             </button>
@@ -318,6 +335,8 @@ export function ClaimDetailDrawer({
               onClick={() => {
                 if (isRejecting) {
                   handleConfirmReject();
+                } else if (claim.status === "pending_document") {
+                  onConfirmDocumentReceived?.(claim.claimId);
                 } else {
                   onApprove?.(claim.claimId);
                 }
@@ -332,7 +351,10 @@ export function ClaimDetailDrawer({
                 "ยืนยันการปฏิเสธ"
               ) : (
                 <>
-                  <Check className="size-3.5" /> อนุมัติ
+                  <Check className="size-3.5" />{" "}
+                  {claim.status === "pending_document"
+                    ? "ได้รับเอกสารแล้ว"
+                    : "อนุมัติ"}
                 </>
               )}
             </button>
@@ -340,8 +362,10 @@ export function ClaimDetailDrawer({
         </>
       )}
 
-      {/* Mode 2b: HR - non-pending_hr (Divider + Approval/Action Timestamp) */}
-      {mode === "hr" && claim.status !== "pending_hr" && (
+      {/* Mode 2b: HR - finalized claims (Divider + Approval/Action Timestamp) */}
+      {mode === "hr" &&
+        claim.status !== "pending_hr" &&
+        claim.status !== "pending_document" && (
         <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500">
           <span>
             {claim.status === "rejected" ? "ปฏิเสธเมื่อ" : "อนุมัติเมื่อ"}

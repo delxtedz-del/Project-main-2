@@ -24,7 +24,7 @@ export default function EmployeeProfilePage() {
               </h1>
               <User className="size-4 text-[#0b1e1b]" />
             </div>
-            <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+            <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
               รายละเอียดข้อมูลพนักงานของผู้ใช้งานที่เข้าสู่ระบบอยู่ในขณะนี้
             </p>
           </div>
