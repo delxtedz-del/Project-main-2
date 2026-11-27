@@ -137,7 +137,7 @@ export const TableTransfers: React.FC<TableTransfersProps> = ({
 
   return (
     <div className="min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
-      <TableRoot fullBleed className="w-full min-w-[760px] table-fixed border-0">
+      <TableRoot fullBleed className="w-full min-w-190 table-fixed border-0">
         <TableHeader className="bg-anyprimary-green-700 text-white [&_th]:border-none [&_th]:text-sm [&_th]:font-medium [&_th]:text-white [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
           <TableRow>
             <TableHead className="w-[13%] px-4 text-center whitespace-nowrap">

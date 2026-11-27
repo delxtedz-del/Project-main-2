@@ -115,10 +115,10 @@ function ActiveClaimToast({
             : "cubic-bezier(0.16, 1, 0.3, 1)",
       }}
       className={cn(
-        "pointer-events-auto relative w-full max-w-[440px] min-w-[340px] overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.08)]",
-        phase === "entering" && "translate-y-7 opacity-0 transition-all duration-[380ms]",
-        phase === "visible" && "translate-y-0 opacity-100 transition-all duration-[380ms]",
-        phase === "exiting" && "translate-y-0 opacity-0 transition-opacity duration-[280ms]"
+        "pointer-events-auto relative w-full max-w-110 min-w-85 overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.08)]",
+        phase === "entering" && "translate-y-7 opacity-0 transition-all duration-380",
+        phase === "visible" && "translate-y-0 opacity-100 transition-all duration-380",
+        phase === "exiting" && "translate-y-0 opacity-0 transition-opacity duration-280"
       )}
     >
       <div className="flex items-center gap-3 px-4 py-3.5">
