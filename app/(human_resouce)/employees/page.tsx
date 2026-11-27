@@ -10,7 +10,7 @@ import { EmployeeCard } from "@/components/EmployeeCard";
 import {
   EmployeeDetailData,
   EmployeeDetailView,
-} from "@/components/EmployeeDetailView";
+} from "@/components/hr/EmployeeDetailView";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -169,10 +169,7 @@ export default function EmployeesPage() {
           <EmployeeDetailView
             employee={selectedEmployee}
             isOldEmployee={false}
-            onEditClick={() => {
-              setModalEmployee(selectedEmployee);
-              setIsAddModalOpen(true);
-            }}
+            mode="hr"
             onUpdateEmployee={handleUpdateEmployeeFromDetail}
           />
         </div>

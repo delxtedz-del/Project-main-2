@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Mail,
   Phone,
@@ -16,8 +16,15 @@ import {
 } from "@/components/tailgrids/core/avatar";
 import { Skeleton } from "@/components/tailgrids/core/skeleton";
 import {
+  ClaimActionToastQueue,
+  ClaimToastItem,
+} from "@/components/claim/ClaimActionToast";
+import { EmployeeEditModal } from "@/components/hr/EmployeeEditModal";
+import {
   DEPARTMENT_HEAD_LEVEL,
+  EmpFamily,
   EmployeeProject,
+  GenderType,
   employees,
   fetchEmployeeByCode,
 } from "@/data/employees";
@@ -29,6 +36,8 @@ export interface EmployeeDetailData {
   name: string;
   nickname?: string;
   birthDate?: string;
+  gender?: GenderType;
+  isSingle?: boolean;
   phone: string;
   email: string;
   address?: string;
@@ -38,8 +47,11 @@ export interface EmployeeDetailData {
   status: string;
   startDate?: string;
   skills?: string[];
+  notes?: string;
   tenure: string;
   salary?: number;
+  bankName?: string;
+  bankAccount?: string;
   systemRole?: string;
   systemRoleLevel?: number;
   projects?: EmployeeProject[];
@@ -48,6 +60,7 @@ export interface EmployeeDetailData {
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContact?: string;
+  empFamily?: EmpFamily;
 }
 
 export interface EmployeeDetailViewProps {
@@ -55,11 +68,13 @@ export interface EmployeeDetailViewProps {
   employee?: EmployeeDetailData | null;
   /** กำหนด empCode เอง (ถ้าไม่ส่ง จะอ่านจาก localStorage) */
   empCode?: string;
+  /** โหมดการแสดงผลของปุ่มใน Modal แก้ไข: hr = บันทึกข้อมูล, employee = ยื่นแก้ไข */
+  mode?: "hr" | "employee";
   /** เงื่อนไขพนักงานเก่า: true = แสดงป้าย "ออกแล้ว 22 ตุลาคม 2568" แบบเทนารี (? ... : null) */
   isOldEmployee?: boolean;
-  /** Callback เมื่อกดปุ่มแก้ไข */
+  /** Callback เสริมเมื่อกดปุ่มแก้ไข (หากไม่ส่ง จะเปิด EmployeeEditModal ภายในอัตโนมัติ) */
   onEditClick?: () => void;
-  /** Callback เมื่อมีการอัปเดตข้อมูลภายใน component (เช่น เปลี่ยนรูป หรือ เพิ่มโปรเจกต์) */
+  /** Callback เมื่อมีการอัปเดตข้อมูลภายใน component (เช่น เปลี่ยนรูป, แก้ไขข้อมูล หรือ เพิ่มโปรเจกต์) */
   onUpdateEmployee?: (updated: EmployeeDetailData) => void;
 }
 
@@ -143,12 +158,7 @@ function pickEmployeeByLevel(
     .filter((e): e is NonNullable<typeof e> => Boolean(e));
 
   if (resolvedCandidates.length === 0) return null;
-  const chosen =
-    resolvedCandidates.length === 1
-      ? resolvedCandidates[0]
-      : resolvedCandidates[
-          Math.floor(Math.random() * resolvedCandidates.length)
-        ];
+  const chosen = resolvedCandidates[0];
 
   return { name: chosen.name, position: chosen.position };
 }
@@ -221,10 +231,14 @@ function buildHierarchyNodes(employee: EmployeeDetailData): HierarchyNode[] {
 export function EmployeeDetailView({
   employee: externalEmployee,
   empCode: propEmpCode,
+  mode,
   isOldEmployee,
   onEditClick,
   onUpdateEmployee,
 }: EmployeeDetailViewProps) {
+  const effectiveMode: "hr" | "employee" =
+    mode ?? (externalEmployee ? "hr" : "employee");
+
   const [fetchedEmployee, setFetchedEmployee] =
     useState<EmployeeDetailData | null>(null);
   const [loading, setLoading] = useState<boolean>(!externalEmployee);
@@ -233,25 +247,42 @@ export function EmployeeDetailView({
     "personal"
   );
   const [newProjectTitle, setNewProjectTitle] = useState("");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
+
+  const enqueueToast = useCallback((item: Omit<ClaimToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setToastQueue((prev) => [...prev, { ...item, id }]);
+  }, []);
+
+  const handleDequeueToast = useCallback((id: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   useEffect(() => {
     if (externalEmployee) {
-      setLoading(false);
-      setError(null);
-      return;
+      const rafId = window.requestAnimationFrame(() => {
+        setLoading(false);
+        setError(null);
+      });
+      return () => window.cancelAnimationFrame(rafId);
     }
 
     let active = true;
     const targetEmpCode = propEmpCode || getEmpCodeFromLocalStorage();
 
     if (!targetEmpCode) {
-      setLoading(false);
-      setError("ไม่พบรหัสพนักงาน (empCode) ใน localStorage");
-      return;
+      const rafId = window.requestAnimationFrame(() => {
+        setLoading(false);
+        setError("ไม่พบรหัสพนักงาน (empCode) ใน localStorage");
+      });
+      return () => window.cancelAnimationFrame(rafId);
     }
 
-    setLoading(true);
-    setError(null);
+    const rafId = window.requestAnimationFrame(() => {
+      setLoading(true);
+      setError(null);
+    });
 
     fetchEmployeeWithRetry(targetEmpCode)
       .then((data) => {
@@ -269,6 +300,7 @@ export function EmployeeDetailView({
 
     return () => {
       active = false;
+      window.cancelAnimationFrame(rafId);
     };
   }, [externalEmployee, propEmpCode]);
 
@@ -276,13 +308,7 @@ export function EmployeeDetailView({
 
   const hierarchyNodes = useMemo(
     () => (employee ? buildHierarchyNodes(employee) : []),
-    [
-      employee?.empCode,
-      employee?.name,
-      employee?.position,
-      employee?.department,
-      employee?.systemRoleLevel,
-    ]
+    [employee]
   );
 
   if (loading) {
@@ -302,11 +328,9 @@ export function EmployeeDetailView({
                 </div>
               </div>
             </div>
-            {onEditClick ? (
-              <div className="self-start md:self-auto">
-                <Skeleton className="h-8 w-16 rounded-xl" />
-              </div>
-            ) : null}
+            <div className="self-start md:self-auto">
+              <Skeleton className="h-8 w-16 rounded-xl" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 pt-6 border-t border-zinc-100">
@@ -324,7 +348,6 @@ export function EmployeeDetailView({
 
         {/* Bottom 3-Column Skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Column 1 */}
           <div className="lg:col-span-5 flex flex-col">
             <div className="flex items-center justify-center gap-2 mb-3">
               <Skeleton className="h-7 w-28" />
@@ -343,7 +366,6 @@ export function EmployeeDetailView({
             </div>
           </div>
 
-          {/* Column 2 */}
           <div className="lg:col-span-3 flex flex-col">
             <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm min-h-75 flex-1 flex flex-col justify-between">
               <div>
@@ -364,7 +386,6 @@ export function EmployeeDetailView({
             </div>
           </div>
 
-          {/* Column 3 */}
           <div className="lg:col-span-4 flex flex-col">
             <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm flex-1 flex flex-col justify-between">
               <div>
@@ -417,6 +438,32 @@ export function EmployeeDetailView({
       setFetchedEmployee(updated);
     }
     onUpdateEmployee?.(updated);
+  };
+
+  const handleOpenEdit = () => {
+    if (onEditClick) {
+      onEditClick();
+    } else {
+      setIsEditModalOpen(true);
+    }
+  };
+
+  const handleSaveFromEditModal = (
+    updatedFields: Partial<EmployeeDetailData>
+  ) => {
+    const merged: EmployeeDetailData = {
+      ...employee,
+      ...updatedFields,
+      id: employee.id,
+    };
+    updateEmployeeState(merged);
+    enqueueToast({
+      message:
+        effectiveMode === "employee"
+          ? "ยื่นคำขอแก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว"
+          : "บันทึกข้อมูลพนักงานเรียบร้อยแล้ว",
+      duration: 4500,
+    });
   };
 
   const handleAddProject = (e: React.FormEvent) => {
@@ -504,18 +551,16 @@ export function EmployeeDetailView({
             </div>
           </div>
 
-          {/* ปุ่มแก้ไข */}
-          {onEditClick ? (
-            <div className="self-start md:self-auto">
-              <button
-                type="button"
-                onClick={onEditClick}
-                className="px-5 py-1.5 border border-zinc-200 text-zinc-700 hover:text-zinc-900 text-xs rounded-xl hover:bg-zinc-100 transition cursor-pointer font-normal"
-              >
-                แก้ไข
-              </button>
-            </div>
-          ) : null}
+          {/* ปุ่มแก้ไข (แสดงทั้งฝั่ง HR และฝั่งพนักงาน) */}
+          <div className="self-start md:self-auto">
+            <button
+              type="button"
+              onClick={handleOpenEdit}
+              className="px-5 py-1.5 border border-zinc-200 text-zinc-700 hover:text-zinc-900 text-xs rounded-xl hover:bg-zinc-100 transition cursor-pointer font-normal"
+            >
+              แก้ไข
+            </button>
+          </div>
         </div>
 
         {/* 3 กล่องย่อยสรุปข้อมูล: อีเมล, เบอร์โทร, อายุงาน */}
@@ -888,6 +933,25 @@ export function EmployeeDetailView({
           </div>
         </div>
       </div>
+
+      {/* Modal แก้ไขข้อมูลพนักงาน (HR: บันทึกข้อมูล | พนักงาน: ยื่นแก้ไข) */}
+      {isEditModalOpen && (
+        <EmployeeEditModal
+          key={`${employee.id}-${employee.empCode}-${effectiveMode}`}
+          isOpen={isEditModalOpen}
+          mode={effectiveMode}
+          initialData={employee}
+          defaultEmpCode={employee.empCode}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={handleSaveFromEditModal}
+        />
+      )}
+
+      {/* Toast แจ้งเตือนหลังบันทึก/ยื่นแก้ไข */}
+      <ClaimActionToastQueue
+        queue={toastQueue}
+        onDequeue={handleDequeueToast}
+      />
     </>
   );
 }

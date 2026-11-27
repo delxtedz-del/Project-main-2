@@ -16,8 +16,7 @@ import { EmployeeCard } from "@/components/EmployeeCard";
 import {
   EmployeeDetailData,
   EmployeeDetailView,
-} from "@/components/EmployeeDetailView";
-import EmployeeModal from "@/components/EmployeeModal";
+} from "@/components/hr/EmployeeDetailView";
 
 const OLD_EMPLOYEES_STORAGE_KEY = "edbms-old-employees";
 
@@ -31,7 +30,6 @@ export default function OldEmployeePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEmployee, setSelectedEmployee] =
     useState<ExtendedEmployee | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // โหลดข้อมูลจาก localStorage
   useEffect(() => {
@@ -81,17 +79,7 @@ export default function OldEmployeePage() {
     });
   }, [employees, searchQuery]);
 
-  // จัดการการบันทึกเมื่อแก้ไขข้อมูลพนักงานผ่าน Modal
-  const handleSaveEmployee = (updatedData: Partial<ExtendedEmployee>) => {
-    if (!selectedEmployee) return;
-    const updated = { ...selectedEmployee, ...updatedData };
-    setSelectedEmployee(updated);
-    setEmployees((prev) =>
-      prev.map((emp) => (emp.id === updated.id ? updated : emp))
-    );
-  };
-
-  // อัปเดตข้อมูลพนักงานจาก EmployeeDetailView (เช่น เปลี่ยนรูป หรือ เพิ่มโปรเจกต์)
+  // อัปเดตข้อมูลพนักงานจาก EmployeeDetailView (เช่น เปลี่ยนรูป, แก้ไขข้อมูล หรือ เพิ่มโปรเจกต์)
   const handleUpdateEmployeeFromDetail = (updatedData: EmployeeDetailData) => {
     const updated = {
       ...selectedEmployee,
@@ -136,7 +124,7 @@ export default function OldEmployeePage() {
           <EmployeeDetailView
             employee={selectedEmployee}
             isOldEmployee={true}
-            onEditClick={() => setIsEditModalOpen(true)}
+            mode="hr"
             onUpdateEmployee={handleUpdateEmployeeFromDetail}
           />
         </div>
@@ -203,15 +191,6 @@ export default function OldEmployeePage() {
           )}
         </div>
       )}
-
-      {/* Edit Modal (ตรงตาม Image 3) */}
-      <EmployeeModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSave={handleSaveEmployee}
-        initialData={selectedEmployee}
-        defaultEmpCode={selectedEmployee?.empCode || "HR-001"}
-      />
     </div>
   );
 }

@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { BenefitPolicyConfig, Benefits } from "@/data/benefit";
+import {
+  BenefitPolicyConfig,
+  Benefits,
+  PolicyChangeRequest,
+} from "@/data/benefit";
 import {
   addBenefitClaim,
   cancelBenefitClaim,
@@ -9,12 +13,17 @@ import {
   getBudgetUsageSummary,
   getLiveBenefitPolicies,
   getLiveBenefitsData,
+  getLivePolicyChangeRequests,
   getServerBenefitPoliciesSnapshot,
   getServerBenefitsClaimsSnapshot,
+  getServerPolicyChangeRequestsSnapshot,
   isPolicyCurrentlyActive,
+  resolvePolicyChangeRequest,
   restoreBenefitClaim,
+  revertPolicyChangeRequest,
   saveBenefitPolicies,
   saveBenefitsClaims,
+  submitPolicyChangeRequest,
   subscribeBenefitStore,
   toggleBenefitPolicyActive,
   updateBenefitClaim,
@@ -143,4 +152,65 @@ export function useBudgetSummary(fiscalYear = "2569") {
     () => getBudgetUsageSummary(allClaims, policies, fiscalYear),
     [allClaims, policies, fiscalYear]
   );
+}
+
+/**
+ * Reactive hook สำหรับคำขอแก้ไข/เพิ่ม/ลบสวัสดิการที่ HR ส่งให้ผู้บริหารตรวจสอบ
+ */
+export function usePolicyChangeRequests() {
+  const policyRequests = useSyncExternalStore(
+    subscribeBenefitStore,
+    getLivePolicyChangeRequests,
+    getServerPolicyChangeRequestsSnapshot
+  );
+
+  const pendingPolicyRequests = useMemo(
+    () => policyRequests.filter((r) => r.status === "pending"),
+    [policyRequests]
+  );
+
+  const pendingPolicyIds = useMemo(
+    () => new Set(pendingPolicyRequests.map((r) => r.policyId)),
+    [pendingPolicyRequests]
+  );
+
+  const submitRequest = useCallback((request: PolicyChangeRequest) => {
+    return submitPolicyChangeRequest(request);
+  }, []);
+
+  const resolveRequest = useCallback(
+    (
+      requestId: string,
+      decision: "approved" | "rejected",
+      reviewerName: string,
+      rejectReason?: string
+    ) => {
+      return resolvePolicyChangeRequest(
+        requestId,
+        decision,
+        reviewerName,
+        rejectReason
+      );
+    },
+    []
+  );
+
+  const revertRequest = useCallback(
+    (
+      previousRequest: PolicyChangeRequest,
+      previousPoliciesSnapshot?: BenefitPolicyConfig[]
+    ) => {
+      return revertPolicyChangeRequest(previousRequest, previousPoliciesSnapshot);
+    },
+    []
+  );
+
+  return {
+    policyRequests,
+    pendingPolicyRequests,
+    pendingPolicyIds,
+    submitRequest,
+    resolveRequest,
+    revertRequest,
+  };
 }

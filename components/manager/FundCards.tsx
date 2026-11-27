@@ -21,6 +21,7 @@ import {
 } from "@/components/tailgrids/core/combobox";
 import { reserve } from "@/data/budget";
 import { isApprovedOrPaidStatus } from "@/data/benefit";
+import { isHrHeadEmployee } from "@/data/employees";
 import { useBenefitClaims, useBudgetSummary } from "@/hooks/useBenefitsStore";
 import { useApprovals } from "./ApprovalProvider";
 
@@ -90,9 +91,14 @@ export default function FundSections() {
   const pb = pendingOf("budget");
   const pr = pendingOf("reserve");
 
-  // รายการคำขอสวัสดิการที่ HR อนุมัติแล้วทั้งหมด (ซิงก์สดจาก Store กลาง)
+  // รายการคำขอเบิกสวัสดิการของหัวหน้า HR ที่ผู้บริหารอนุมัติแล้ว (สะสมยอดในช่อง "งบอนุมัติ HR")
   const hrApprovedClaims = useMemo(() => {
-    return allClaims.filter((c) => isApprovedOrPaidStatus(c.status));
+    return allClaims.filter(
+      (c) =>
+        (isHrHeadEmployee(c.empCode) ||
+          c.details?.approvedByManager === true) &&
+        isApprovedOrPaidStatus(c.status)
+    );
   }, [allClaims]);
 
   const hrUsed = useMemo(() => {

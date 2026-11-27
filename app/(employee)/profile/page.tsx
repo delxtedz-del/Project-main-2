@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
-import { EmployeeDetailView } from "@/components/EmployeeDetailView";
+import { EmployeeDetailView } from "@/components/hr/EmployeeDetailView";
 import { checkLogin } from "@/utils/login";
 
 export default function EmployeeProfilePage() {
@@ -37,7 +37,7 @@ export default function EmployeeProfilePage() {
         </div>
 
         {/* ดึงข้อมูลจาก localStorage (empCode) และ fetch จาก data/employees.ts อัตโนมัติ */}
-        <EmployeeDetailView isOldEmployee={false} />
+        <EmployeeDetailView isOldEmployee={false} mode="employee" />
       </div>
     </div>
   );

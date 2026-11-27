@@ -13,6 +13,8 @@ export interface EmployeeProject {
 
 export type GenderType = "male" | "female" | "lgbtq+" | "other";
 
+export type LifeStatus = "alive" | "deceased";
+
 export type FamilySpecialStatus =
   | "normal"
   | "deceased"
@@ -26,8 +28,7 @@ export interface ParentMember {
   gender: GenderType;
   birthDate: string;
   isBiological: boolean;
-  isLegallyAdopted: boolean;
-  specialStatus: FamilySpecialStatus;
+  lifeStatus: LifeStatus;
 }
 
 export interface PartnerMember {
@@ -46,7 +47,7 @@ export interface ChildMember {
   birthDate: string;
   isBiological: boolean;
   isLegallyAdopted: boolean;
-  specialStatus: FamilySpecialStatus;
+  lifeStatus: LifeStatus;
 }
 
 export interface EmpFamily {
@@ -94,6 +95,37 @@ export const DEPARTMENT_HEAD_LEVEL: Record<string, number | number[]> = {
   DEV: 22,
 };
 
+/**
+ * ตรวจสอบว่าพนักงานรหัสที่ระบุเป็น "หัวหน้า HR" (หัวหน้าฝ่ายทรัพยากรบุคคล) หรือไม่
+ * ใช้สำหรับส่งคำขอเบิกสวัสดิการของหัวหน้า HR ให้ผู้บริหารอนุมัติแทนแผนก HR
+ */
+export function isHrHeadEmployee(empCode?: string | null): boolean {
+  if (!empCode) return false;
+  const normalized = empCode.trim().toUpperCase();
+  const emp = employees.find((e) => e.empCode.toUpperCase() === normalized);
+  if (!emp) return false;
+  if (emp.systemRole === "หัวหน้า HR") return true;
+  if (
+    emp.department === "ฝ่ายทรัพยากรบุคคล" &&
+    (emp.systemRole.includes("หัวหน้า") ||
+      emp.position.includes("ผู้จัดการ") ||
+      emp.position.includes("หัวหน้า"))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * ค้นหาชื่อเต็มของพนักงานจากรหัสพนักงาน
+ */
+export function getEmployeeNameByCode(empCode?: string | null): string | null {
+  if (!empCode) return null;
+  const normalized = empCode.trim().toUpperCase();
+  const emp = employees.find((e) => e.empCode.toUpperCase() === normalized);
+  return emp?.name ?? null;
+}
+
 export const employees: Employee[] = [
   {
     id: "1",
@@ -132,8 +164,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "16/07/2511",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -143,8 +174,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "16/07/2513",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -188,8 +218,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "28/10/2501",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -199,8 +228,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "28/10/2503",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -221,7 +249,7 @@ export const employees: Employee[] = [
           "birthDate": "28/10/2556",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -263,8 +291,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "17/12/2494",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "deceased"
+          "lifeStatus": "deceased"
         }
       ],
       "mother": [
@@ -274,8 +301,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "17/12/2496",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -296,7 +322,7 @@ export const employees: Employee[] = [
           "birthDate": "17/12/2549",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "CS-003-C2",
@@ -305,7 +331,7 @@ export const employees: Employee[] = [
           "birthDate": "17/12/2552",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -347,8 +373,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "25/10/2503",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -358,8 +383,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "25/10/2505",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -412,8 +436,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "04/01/2502",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -423,8 +446,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "04/01/2504",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -445,7 +467,7 @@ export const employees: Employee[] = [
           "birthDate": "04/01/2557",
           "isBiological": false,
           "isLegallyAdopted": true,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -487,8 +509,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "16/01/2504",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -498,8 +519,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "16/01/2506",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -543,8 +563,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "28/06/2503",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -554,8 +573,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "28/06/2505",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -576,7 +594,7 @@ export const employees: Employee[] = [
           "birthDate": "28/06/2558",
           "isBiological": false,
           "isLegallyAdopted": true,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -618,8 +636,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "28/04/2512",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -629,8 +646,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "28/04/2514",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -674,8 +690,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "27/07/2497",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -685,8 +700,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "27/07/2499",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -707,7 +721,7 @@ export const employees: Employee[] = [
           "birthDate": "27/07/2552",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "CS-009-C2",
@@ -716,7 +730,7 @@ export const employees: Employee[] = [
           "birthDate": "27/07/2555",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -758,8 +772,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "13/04/2510",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -769,8 +782,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "13/04/2512",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -791,7 +803,7 @@ export const employees: Employee[] = [
           "birthDate": "13/04/2565",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -833,8 +845,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "10/07/2492",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -844,8 +855,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "10/07/2494",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "deceased"
+          "lifeStatus": "deceased"
         }
       ],
       "partner": [
@@ -866,7 +876,7 @@ export const employees: Employee[] = [
           "birthDate": "10/07/2547",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "SAL-011-C2",
@@ -875,7 +885,7 @@ export const employees: Employee[] = [
           "birthDate": "10/07/2550",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -917,8 +927,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "20/04/2500",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -928,8 +937,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "20/04/2502",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -950,7 +958,7 @@ export const employees: Employee[] = [
           "birthDate": "20/04/2555",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -992,8 +1000,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "01/10/2514",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1003,8 +1010,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "01/10/2516",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1057,8 +1063,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "28/02/2517",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1068,8 +1073,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "28/02/2519",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -1113,8 +1117,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "12/08/2513",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1124,8 +1127,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "12/08/2515",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -1164,8 +1166,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "13/01/2514",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1175,8 +1176,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "13/01/2516",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -1215,8 +1215,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "24/11/2499",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1226,8 +1225,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "24/11/2501",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1248,7 +1246,7 @@ export const employees: Employee[] = [
           "birthDate": "24/11/2554",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1285,8 +1283,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "28/11/2510",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1296,8 +1293,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "28/11/2512",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1318,7 +1314,7 @@ export const employees: Employee[] = [
           "birthDate": "28/11/2565",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1355,8 +1351,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "21/12/2515",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1366,8 +1361,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "21/12/2517",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1415,8 +1409,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "15/05/2509",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1426,8 +1419,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "15/05/2511",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1448,7 +1440,7 @@ export const employees: Employee[] = [
           "birthDate": "15/05/2564",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "HR-020-C2",
@@ -1457,7 +1449,7 @@ export const employees: Employee[] = [
           "birthDate": "15/05/2567",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1494,8 +1486,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "26/03/2508",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1505,8 +1496,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "26/03/2510",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -1545,8 +1535,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "20/02/2499",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1556,8 +1545,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "20/02/2501",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1578,7 +1566,7 @@ export const employees: Employee[] = [
           "birthDate": "20/02/2554",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1615,8 +1603,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "25/03/2501",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1626,8 +1613,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "25/03/2503",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1648,7 +1634,7 @@ export const employees: Employee[] = [
           "birthDate": "25/03/2556",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "FIN-023-C2",
@@ -1657,7 +1643,7 @@ export const employees: Employee[] = [
           "birthDate": "25/03/2559",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1694,8 +1680,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "13/08/2497",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "deceased"
+          "lifeStatus": "deceased"
         }
       ],
       "mother": [
@@ -1705,8 +1690,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "13/08/2499",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1727,7 +1711,7 @@ export const employees: Employee[] = [
           "birthDate": "13/08/2552",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "EXE-024-C2",
@@ -1736,7 +1720,7 @@ export const employees: Employee[] = [
           "birthDate": "13/08/2555",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1773,8 +1757,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "17/11/2494",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1784,8 +1767,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "17/11/2496",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "deceased"
+          "lifeStatus": "deceased"
         }
       ],
       "partner": [
@@ -1806,7 +1788,7 @@ export const employees: Employee[] = [
           "birthDate": "17/11/2549",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "EXE-025-C2",
@@ -1815,7 +1797,7 @@ export const employees: Employee[] = [
           "birthDate": "17/11/2552",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1852,8 +1834,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "06/10/2510",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1863,8 +1844,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "06/10/2512",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -1903,8 +1883,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "25/06/2493",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1914,8 +1893,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "25/06/2495",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -1936,7 +1914,7 @@ export const employees: Employee[] = [
           "birthDate": "25/06/2548",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -1973,8 +1951,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "26/07/2513",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -1984,8 +1961,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "26/07/2515",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2024,8 +2000,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "21/07/2494",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2035,8 +2010,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "21/07/2496",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2057,7 +2031,7 @@ export const employees: Employee[] = [
           "birthDate": "21/07/2549",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2094,8 +2068,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "12/06/2496",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2105,8 +2078,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "12/06/2498",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2127,7 +2099,7 @@ export const employees: Employee[] = [
           "birthDate": "12/06/2551",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "IT-030-C2",
@@ -2136,7 +2108,7 @@ export const employees: Employee[] = [
           "birthDate": "12/06/2554",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2174,8 +2146,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "14/09/2512",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2185,8 +2156,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "14/09/2514",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2225,8 +2195,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "09/03/2517",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2236,8 +2205,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "09/03/2519",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2276,8 +2244,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "18/11/2507",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2287,8 +2254,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "18/11/2509",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2309,7 +2275,7 @@ export const employees: Employee[] = [
           "birthDate": "18/11/2562",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2346,8 +2312,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "22/05/2511",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2357,8 +2322,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "22/05/2513",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2406,8 +2370,7 @@ export const employees: Employee[] = [
           "gender": "male",
           "birthDate": "05/02/2492",
           "isBiological": false,
-          "isLegallyAdopted": true,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2417,8 +2380,7 @@ export const employees: Employee[] = [
           "gender": "female",
           "birthDate": "05/02/2494",
           "isBiological": false,
-          "isLegallyAdopted": true,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2439,7 +2401,7 @@ export const employees: Employee[] = [
           "birthDate": "05/02/2547",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         },
         {
           "id": "EXE-035-C2",
@@ -2448,7 +2410,7 @@ export const employees: Employee[] = [
           "birthDate": "05/02/2550",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2550,8 +2512,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2561,8 +2522,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2603,8 +2563,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2614,8 +2573,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2665,8 +2623,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2676,8 +2633,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2698,7 +2654,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "birthDate": "18/02/2577",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2737,8 +2693,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2748,8 +2703,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2790,8 +2744,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2801,8 +2754,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2852,8 +2804,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2863,8 +2814,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -2885,7 +2835,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "birthDate": "18/02/2577",
           "isBiological": true,
           "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ]
     },
@@ -2924,8 +2874,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2935,8 +2884,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [],
@@ -2977,8 +2925,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -2988,8 +2935,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [
@@ -3039,8 +2985,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "male",
           "birthDate": "18/02/2522",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "mother": [
@@ -3050,8 +2995,7 @@ export const mockOldEmployeesData: ExtendedEmployee[] = [
           "gender": "female",
           "birthDate": "18/02/2524",
           "isBiological": true,
-          "isLegallyAdopted": false,
-          "specialStatus": "normal"
+          "lifeStatus": "alive"
         }
       ],
       "partner": [

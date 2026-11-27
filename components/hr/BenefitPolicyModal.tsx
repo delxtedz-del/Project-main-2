@@ -21,6 +21,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Calendar,
+  Check,
   Coins,
   FileText,
   Plus,
@@ -74,8 +75,10 @@ export interface BenefitPolicyModalProps {
   editingPolicy: BenefitPolicyConfig | null;
   nextSuggestedCode: string;
   onClose: () => void;
-  onSave: (policy: BenefitPolicyConfig) => void;
+  onSave?: (policy: BenefitPolicyConfig) => void;
   onDelete?: (policyId: string) => void;
+  readOnly?: boolean;
+  titleOverride?: string;
 }
 
 interface PolicyDraftForm {
@@ -193,6 +196,8 @@ export function BenefitPolicyModal({
   onClose,
   onSave,
   onDelete,
+  readOnly = false,
+  titleOverride,
 }: BenefitPolicyModalProps) {
   const [form, setForm] = useState<PolicyDraftForm>(() =>
     toDraftForm(editingPolicy, nextSuggestedCode)
@@ -363,7 +368,7 @@ export function BenefitPolicyModal({
   };
 
   const handleRequestClose = () => {
-    if (isDirty) {
+    if (!readOnly && isDirty) {
       setShowUnsavedConfirm(true);
     } else {
       onClose();
@@ -488,7 +493,7 @@ export function BenefitPolicyModal({
   const handleConfirmSave = () => {
     const built = buildPolicyConfig();
     setShowSaveConfirm(false);
-    onSave(built);
+    onSave?.(built);
   };
 
   const handleConfirmDelete = () => {
@@ -501,9 +506,23 @@ export function BenefitPolicyModal({
     deleteConfirmInput.trim() === "ยืนยัน" ||
     (editingPolicy && deleteConfirmInput.trim() === editingPolicy.name);
 
+  const amountUnitLabel =
+    AMOUNT_UNIT_OPTIONS.find((opt) => opt.value === form.amountUnit)?.label ??
+    form.amountUnit;
+  const dashboardGroupLabel = getDashboardGroupTitle(form.dashboardGroup);
+  const readOnlyBoxClass =
+    "w-full rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-xs text-zinc-800";
+
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+        onClick={(e) => {
+          if (readOnly && e.target === e.currentTarget) {
+            onClose();
+          }
+        }}
+      >
         <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-8 shadow-2xl">
           {/* Close Button */}
           <button
@@ -518,7 +537,13 @@ export function BenefitPolicyModal({
           {/* Section 1 Header */}
           <div className="mb-6 flex items-center gap-2">
             <h3 className="text-xl font-bold text-zinc-900">
-              {editingPolicy ? "แก้ไขข้อมูลสวัสดิการ" : "เพิ่มสวัสดิการใหม่"}
+              {titleOverride
+                ? titleOverride
+                : readOnly
+                  ? "รายละเอียดข้อมูลสวัสดิการ"
+                  : editingPolicy
+                    ? "แก้ไขข้อมูลสวัสดิการ"
+                    : "เพิ่มสวัสดิการใหม่"}
             </h3>
             <FileText className="size-5 text-zinc-600" />
           </div>
@@ -527,54 +552,68 @@ export function BenefitPolicyModal({
           <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                ชื่อสวัสดิการ *
+                ชื่อสวัสดิการ {!readOnly && "*"}
               </label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => updateField("name", e.target.value)}
-                placeholder="[ กรุณาระบุ ]"
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-              />
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>{form.name || "-"}</div>
+              ) : (
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => updateField("name", e.target.value)}
+                  placeholder="[ กรุณาระบุ ]"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                />
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                หมวดหมู่สวัสดิการ (แสดงในหน้าภาพรวม) *
+                หมวดหมู่สวัสดิการ (แสดงในหน้าภาพรวม) {!readOnly && "*"}
               </label>
-              <SearchableCheckboxFilter
-                options={DASHBOARD_GROUP_OPTIONS}
-                selectedValues={[form.dashboardGroup]}
-                onChange={(next) => {
-                  if (next[0]) updateField("dashboardGroup", next[0]);
-                }}
-                selectionMode="single"
-                clearable={false}
-                placeholder="เลือกหมวดหมู่สวัสดิการ"
-                sectionTitle="หมวดหมู่สวัสดิการ"
-                searchPlaceholder="ค้นหาหมวดหมู่..."
-                ariaLabel="หมวดหมู่สวัสดิการ"
-                popoverClassName="z-[70]"
-                dialogClassName="w-72 sm:w-80"
-                className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
-              />
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>{dashboardGroupLabel}</div>
+              ) : (
+                <SearchableCheckboxFilter
+                  options={DASHBOARD_GROUP_OPTIONS}
+                  selectedValues={[form.dashboardGroup]}
+                  onChange={(next) => {
+                    if (next[0]) updateField("dashboardGroup", next[0]);
+                  }}
+                  selectionMode="single"
+                  clearable={false}
+                  placeholder="เลือกหมวดหมู่สวัสดิการ"
+                  sectionTitle="หมวดหมู่สวัสดิการ"
+                  searchPlaceholder="ค้นหาหมวดหมู่..."
+                  ariaLabel="หมวดหมู่สวัสดิการ"
+                  popoverClassName="z-[70]"
+                  dialogClassName="w-72 sm:w-80"
+                  className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
+                />
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                รหัสสวัสดิการ *
+                รหัสสวัสดิการ {!readOnly && "*"}
               </label>
-              <input
-                type="text"
-                value={form.code}
-                disabled={Boolean(editingPolicy)}
-                onChange={(e) => updateField("code", e.target.value)}
-                placeholder="เช่น BEN-12"
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700 disabled:bg-zinc-50 disabled:text-zinc-500"
-              />
-              <p className="mt-1 text-[10px] leading-tight text-zinc-400">
-                ใช้เชื่อมกับโควต้า การเบิก และรายงานงบประมาณ
-              </p>
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>{form.code || "-"}</div>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={form.code}
+                    disabled={Boolean(editingPolicy)}
+                    onChange={(e) => updateField("code", e.target.value)}
+                    placeholder="เช่น BEN-12"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700 disabled:bg-zinc-50 disabled:text-zinc-500"
+                  />
+                  <p className="mt-1 text-[10px] leading-tight text-zinc-400">
+                    ใช้เชื่อมกับโควต้า การเบิก และรายงานงบประมาณ
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -582,101 +621,159 @@ export function BenefitPolicyModal({
           <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                กลุ่มที่มีสิทธิ์ *
+                กลุ่มที่มีสิทธิ์ {!readOnly && "*"}
               </label>
-              <SearchableCheckboxFilter
-                options={ELIGIBLE_GROUP_OPTIONS}
-                selectedValues={[form.eligibleGroup]}
-                onChange={(next) => {
-                  if (next[0]) updateField("eligibleGroup", next[0]);
-                }}
-                selectionMode="single"
-                clearable={false}
-                placeholder="เลือกกลุ่มที่มีสิทธิ์"
-                sectionTitle="กลุ่มที่มีสิทธิ์"
-                searchPlaceholder="ค้นหากลุ่มที่มีสิทธิ์..."
-                ariaLabel="กลุ่มที่มีสิทธิ์"
-                popoverClassName="z-[70]"
-                dialogClassName="w-72"
-                className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
-              />
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>
+                  {form.eligibleGroup || "-"}
+                </div>
+              ) : (
+                <SearchableCheckboxFilter
+                  options={ELIGIBLE_GROUP_OPTIONS}
+                  selectedValues={[form.eligibleGroup]}
+                  onChange={(next) => {
+                    if (next[0]) updateField("eligibleGroup", next[0]);
+                  }}
+                  selectionMode="single"
+                  clearable={false}
+                  placeholder="เลือกกลุ่มที่มีสิทธิ์"
+                  sectionTitle="กลุ่มที่มีสิทธิ์"
+                  searchPlaceholder="ค้นหากลุ่มที่มีสิทธิ์..."
+                  ariaLabel="กลุ่มที่มีสิทธิ์"
+                  popoverClassName="z-[70]"
+                  dialogClassName="w-72"
+                  className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
+                />
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                รูปแบบฟอร์ม *
+                รูปแบบฟอร์ม {!readOnly && "*"}
               </label>
-              <SearchableCheckboxFilter
-                options={FORM_TYPE_OPTIONS}
-                selectedValues={[form.formType]}
-                onChange={(next) => {
-                  if (next[0]) updateField("formType", next[0]);
-                }}
-                selectionMode="single"
-                clearable={false}
-                placeholder="เลือกรูปแบบฟอร์ม"
-                sectionTitle="รูปแบบฟอร์ม"
-                searchPlaceholder="ค้นหารูปแบบฟอร์ม..."
-                ariaLabel="รูปแบบฟอร์ม"
-                popoverClassName="z-[70]"
-                dialogClassName="w-72"
-                className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
-              />
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>{form.formType || "-"}</div>
+              ) : (
+                <SearchableCheckboxFilter
+                  options={FORM_TYPE_OPTIONS}
+                  selectedValues={[form.formType]}
+                  onChange={(next) => {
+                    if (next[0]) updateField("formType", next[0]);
+                  }}
+                  selectionMode="single"
+                  clearable={false}
+                  placeholder="เลือกรูปแบบฟอร์ม"
+                  sectionTitle="รูปแบบฟอร์ม"
+                  searchPlaceholder="ค้นหารูปแบบฟอร์ม..."
+                  ariaLabel="รูปแบบฟอร์ม"
+                  popoverClassName="z-[70]"
+                  dialogClassName="w-72"
+                  className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
+                />
+              )}
             </div>
           </div>
 
-          {/* Row 3: เอกสารที่ต้องใช้ & เบิกในฐานะ (Checkbox 3 แบบ) */}
+          {/* Row 3: เอกสารที่ต้องใช้ & เบิกในฐานะ */}
           <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                เอกสารที่ต้องใช้ (คั่นด้วยเครื่องหมายจุลภาค ,) *
+                {readOnly
+                  ? "เอกสารที่ต้องใช้"
+                  : "เอกสารที่ต้องใช้ (คั่นด้วยเครื่องหมายจุลภาค ,) *"}
               </label>
-              <input
-                type="text"
-                value={form.requiredDocs}
-                onChange={(e) => updateField("requiredDocs", e.target.value)}
-                placeholder="เช่น ใบเสร็จรับเงินฉบับจริง, ใบรับรองแพทย์"
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-              />
-              <p className="mt-1 text-[10px] text-zinc-400">
-                รายการนี้จะแสดงเป็นคำแนะนำเอกสารในหน้าแบบฟอร์มเบิกของพนักงาน
-              </p>
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>
+                  {form.requiredDocs || "-"}
+                </div>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={form.requiredDocs}
+                    onChange={(e) => updateField("requiredDocs", e.target.value)}
+                    placeholder="เช่น ใบเสร็จรับเงินฉบับจริง, ใบรับรองแพทย์"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                  />
+                  <p className="mt-1 text-[10px] text-zinc-400">
+                    รายการนี้จะแสดงเป็นคำแนะนำเอกสารในหน้าแบบฟอร์มเบิกของพนักงาน
+                  </p>
+                </>
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                เบิกในฐานะ (ติ๊กเปิดสิทธิ์ที่แสดงในฟอร์มพนักงาน) *
+                {readOnly
+                  ? "เบิกในฐานะ"
+                  : "เบิกในฐานะ (ติ๊กเปิดสิทธิ์ที่แสดงในฟอร์มพนักงาน) *"}
               </label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {CLAIM_AS_OPTIONS.map((option) => {
-                  const checked = form.allowedClaimAs.includes(option.value);
-                  return (
-                    <label
-                      key={option.value}
-                      className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${
-                        checked
-                          ? "border-emerald-600 bg-emerald-50/70 text-emerald-950"
-                          : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleClaimAs(option.value)}
-                        className="mt-0.5 size-3.5 accent-emerald-700"
-                      />
-                      <span className="leading-tight">
-                        <span className="block font-medium">
-                          {option.label}
+              {readOnly ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {CLAIM_AS_OPTIONS.map((option) => {
+                    const checked = form.allowedClaimAs.includes(option.value);
+                    return (
+                      <div
+                        key={option.value}
+                        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                          checked
+                            ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
+                            : "border-zinc-200/70 bg-zinc-50/50 text-zinc-400"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full ${
+                            checked
+                              ? "bg-emerald-600 text-white"
+                              : "bg-zinc-200 text-transparent"
+                          }`}
+                        >
+                          <Check className="size-2.5 stroke-[3]" />
                         </span>
-                        <span className="text-[10px] text-zinc-400">
-                          {option.hint}
+                        <span className="leading-tight">
+                          <span className="block font-medium">
+                            {option.label}
+                          </span>
+                          <span className="text-[10px] text-zinc-400">
+                            {option.hint}
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {CLAIM_AS_OPTIONS.map((option) => {
+                    const checked = form.allowedClaimAs.includes(option.value);
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${
+                          checked
+                            ? "border-emerald-600 bg-emerald-50/70 text-emerald-950"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleClaimAs(option.value)}
+                          className="mt-0.5 size-3.5 accent-emerald-700"
+                        />
+                        <span className="leading-tight">
+                          <span className="block font-medium">
+                            {option.label}
+                          </span>
+                          <span className="text-[10px] text-zinc-400">
+                            {option.hint}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -684,79 +781,97 @@ export function BenefitPolicyModal({
           <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
               <label className="mb-2 block text-xs font-medium text-zinc-700">
-                ระยะเวลาสวัสดิการ *
+                ระยะเวลาสวัสดิการ {!readOnly && "*"}
               </label>
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700">
-                    <input
-                      type="radio"
-                      checked={form.duration === "range"}
-                      onChange={() => updateField("duration", "range")}
-                      className="accent-emerald-700"
-                    />
-                    <span>ช่วงเวลา</span>
-                  </label>
-
-                  <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                    <div className="relative flex items-center">
-                      <input
-                        type="text"
-                        placeholder="dd/mm/2569"
-                        disabled={form.duration !== "range"}
-                        value={form.startDate}
-                        onChange={(e) =>
-                          updateField("startDate", e.target.value)
-                        }
-                        className="w-28 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs text-zinc-700 outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
-                      />
-                      <Calendar className="pointer-events-none absolute right-2 size-3 text-zinc-400" />
-                    </div>
-                    <span>-</span>
-                    <div className="relative flex items-center">
-                      <input
-                        type="text"
-                        placeholder="dd/mm/2569"
-                        disabled={form.duration !== "range"}
-                        value={form.endDate}
-                        onChange={(e) => updateField("endDate", e.target.value)}
-                        className="w-28 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs text-zinc-700 outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
-                      />
-                      <Calendar className="pointer-events-none absolute right-2 size-3 text-zinc-400" />
-                    </div>
-                  </div>
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>
+                  {form.duration === "range"
+                    ? `ช่วงเวลา: ${form.startDate || "-"} ถึง ${form.endDate || "-"}`
+                    : "ถาวร"}
                 </div>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700">
+                        <input
+                          type="radio"
+                          checked={form.duration === "range"}
+                          onChange={() => updateField("duration", "range")}
+                          className="accent-emerald-700"
+                        />
+                        <span>ช่วงเวลา</span>
+                      </label>
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700">
-                  <input
-                    type="radio"
-                    checked={form.duration === "permanent"}
-                    onChange={() => updateField("duration", "permanent")}
-                    className="accent-emerald-700"
-                  />
-                  <span>ถาวร</span>
-                </label>
-              </div>
-              <p className="mt-1.5 text-[10px] text-zinc-400">
-                การเลือกช่วงเวลาจะส่งผลต่อการเปิด-ปิดสิทธิ์ในหน้าภาพรวมและหน้าฟอร์มเบิก
-              </p>
+                      <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                        <div className="relative flex items-center">
+                          <input
+                            type="text"
+                            placeholder="dd/mm/2569"
+                            disabled={form.duration !== "range"}
+                            value={form.startDate}
+                            onChange={(e) =>
+                              updateField("startDate", e.target.value)
+                            }
+                            className="w-28 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs text-zinc-700 outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
+                          />
+                          <Calendar className="pointer-events-none absolute right-2 size-3 text-zinc-400" />
+                        </div>
+                        <span>-</span>
+                        <div className="relative flex items-center">
+                          <input
+                            type="text"
+                            placeholder="dd/mm/2569"
+                            disabled={form.duration !== "range"}
+                            value={form.endDate}
+                            onChange={(e) =>
+                              updateField("endDate", e.target.value)
+                            }
+                            className="w-28 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs text-zinc-700 outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
+                          />
+                          <Calendar className="pointer-events-none absolute right-2 size-3 text-zinc-400" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700">
+                      <input
+                        type="radio"
+                        checked={form.duration === "permanent"}
+                        onChange={() => updateField("duration", "permanent")}
+                        className="accent-emerald-700"
+                      />
+                      <span>ถาวร</span>
+                    </label>
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-zinc-400">
+                    การเลือกช่วงเวลาจะส่งผลต่อการเปิด-ปิดสิทธิ์ในหน้าภาพรวมและหน้าฟอร์มเบิก
+                  </p>
+                </>
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                คำอธิบาย *
+                คำอธิบาย {!readOnly && "*"}
               </label>
-              <input
-                type="text"
-                value={form.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="[ กรุณาระบุรายละเอียดเงื่อนไข ]"
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-              />
+              {readOnly ? (
+                <div className={readOnlyBoxClass}>
+                  {form.description || "-"}
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={form.description}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  placeholder="[ กรุณาระบุรายละเอียดเงื่อนไข ]"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                />
+              )}
             </div>
           </div>
 
-          {/* Section 2: วงเงินสวัสดิการ (กำหนดงบประจำปีก่อน แล้วค่อยกำหนดรายหัว + สูตรคำนวณ) */}
+          {/* Section 2: วงเงินสวัสดิการ */}
           <div className="mb-8 border-t border-zinc-100 pt-6">
             <div className="mb-4 flex items-center gap-2">
               <h3 className="text-xl font-bold text-zinc-900">
@@ -769,18 +884,24 @@ export function BenefitPolicyModal({
             <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                  1. งบประมาณประจำปีของสวัสดิการนี้ (บาท) *
+                  1. งบประมาณประจำปีของสวัสดิการนี้ (บาท) {!readOnly && "*"}
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.budgetLimitInput}
-                  onChange={(e) =>
-                    updateField("budgetLimitInput", e.target.value)
-                  }
-                  placeholder="เช่น 300000"
-                  className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-                />
+                {readOnly ? (
+                  <div className={readOnlyBoxClass}>
+                    {budgetCalc.validBudgetLimit.toLocaleString("th-TH")} บาท
+                  </div>
+                ) : (
+                  <input
+                    type="number"
+                    min={0}
+                    value={form.budgetLimitInput}
+                    onChange={(e) =>
+                      updateField("budgetLimitInput", e.target.value)
+                    }
+                    placeholder="เช่น 300000"
+                    className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                  />
+                )}
                 <p className="mt-1 text-[10px] text-zinc-400">
                   งบสวัสดิการรวมทั้งปีของบริษัท:{" "}
                   {budgetCalc.annualCompanyBudget.toLocaleString("th-TH")} บาท
@@ -830,7 +951,8 @@ export function BenefitPolicyModal({
                     บาท/คน/ปี
                   </p>
                 )}
-                {budgetCalc.isExceedingPolicyBudget &&
+                {!readOnly &&
+                  budgetCalc.isExceedingPolicyBudget &&
                   budgetCalc.estimatedMaxTotal <=
                     budgetCalc.annualCompanyBudget && (
                     <button
@@ -854,58 +976,84 @@ export function BenefitPolicyModal({
             <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                  2. รูปแบบการตัดสิทธิ์ *
+                  2. รูปแบบการตัดสิทธิ์ {!readOnly && "*"}
                 </label>
-                <SearchableCheckboxFilter
-                  options={AMOUNT_UNIT_OPTIONS}
-                  selectedValues={[form.amountUnit]}
-                  onChange={(next) => {
-                    if (next[0]) updateField("amountUnit", next[0]);
-                  }}
-                  selectionMode="single"
-                  clearable={false}
-                  placeholder="เลือกรูปแบบการตัดสิทธิ์"
-                  sectionTitle="รูปแบบการตัดสิทธิ์"
-                  searchPlaceholder="ค้นหารูปแบบ..."
-                  ariaLabel="รูปแบบการตัดสิทธิ์"
-                  popoverClassName="z-[70]"
-                  dialogClassName="w-64"
-                  className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
-                />
+                {readOnly ? (
+                  <div className={readOnlyBoxClass}>{amountUnitLabel}</div>
+                ) : (
+                  <SearchableCheckboxFilter
+                    options={AMOUNT_UNIT_OPTIONS}
+                    selectedValues={[form.amountUnit]}
+                    onChange={(next) => {
+                      if (next[0]) updateField("amountUnit", next[0]);
+                    }}
+                    selectionMode="single"
+                    clearable={false}
+                    placeholder="เลือกรูปแบบการตัดสิทธิ์"
+                    sectionTitle="รูปแบบการตัดสิทธิ์"
+                    searchPlaceholder="ค้นหารูปแบบ..."
+                    ariaLabel="รูปแบบการตัดสิทธิ์"
+                    popoverClassName="z-[70]"
+                    dialogClassName="w-64"
+                    className="h-9.5 rounded-xl border-zinc-200 px-3.5 text-xs font-normal shadow-none"
+                  />
+                )}
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                   วงเงินสูงสุดรายหัว (บาท)
                 </label>
-                <input
-                  type="text"
-                  value={form.maxAmountInput}
-                  onChange={(e) =>
-                    updateField("maxAmountInput", e.target.value)
-                  }
-                  placeholder="เช่น 3000 หรือ 3000, 5000, 10000"
-                  className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-                />
-                <p className="mt-1 text-[10px] text-zinc-400">
-                  เว้นว่างหากเบิกตามจริงหรือใช้เงื่อนไขย่อยด้านล่าง
-                </p>
+                {readOnly ? (
+                  <div className={readOnlyBoxClass}>
+                    {form.maxAmountInput.trim()
+                      ? `${form.maxAmountInput} บาท`
+                      : "เบิกตามจริง / ตามเงื่อนไขย่อย"}
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      value={form.maxAmountInput}
+                      onChange={(e) =>
+                        updateField("maxAmountInput", e.target.value)
+                      }
+                      placeholder="เช่น 3000 หรือ 3000, 5000, 10000"
+                      className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                    />
+                    <p className="mt-1 text-[10px] text-zinc-400">
+                      เว้นว่างหากเบิกตามจริงหรือใช้เงื่อนไขย่อยด้านล่าง
+                    </p>
+                  </>
+                )}
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                   จำนวนครั้งสูงสุด
                 </label>
-                <input
-                  type="text"
-                  value={form.maxCountInput}
-                  onChange={(e) => updateField("maxCountInput", e.target.value)}
-                  placeholder="เว้นว่าง = ไม่จำกัดครั้ง"
-                  className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
-                />
-                <p className="mt-1 text-[10px] text-zinc-400">
-                  หากกำหนดทั้งวงเงินและจำนวนครั้ง อย่างใดหมดก่อนจะเบิกเพิ่มไม่ได้
-                </p>
+                {readOnly ? (
+                  <div className={readOnlyBoxClass}>
+                    {form.maxCountInput.trim()
+                      ? `${form.maxCountInput} ครั้ง`
+                      : "ไม่จำกัดครั้ง"}
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      value={form.maxCountInput}
+                      onChange={(e) =>
+                        updateField("maxCountInput", e.target.value)
+                      }
+                      placeholder="เว้นว่าง = ไม่จำกัดครั้ง"
+                      className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-xs text-zinc-800 outline-none focus:border-emerald-700"
+                    />
+                    <p className="mt-1 text-[10px] text-zinc-400">
+                      หากกำหนดทั้งวงเงินและจำนวนครั้ง อย่างใดหมดก่อนจะเบิกเพิ่มไม่ได้
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -915,14 +1063,22 @@ export function BenefitPolicyModal({
                 <span className="text-xs font-semibold text-zinc-800">
                   เงื่อนไขวงเงินย่อย (ถ้ามี เช่น IPD/OPD หรือ ป.โท/ป.เอก)
                 </span>
-                <button
-                  type="button"
-                  onClick={handleAddSubLimit}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-zinc-700 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-zinc-800"
-                >
-                  <Plus className="size-3" /> เพิ่มเงื่อนไข
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={handleAddSubLimit}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-zinc-700 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-zinc-800"
+                  >
+                    <Plus className="size-3" /> เพิ่มเงื่อนไข
+                  </button>
+                )}
               </div>
+
+              {readOnly && form.subLimits.length === 0 && (
+                <div className="rounded-xl border border-zinc-200/70 bg-zinc-50/60 px-3.5 py-2.5 text-xs text-zinc-400">
+                  ไม่มีเงื่อนไขวงเงินย่อยเพิ่มเติม
+                </div>
+              )}
 
               {form.subLimits.length > 0 && (
                 <div className="space-y-2.5">
@@ -931,9 +1087,28 @@ export function BenefitPolicyModal({
                       sub.maxAmount.replace(/[^\d.]/g, "")
                     );
                     const isExceedingCap =
+                      !readOnly &&
                       perPersonMaxCap !== null &&
                       !Number.isNaN(subAmountNum) &&
                       subAmountNum > perPersonMaxCap;
+
+                    if (readOnly) {
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200/70 bg-zinc-50/70 px-4 py-2.5 text-xs"
+                        >
+                          <span className="font-medium text-zinc-800">
+                            {sub.label || "-"}
+                          </span>
+                          <span className="font-semibold text-zinc-900">
+                            {!Number.isNaN(subAmountNum) && subAmountNum > 0
+                              ? `${subAmountNum.toLocaleString("th-TH")} บาท`
+                              : "-"}
+                          </span>
+                        </div>
+                      );
+                    }
 
                     return (
                       <div
@@ -1010,61 +1185,73 @@ export function BenefitPolicyModal({
             </div>
           </div>
 
-          {validationError && (
+          {!readOnly && validationError && (
             <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
               {validationError}
             </div>
           )}
 
           {/* Footer Buttons */}
-          <div className="flex items-center justify-between border-t border-zinc-100 pt-5">
-            {editingPolicy && onDelete ? (
+          {readOnly ? (
+            <div className="flex items-center justify-end border-t border-zinc-100 pt-5">
               <button
                 type="button"
-                onClick={() => {
-                  setDeleteConfirmInput("");
-                  setShowDeleteConfirm(true);
-                }}
-                className="cursor-pointer rounded-full border border-rose-300 px-5 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                onClick={onClose}
+                className="cursor-pointer rounded-full border border-zinc-200 px-6 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
               >
-                ลบสวัสดิการ
-              </button>
-            ) : (
-              <div />
-            )}
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleRequestClose}
-                className="cursor-pointer rounded-full border border-zinc-200 px-5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                onClick={handleRequestSave}
-                className="cursor-pointer rounded-full bg-[#0a4d3c] px-6 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#07362a]"
-              >
-                {editingPolicy ? "ยืนยันการแก้ไข" : "บันทึกสวัสดิการใหม่"}
+                ปิดหน้าต่าง
               </button>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between border-t border-zinc-100 pt-5">
+              {editingPolicy && onDelete ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmInput("");
+                    setShowDeleteConfirm(true);
+                  }}
+                  className="cursor-pointer rounded-full border border-rose-300 px-5 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                >
+                  ลบสวัสดิการ
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleRequestClose}
+                  className="cursor-pointer rounded-full border border-zinc-200 px-5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRequestSave}
+                  className="cursor-pointer rounded-full bg-[#0a4d3c] px-6 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#07362a]"
+                >
+                  {editingPolicy ? "ยืนยันการแก้ไข" : "บันทึกสวัสดิการใหม่"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Confirm Save Popup */}
-      {showSaveConfirm && (
+      {!readOnly && showSaveConfirm && (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl">
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
               <AlertCircle className="size-6" />
             </div>
             <h4 className="mb-2 text-lg font-bold text-zinc-900">
-              ยืนยันการบันทึกข้อมูลสวัสดิการ?
+              ยืนยันการส่งคำขออนุมัติสวัสดิการ?
             </h4>
             <p className="mb-6 text-xs text-zinc-500">
-              การเปลี่ยนแปลงจะมีผลกับหน้าภาพรวมและแบบฟอร์มเบิกของพนักงานทันที
+              ข้อมูลจะถูกส่งไปยังผู้บริหารเพื่อตรวจสอบและอนุมัติก่อนมีผลจริงในระบบ
             </p>
             <div className="flex items-center justify-center gap-3">
               <button
@@ -1079,7 +1266,7 @@ export function BenefitPolicyModal({
                 onClick={handleConfirmSave}
                 className="cursor-pointer rounded-full bg-[#0a4d3c] px-6 py-2 text-xs font-medium text-white hover:bg-[#07362a]"
               >
-                ยืนยันบันทึก
+                ส่งให้ผู้บริหารตรวจสอบ
               </button>
             </div>
           </div>

@@ -27,6 +27,7 @@ export interface SearchableCheckboxFilterProps<T extends string = string> {
   selectionMode?: "multiple" | "single";
   indicatorVariant?: "checkbox" | "radio";
   clearable?: boolean;
+  searchable?: boolean;
   className?: string;
   popoverClassName?: string;
   dialogClassName?: string;
@@ -44,6 +45,7 @@ export function SearchableCheckboxFilter<T extends string = string>({
   selectionMode = "multiple",
   indicatorVariant,
   clearable = true,
+  searchable = true,
   className,
   popoverClassName,
   dialogClassName,
@@ -85,7 +87,9 @@ export function SearchableCheckboxFilter<T extends string = string>({
   const toggleValue = (val: T) => {
     if (selectionMode === "single") {
       if (selectedSet.has(val)) {
-        onChange([]);
+        if (clearable) {
+          onChange([]);
+        }
       } else {
         onChange([val]);
       }
@@ -150,27 +154,29 @@ export function SearchableCheckboxFilter<T extends string = string>({
             )}
           >
             {/* Search Input */}
-            <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
-              <Search className="size-4 shrink-0 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                autoFocus
-                className="w-full bg-transparent text-sm text-black placeholder:text-gray-400 outline-none rounded-lg!"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="ล้างคำค้นหา"
-                  onClick={() => setSearchQuery("")}
-                  className="flex size-4 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-                >
-                  <X className="size-3" />
-                </button>
-              )}
-            </div>
+            {searchable && (
+              <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
+                <Search className="size-4 shrink-0 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  autoFocus
+                  className="w-full bg-transparent text-sm text-black placeholder:text-gray-400 outline-none rounded-lg!"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="ล้างคำค้นหา"
+                    onClick={() => setSearchQuery("")}
+                    className="flex size-4 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Options List */}
             <div className="max-h-64 overflow-y-auto p-1.5">

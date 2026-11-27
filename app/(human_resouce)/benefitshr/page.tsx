@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { checkLogin } from "@/utils/login";
+import { checkLogin, getCredential } from "@/utils/login";
 import { Plus, HeartHandshake } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
@@ -27,8 +27,13 @@ import {
 import { BenefitPolicyCard } from "@/components/hr/BenefitPolicyCard";
 import { BenefitPolicyModal } from "@/components/hr/BenefitPolicyModal";
 import { Pagination } from "@/components/tailgrids/core/pagination";
-import { BenefitPolicyConfig } from "@/data/benefit";
-import { useBenefitClaims, useBenefitPolicies } from "@/hooks/useBenefitsStore";
+import { BenefitPolicyConfig, PolicyChangeRequest } from "@/data/benefit";
+import { getEmployeeNameByCode, isHrHeadEmployee } from "@/data/employees";
+import {
+  useBenefitClaims,
+  useBenefitPolicies,
+  usePolicyChangeRequests,
+} from "@/hooks/useBenefitsStore";
 
 type ActiveTab = "review" | "edit_benefits" | "all_records";
 
@@ -38,16 +43,36 @@ export default function BenefitsPage() {
 
   useEffect(() => checkLogin(router, "/benefitshr"), [router]);
 
-  // ใช้ Store กลาง (sync กับ Employee Dashboard, Claim, History, HR Dashboard และ Finance)
+  // ใช้ Store กลาง (sync กับ Employee Dashboard, Claim, History, HR Dashboard, Manager และ Finance)
   const { claims, updateClaim } = useBenefitClaims();
   const {
     policies,
     activePolicies,
     inactivePolicies,
     togglePolicyActive,
-    upsertPolicy,
-    deletePolicy,
   } = useBenefitPolicies();
+  const {
+    pendingPolicyRequests,
+    pendingPolicyIds,
+    submitRequest: submitPolicyRequest,
+  } = usePolicyChangeRequests();
+
+  // อ่านข้อมูลพนักงาน HR ที่ล็อกอินอยู่เพื่อป้องกันการอนุมัติตัวเอง และบันทึกชื่อผู้อนุมัติจริง
+  const [currentHrEmpCode, setCurrentHrEmpCode] = useState<string>("");
+  const [currentHrName, setCurrentHrName] = useState<string>("ฝ่ายทรัพยากรบุคคล");
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      const cred = getCredential();
+      if (cred?.empCode) {
+        setCurrentHrEmpCode(cred.empCode);
+        setCurrentHrName(
+          getEmployeeNameByCode(cred.empCode) || cred.email || "ฝ่ายทรัพยากรบุคคล"
+        );
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   // --- FILTERS & SEARCH STATES ---
   const [filters, setFilters] = useState<ClaimHistoryFilterValues>({
@@ -110,26 +135,93 @@ export default function BenefitsPage() {
     setIsPolicyModalOpen(true);
   };
 
+  const getClaimActionDisabledReason = useCallback(
+    (claimEmpCode?: string | null): string | null => {
+      if (!claimEmpCode) return null;
+      if (isHrHeadEmployee(claimEmpCode)) {
+        return "คำขอเบิกสวัสดิการของหัวหน้าฝ่ายบุคคลจะถูกส่งให้ผู้บริหารพิจารณาอนุมัติโดยตรง";
+      }
+      if (
+        currentHrEmpCode &&
+        claimEmpCode.trim().toUpperCase() ===
+          currentHrEmpCode.trim().toUpperCase()
+      ) {
+        return "ไม่สามารถอนุมัติหรือปฏิเสธคำขอของตนเองได้ กรุณาให้เพื่อนร่วมแผนกฝ่ายบุคคลเป็นผู้ตรวจสอบและอนุมัติ";
+      }
+      return null;
+    },
+    [currentHrEmpCode]
+  );
+
+  const selectedClaimActionDisabledReason = useMemo(() => {
+    if (!selectedClaim) return null;
+    return getClaimActionDisabledReason(selectedClaim.empCode);
+  }, [selectedClaim, getClaimActionDisabledReason]);
+
+  const pendingNewPolicyRequests = useMemo(() => {
+    const existingIds = new Set(policies.map((p) => p.id));
+    return pendingPolicyRequests.filter(
+      (r) => r.action === "create" && !existingIds.has(r.policyId)
+    );
+  }, [policies, pendingPolicyRequests]);
+
+  const formatTodayThaiSlash = () => {
+    const today = new Date();
+    const thaiYear = today.getFullYear() + 543;
+    return `${String(today.getDate()).padStart(2, "0")}/${String(
+      today.getMonth() + 1
+    ).padStart(2, "0")}/${thaiYear}`;
+  };
+
   const handleSavePolicy = (policy: BenefitPolicyConfig) => {
-    upsertPolicy(policy);
+    const isEdit = Boolean(editingPolicy);
+    const req: PolicyChangeRequest = {
+      requestId: `POL-REQ-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      policyId: policy.id,
+      action: isEdit ? "edit" : "create",
+      proposedPolicy: policy,
+      previousPolicy: editingPolicy,
+      requestedByCode: currentHrEmpCode || "HR",
+      requestedByName: currentHrName,
+      requestedDate: formatTodayThaiSlash(),
+      requestedAt: new Date().toISOString(),
+      status: "pending",
+    };
+
+    submitPolicyRequest(req);
     setIsPolicyModalOpen(false);
     setEditingPolicy(null);
     enqueueToast({
-      message: editingPolicy
-        ? `อัปเดตสวัสดิการ "${policy.name}" เรียบร้อยแล้ว`
-        : `เพิ่มสวัสดิการ "${policy.name}" เรียบร้อยแล้ว`,
-      duration: 4000,
+      message: isEdit
+        ? `ส่งคำขอแก้ไขสวัสดิการ "${policy.name}" ให้ผู้บริหารตรวจสอบแล้ว`
+        : `ส่งคำขอเพิ่มสวัสดิการ "${policy.name}" ให้ผู้บริหารตรวจสอบแล้ว`,
+      duration: 4500,
     });
   };
 
   const handleDeletePolicy = (policyId: string) => {
     const target = policies.find((p) => p.id === policyId);
-    deletePolicy(policyId);
+    if (!target) return;
+
+    const req: PolicyChangeRequest = {
+      requestId: `POL-REQ-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      policyId: target.id,
+      action: "delete",
+      proposedPolicy: target,
+      previousPolicy: target,
+      requestedByCode: currentHrEmpCode || "HR",
+      requestedByName: currentHrName,
+      requestedDate: formatTodayThaiSlash(),
+      requestedAt: new Date().toISOString(),
+      status: "pending",
+    };
+
+    submitPolicyRequest(req);
     setIsPolicyModalOpen(false);
     setEditingPolicy(null);
     enqueueToast({
-      message: `ลบสวัสดิการ "${target?.name ?? policyId}" เรียบร้อยแล้ว`,
-      duration: 4000,
+      message: `ส่งคำขอลบสวัสดิการ "${target.name}" ให้ผู้บริหารตรวจสอบแล้ว`,
+      duration: 4500,
     });
   };
 
@@ -137,6 +229,7 @@ export default function BenefitsPage() {
   const handleConfirmDocumentReceived = (claimId: string) => {
     const previousClaim = claims.find((c) => c.claimId === claimId);
     if (!previousClaim) return;
+    if (getClaimActionDisabledReason(previousClaim.empCode)) return;
 
     const actionAt = new Date().toISOString();
     updateClaim(claimId, (c) => ({
@@ -161,13 +254,14 @@ export default function BenefitsPage() {
   const handleApproveClaim = (claimId: string) => {
     const previousClaim = claims.find((c) => c.claimId === claimId);
     if (!previousClaim) return;
+    if (getClaimActionDisabledReason(previousClaim.empCode)) return;
 
     const actionAt = new Date().toISOString();
     updateClaim(claimId, (c) => ({
       ...c,
       status: "approved_hr",
       statusNote: "อนุมัติโดย HR เรียบร้อย รอฝ่ายการเงินดำเนินการโอนเงิน",
-      approver: "นาย ปฏิพัทธ์ สร้างตั้น",
+      approver: currentHrName,
       approvedAmount: c.amountRequested,
       details: { ...c.details, actionAt },
     }));
@@ -184,12 +278,16 @@ export default function BenefitsPage() {
   };
 
   const handleConfirmRejectClaim = (claimId: string, reasonNote: string) => {
+    const targetClaim = claims.find((c) => c.claimId === claimId);
+    if (!targetClaim) return;
+    if (getClaimActionDisabledReason(targetClaim.empCode)) return;
+
     const actionAt = new Date().toISOString();
     updateClaim(claimId, (c) => ({
       ...c,
       status: "rejected_hr",
       statusNote: reasonNote,
-      approver: "นาย ปฏิพัทธ์ สร้างตั้น",
+      approver: currentHrName,
       approvedAmount: 0,
       details: { ...c.details, actionAt },
     }));
@@ -410,6 +508,7 @@ export default function BenefitsPage() {
                   key={selectedClaim.claimId}
                   claim={selectedClaim}
                   mode="hr"
+                  actionDisabledReason={selectedClaimActionDisabledReason}
                   onClose={() => setSelectedClaimId(null)}
                   onApprove={handleApproveClaim}
                   onConfirmDocumentReceived={handleConfirmDocumentReceived}
@@ -435,6 +534,33 @@ export default function BenefitsPage() {
             </button>
           </div>
 
+          {/* Section: คำขอเพิ่มสวัสดิการใหม่ที่รอผู้บริหารตรวจสอบ */}
+          {pendingNewPolicyRequests.length > 0 && (
+            <div className="mb-10">
+              <div className="mb-6 flex items-center gap-4">
+                <div className="h-px flex-1 bg-amber-200/80" />
+                <span className="text-sm font-medium text-amber-700">
+                  สวัสดิการใหม่รอผู้บริหารตรวจสอบ (
+                  {pendingNewPolicyRequests.length})
+                </span>
+                <div className="h-px flex-1 bg-amber-200/80" />
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {pendingNewPolicyRequests.map((req) => (
+                  <BenefitPolicyCard
+                    key={req.requestId}
+                    policy={req.proposedPolicy}
+                    isPendingApproval
+                    pendingAction="create"
+                    onToggleActive={() => {}}
+                    onEdit={() => {}}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Section: เปิดใช้งาน */}
           <div className="mb-10">
             <div className="mb-6 flex items-center gap-4">
@@ -451,14 +577,21 @@ export default function BenefitsPage() {
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {activePolicies.map((policy) => (
-                  <BenefitPolicyCard
-                    key={policy.id}
-                    policy={policy}
-                    onToggleActive={togglePolicyActive}
-                    onEdit={handleOpenEditPolicy}
-                  />
-                ))}
+                {activePolicies.map((policy) => {
+                  const pendingReq = pendingPolicyRequests.find(
+                    (r) => r.policyId === policy.id
+                  );
+                  return (
+                    <BenefitPolicyCard
+                      key={policy.id}
+                      policy={policy}
+                      isPendingApproval={pendingPolicyIds.has(policy.id)}
+                      pendingAction={pendingReq?.action}
+                      onToggleActive={togglePolicyActive}
+                      onEdit={handleOpenEditPolicy}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
@@ -479,14 +612,21 @@ export default function BenefitsPage() {
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {inactivePolicies.map((policy) => (
-                  <BenefitPolicyCard
-                    key={policy.id}
-                    policy={policy}
-                    onToggleActive={togglePolicyActive}
-                    onEdit={handleOpenEditPolicy}
-                  />
-                ))}
+                {inactivePolicies.map((policy) => {
+                  const pendingReq = pendingPolicyRequests.find(
+                    (r) => r.policyId === policy.id
+                  );
+                  return (
+                    <BenefitPolicyCard
+                      key={policy.id}
+                      policy={policy}
+                      isPendingApproval={pendingPolicyIds.has(policy.id)}
+                      pendingAction={pendingReq?.action}
+                      onToggleActive={togglePolicyActive}
+                      onEdit={handleOpenEditPolicy}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

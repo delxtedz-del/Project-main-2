@@ -1,21 +1,26 @@
 "use client";
 
-import { BenefitPolicyConfig } from "@/data/benefit";
+import { BenefitPolicyConfig, PolicyChangeAction } from "@/data/benefit";
 import { cn } from "@/utils/cn";
-import { Pencil } from "lucide-react";
+import { Clock, Pencil } from "lucide-react";
 
 export interface BenefitPolicyCardProps {
   policy: BenefitPolicyConfig;
+  isPendingApproval?: boolean;
+  pendingAction?: PolicyChangeAction;
   onToggleActive: (policyId: string) => void;
   onEdit: (policy: BenefitPolicyConfig) => void;
 }
 
 export function BenefitPolicyCard({
   policy,
+  isPendingApproval = false,
+  pendingAction,
   onToggleActive,
   onEdit,
 }: BenefitPolicyCardProps) {
   const isActive = policy.active;
+  const isPendingCreate = isPendingApproval && pendingAction === "create";
 
   return (
     <div
@@ -104,53 +109,66 @@ export function BenefitPolicyCard({
         </div>
       </div>
 
-      {/* Card Footer: Toggle Switch & Edit button */}
+      {/* Card Footer: Toggle Switch & Edit button / Pending Approval Badge */}
       <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "text-xs font-medium",
-              isActive ? "text-zinc-700" : "text-zinc-400"
-            )}
-          >
-            {isActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+        {isPendingCreate ? (
+          <span className="text-xs font-medium text-amber-700">
+            คำขอเพิ่มสวัสดิการใหม่
           </span>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "text-xs font-medium",
+                isActive ? "text-zinc-700" : "text-zinc-400"
+              )}
+            >
+              {isActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isActive}
+              aria-label={`${isActive ? "ปิด" : "เปิด"}ใช้งาน ${policy.name}`}
+              onClick={() => onToggleActive(policy.id)}
+              className={cn(
+                "relative h-5 w-10 cursor-pointer rounded-full p-0.5 transition-colors",
+                isActive ? "bg-emerald-500" : "bg-zinc-300"
+              )}
+            >
+              <div
+                className={cn(
+                  "size-4 transform rounded-full bg-white shadow-sm transition-transform",
+                  isActive ? "translate-x-5" : "translate-x-0"
+                )}
+              />
+            </button>
+          </div>
+        )}
+
+        {isPendingApproval ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 select-none">
+            <Clock className="size-3.5 text-amber-600" />
+            รอผู้บริหารตรวจสอบ
+          </span>
+        ) : (
           <button
             type="button"
-            role="switch"
-            aria-checked={isActive}
-            aria-label={`${isActive ? "ปิด" : "เปิด"}ใช้งาน ${policy.name}`}
-            onClick={() => onToggleActive(policy.id)}
+            onClick={() => onEdit(policy)}
             className={cn(
-              "relative h-5 w-10 cursor-pointer rounded-full p-0.5 transition-colors",
-              isActive ? "bg-emerald-500" : "bg-zinc-300"
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 text-xs transition-colors hover:bg-zinc-50",
+              isActive ? "text-zinc-700" : "text-zinc-600"
             )}
           >
-            <div
+            <Pencil
               className={cn(
-                "size-4 transform rounded-full bg-white shadow-sm transition-transform",
-                isActive ? "translate-x-5" : "translate-x-0"
+                "size-3",
+                isActive ? "text-zinc-500" : "text-zinc-400"
               )}
             />
+            แก้ไข
           </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onEdit(policy)}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 text-xs transition-colors hover:bg-zinc-50",
-            isActive ? "text-zinc-700" : "text-zinc-600"
-          )}
-        >
-          <Pencil
-            className={cn(
-              "size-3",
-              isActive ? "text-zinc-500" : "text-zinc-400"
-            )}
-          />
-          แก้ไข
-        </button>
+        )}
       </div>
     </div>
   );

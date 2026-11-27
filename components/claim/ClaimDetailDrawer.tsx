@@ -63,6 +63,7 @@ export interface ClaimDetailDrawerProps {
   mode: "employee" | "hr" | "finance";
   bankName?: string;
   bankAccount?: string;
+  actionDisabledReason?: string | null;
   onClose: () => void;
   onApprove?: (claimId: string) => void;
   onConfirmDocumentReceived?: (claimId: string) => void;
@@ -75,6 +76,7 @@ export function ClaimDetailDrawer({
   mode,
   bankName,
   bankAccount,
+  actionDisabledReason,
   onClose,
   onApprove,
   onConfirmDocumentReceived,
@@ -285,8 +287,24 @@ export function ClaimDetailDrawer({
         </div>
       )}
 
+      {/* Mode 2a-blocked: HR self-approval or HR Head escalation notice */}
+      {mode === "hr" &&
+        (claim.status === "pending_hr" ||
+          claim.status === "pending_document") &&
+        actionDisabledReason && (
+          <div className="border-t border-zinc-100 pt-3">
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-amber-950">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+              <p className="text-xs leading-relaxed font-medium">
+                {actionDisabledReason}
+              </p>
+            </div>
+          </div>
+        )}
+
       {/* Mode 2a: HR or Finance - actionable claims (Approve / Confirm Document / Reject with animated form) */}
       {((mode === "hr" &&
+        !actionDisabledReason &&
         (claim.status === "pending_hr" ||
           claim.status === "pending_document")) ||
         (mode === "finance" &&

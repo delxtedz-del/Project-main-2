@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import Clock from "@/components/Clock";
+import { NotificationBell } from "@/components/notification-bell";
 import AdminProvider from "@/components/AdminProvider";
 import ApprovalProvider from "@/components/manager/ApprovalProvider";
 import {
@@ -110,9 +111,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </h1>
           </div>
 
-          {/* Clock Component */}
-          <div className="self-start sm:self-auto">
+          {/* Clock & Notification Bell */}
+          <div className="flex items-center gap-3 self-start sm:self-auto">
             <Clock />
+            <NotificationBell />
           </div>
         </div>
 

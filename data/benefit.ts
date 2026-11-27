@@ -751,7 +751,27 @@ export const STORE_SCHEMA_VERSION = "5";
 export const SCHEMA_VERSION_STORAGE_KEY = "edbms-store-schema-version";
 export const POLICIES_STORAGE_KEY = "edbms-benefit-policies";
 export const CLAIMS_STORAGE_KEY = "edbms-benefits-claims";
+export const POLICY_REQUESTS_STORAGE_KEY = "edbms-policy-change-requests";
 export const STORE_UPDATED_EVENT = "edbms-benefit-store-updated";
+
+export type PolicyChangeRequestStatus = "pending" | "approved" | "rejected";
+export type PolicyChangeAction = "edit" | "create" | "delete";
+
+export interface PolicyChangeRequest {
+  requestId: string;
+  policyId: string;
+  action: PolicyChangeAction;
+  proposedPolicy: BenefitPolicyConfig;
+  previousPolicy?: BenefitPolicyConfig | null;
+  requestedByCode: string;
+  requestedByName: string;
+  requestedDate: string;
+  requestedAt: string;
+  status: PolicyChangeRequestStatus;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  rejectReason?: string;
+}
 
 // Legacy keys (อ่าน migrate ครั้งแรกเมื่อ schema version ยังไม่เป็น "2")
 const LEGACY_HR_CLAIMS_KEY = "edbms-benefits";
@@ -763,6 +783,10 @@ let cachedPoliciesSnapshot: BenefitPolicyConfig[] = initialBenefitPolicies;
 
 let cachedClaimsRaw: string | null | undefined = undefined;
 let cachedClaimsSnapshot: Benefits[] = benefitsData;
+
+const EMPTY_POLICY_REQUESTS: PolicyChangeRequest[] = [];
+let cachedPolicyRequestsRaw: string | null | undefined = undefined;
+let cachedPolicyRequestsSnapshot: PolicyChangeRequest[] = EMPTY_POLICY_REQUESTS;
 
 let hasMigratedStore = false;
 
@@ -793,6 +817,7 @@ export function subscribeBenefitStore(listener: () => void): () => void {
     // Reset raw cache flags so next getSnapshot re-reads fresh values
     cachedPoliciesRaw = undefined;
     cachedClaimsRaw = undefined;
+    cachedPolicyRequestsRaw = undefined;
     listener();
   };
   const handleStorage = (e: StorageEvent) => {
@@ -800,10 +825,12 @@ export function subscribeBenefitStore(listener: () => void): () => void {
       !e.key ||
       e.key === POLICIES_STORAGE_KEY ||
       e.key === CLAIMS_STORAGE_KEY ||
+      e.key === POLICY_REQUESTS_STORAGE_KEY ||
       e.key === SCHEMA_VERSION_STORAGE_KEY
     ) {
       cachedPoliciesRaw = undefined;
       cachedClaimsRaw = undefined;
+      cachedPolicyRequestsRaw = undefined;
       listener();
     }
   };
@@ -1155,6 +1182,129 @@ export function deleteBenefitPolicy(policyId: string): BenefitPolicyConfig[] {
   const current = getLiveBenefitPolicies();
   const next = current.filter((p) => p.id !== policyId);
   return saveBenefitPolicies(next);
+}
+
+// ---------- Policy Change Requests Store API (HR -> Manager Approval) ----------
+
+export function getServerPolicyChangeRequestsSnapshot(): PolicyChangeRequest[] {
+  return EMPTY_POLICY_REQUESTS;
+}
+
+export function getLivePolicyChangeRequests(): PolicyChangeRequest[] {
+  if (typeof window === "undefined") {
+    return EMPTY_POLICY_REQUESTS;
+  }
+
+  try {
+    const raw = localStorage.getItem(POLICY_REQUESTS_STORAGE_KEY);
+    if (raw === cachedPolicyRequestsRaw && cachedPolicyRequestsRaw !== undefined) {
+      return cachedPolicyRequestsSnapshot;
+    }
+
+    if (!raw) {
+      cachedPolicyRequestsRaw = null;
+      cachedPolicyRequestsSnapshot = EMPTY_POLICY_REQUESTS;
+      return cachedPolicyRequestsSnapshot;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      cachedPolicyRequestsRaw = raw;
+      cachedPolicyRequestsSnapshot = parsed as PolicyChangeRequest[];
+      return cachedPolicyRequestsSnapshot;
+    }
+  } catch {
+    // fallback
+  }
+
+  cachedPolicyRequestsRaw = null;
+  cachedPolicyRequestsSnapshot = EMPTY_POLICY_REQUESTS;
+  return cachedPolicyRequestsSnapshot;
+}
+
+export function savePolicyChangeRequests(
+  requests: PolicyChangeRequest[]
+): PolicyChangeRequest[] {
+  if (typeof window !== "undefined") {
+    try {
+      const serialized = JSON.stringify(requests);
+      localStorage.setItem(POLICY_REQUESTS_STORAGE_KEY, serialized);
+      cachedPolicyRequestsRaw = serialized;
+      cachedPolicyRequestsSnapshot = requests;
+      notifyBenefitStoreUpdated();
+    } catch {
+      // ignore storage errors
+    }
+  } else {
+    cachedPolicyRequestsSnapshot = requests;
+  }
+  return requests;
+}
+
+export function submitPolicyChangeRequest(
+  request: PolicyChangeRequest
+): PolicyChangeRequest[] {
+  const current = getLivePolicyChangeRequests();
+  // หากมีคำขอ pending ของ policy เดียวกันอยู่แล้ว ให้แทนที่ด้วยคำขอล่าสุด
+  const filtered = current.filter(
+    (item) => !(item.policyId === request.policyId && item.status === "pending")
+  );
+  const formattedRequest: PolicyChangeRequest = {
+    ...request,
+    proposedPolicy: formatPolicySummaryFields(request.proposedPolicy),
+  };
+  return savePolicyChangeRequests([formattedRequest, ...filtered]);
+}
+
+export function resolvePolicyChangeRequest(
+  requestId: string,
+  decision: "approved" | "rejected",
+  reviewerName: string,
+  rejectReason?: string
+): PolicyChangeRequest[] {
+  const current = getLivePolicyChangeRequests();
+  const target = current.find((item) => item.requestId === requestId);
+  if (!target) return current;
+
+  const reviewedAt = new Date().toISOString();
+  const nextRequests = current.map((item) =>
+    item.requestId === requestId
+      ? {
+          ...item,
+          status: decision,
+          reviewedBy: reviewerName,
+          reviewedAt,
+          rejectReason: decision === "rejected" ? rejectReason : undefined,
+        }
+      : item
+  );
+
+  // บันทึกสถานะคำขอก่อน จากนั้นค่อยอัปเดต policy จริงเมื่ออนุมัติ
+  savePolicyChangeRequests(nextRequests);
+
+  if (decision === "approved") {
+    if (target.action === "delete") {
+      deleteBenefitPolicy(target.policyId);
+    } else {
+      upsertBenefitPolicy(target.proposedPolicy);
+    }
+  }
+
+  return nextRequests;
+}
+
+export function revertPolicyChangeRequest(
+  previousRequest: PolicyChangeRequest,
+  previousPoliciesSnapshot?: BenefitPolicyConfig[]
+): PolicyChangeRequest[] {
+  const current = getLivePolicyChangeRequests();
+  const nextRequests = current.map((item) =>
+    item.requestId === previousRequest.requestId ? previousRequest : item
+  );
+  if (previousPoliciesSnapshot) {
+    saveBenefitPolicies(previousPoliciesSnapshot);
+  }
+  return savePolicyChangeRequests(nextRequests);
 }
 
 // ---------- Claims Store API ----------
