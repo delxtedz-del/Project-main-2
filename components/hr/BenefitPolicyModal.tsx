@@ -728,7 +728,7 @@ export function BenefitPolicyModal({
                               : "bg-zinc-200 text-transparent"
                           }`}
                         >
-                          <Check className="size-2.5 stroke-[3]" />
+                          <Check className="size-2.5 stroke-3" />
                         </span>
                         <span className="leading-tight">
                           <span className="block font-medium">

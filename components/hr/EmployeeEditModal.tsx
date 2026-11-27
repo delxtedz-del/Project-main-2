@@ -367,7 +367,7 @@ export function EmployeeEditModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-[32px] w-full max-w-2xl p-7 md:p-8 relative max-h-[92vh] flex flex-col shadow-2xl">
+      <div className="bg-white rounded-4xl w-full max-w-2xl p-7 md:p-8 relative max-h-[92vh] flex flex-col shadow-2xl">
         {/* หัวข้อและปุ่มปิด X ด้านบนขวา */}
         <div className="flex items-start justify-between pb-3">
           <div>
