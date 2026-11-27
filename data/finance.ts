@@ -1,6 +1,37 @@
-import { getLiveBenefitsData, Benefits } from "./benefit";
+import {
+  getLiveBenefitsData,
+  updateBenefitClaim,
+  Benefits,
+} from "./benefit";
 
 export type NavTab = "dashboard" | "transfers" | "requests" | "pay-cycles" | "reports" | "benefits";
+
+export type FinanceRequestStatus =
+  | "pending_fin"
+  | "success"
+  | "approved_fin"
+  | "rejected_fin";
+
+export const FINANCE_STORE_UPDATED_EVENT = "edbms-finance-store-updated";
+
+export function notifyFinanceStoreUpdated(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(FINANCE_STORE_UPDATED_EVENT));
+}
+
+/**
+ * ตรวจสอบว่าคำขอเบิกสวัสดิการผ่านการอนุมัติจาก HR แล้วและควรแสดงในคิวฝ่ายการเงินหรือไม่
+ * - ไม่นำ pending_document, pending_hr และ rejected_hr มาปนในหน้าการเงิน
+ */
+export function isFinanceEligibleClaim(claim: Benefits): boolean {
+  return (
+    claim.status === "approved_hr" ||
+    claim.status === "pending_fin" ||
+    claim.status === "approved_fin" ||
+    claim.status === "rejected_fin" ||
+    claim.status === "success"
+  );
+}
 
 export interface TransferItem {
   id: string;
@@ -19,11 +50,13 @@ export interface PaymentRequestItem {
   empId: string;
   empName: string;
   amount: number;
-  status: "paid" | "pending" | "approved";
+  status: FinanceRequestStatus;
   dueDate: string;
   benefitCategory?: string;
+  benefitId?: string;
   claimId?: string;
   department?: string;
+  approver?: string | null;
   source?: "benefit" | "general";
 }
 
@@ -56,12 +89,12 @@ export const INITIAL_TRANSFERS: TransferItem[] = [
 ];
 
 export const INITIAL_REQUESTS: PaymentRequestItem[] = [
-  { id: "1", empId: "CS-001", empName: "นาย ปฏิพัทธ์ สร้างตั้น", amount: 28500, status: "paid", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
-  { id: "2", empId: "CS-002", empName: "นางสาว จอร์จ ซาร่า", amount: 34200, status: "paid", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
-  { id: "3", empId: "SAL-004", empName: "นาย อรรถพล มั่นคง", amount: 41900, status: "paid", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายขาย", source: "general" },
-  { id: "4", empId: "SAL-006", empName: "นางสาว ศิริพร บุญมี", amount: 26750, status: "paid", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายขาย", source: "general" },
-  { id: "5", empId: "CS-005", empName: "นาย ภูมิพัฒน์ รัตนบำรุง", amount: 52400, status: "paid", dueDate: "จ่ายเมื่อ 30/09/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
-  { id: "6", empId: "SAL-007", empName: "นางสาว อุทุมพร ใจดี", amount: 31000, status: "paid", dueDate: "จ่ายเมื่อ 30/09/2569", department: "ฝ่ายขาย", source: "general" },
+  { id: "1", empId: "CS-001", empName: "นาย ปฏิพัทธ์ สร้างตั้น", amount: 28500, status: "success", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
+  { id: "2", empId: "CS-002", empName: "นางสาว จอร์จ ซาร่า", amount: 34200, status: "success", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
+  { id: "3", empId: "SAL-004", empName: "นาย อรรถพล มั่นคง", amount: 41900, status: "success", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายขาย", source: "general" },
+  { id: "4", empId: "SAL-006", empName: "นางสาว ศิริพร บุญมี", amount: 26750, status: "success", dueDate: "จ่ายเมื่อ 27/10/2569", department: "ฝ่ายขาย", source: "general" },
+  { id: "5", empId: "CS-005", empName: "นาย ภูมิพัฒน์ รัตนบำรุง", amount: 52400, status: "success", dueDate: "จ่ายเมื่อ 30/09/2569", department: "ฝ่ายบริการลูกค้า", source: "general" },
+  { id: "6", empId: "SAL-007", empName: "นางสาว อุทุมพร ใจดี", amount: 31000, status: "success", dueDate: "จ่ายเมื่อ 30/09/2569", department: "ฝ่ายขาย", source: "general" },
 ];
 
 export const INITIAL_REPORTS: ChannelReportItem[] = [
@@ -129,6 +162,21 @@ export function saveTransfers(items: TransferItem[]): void {
 }
 
 /**
+ * อัปเดตสถานะรายการโอนเงินตามค่าที่ระบุ
+ */
+export function updateTransferStatus(
+  id: string,
+  status: "pending" | "approved"
+): TransferItem[] {
+  const current = getLiveTransfers();
+  const updated = current.map((item) =>
+    item.id === id ? { ...item, status } : item
+  );
+  saveTransfers(updated);
+  return updated;
+}
+
+/**
  * สลับสถานะรายการโอนเงิน (pending <-> approved)
  */
 export function toggleTransferStatus(id: string): TransferItem[] {
@@ -156,17 +204,27 @@ export function addTransfer(item: Omit<TransferItem, "id">): TransferItem[] {
   return updated;
 }
 
+export function normalizeFinanceRequestStatus(raw: unknown): FinanceRequestStatus {
+  if (raw === "paid" || raw === "success") return "success";
+  if (raw === "approved" || raw === "approved_fin") return "approved_fin";
+  if (raw === "rejected" || raw === "rejected_fin" || raw === "rejected_hr") return "rejected_fin";
+  return "pending_fin";
+}
+
 /**
  * แปลงข้อมูลคำขอเบิกสวัสดิการจาก data/benefit.ts เป็น PaymentRequestItem
  */
 export function mapBenefitClaimToPaymentRequest(claim: Benefits): PaymentRequestItem {
-  let status: "paid" | "approved" | "pending" = "pending";
+  let status: FinanceRequestStatus = "pending_fin";
   if (claim.status === "success") {
-    status = "paid";
-  } else if (claim.status === "approved") {
-    status = "approved";
+    status = "success";
+  } else if (claim.status === "approved_fin") {
+    status = "approved_fin";
+  } else if (claim.status === "rejected_fin") {
+    status = "rejected_fin";
   } else {
-    status = "pending";
+    // approved_hr หรือ pending_fin -> แสดงเป็น "รอตรวจสอบ" ในคิวการเงิน
+    status = "pending_fin";
   }
 
   let dueDate = "รอระบุรอบตัด";
@@ -189,22 +247,31 @@ export function mapBenefitClaimToPaymentRequest(claim: Benefits): PaymentRequest
     status,
     dueDate,
     benefitCategory: claim.benefitCategory,
+    benefitId: claim.benefitId,
     claimId: claim.claimId,
     department: claim.department,
+    approver: claim.approver,
     source: "benefit",
   };
 }
 
 /**
- * ดึงรายการคำขอจ่ายเงินทั้งหมด (ผสานข้อมูลคำขอจ่ายเงินทั่วไป + คำขอเบิกสวัสดิการจาก data/benefit.ts)
+ * ดึงเฉพาะรายการคำขอจ่ายเงินทั่วไป (non-benefit) จาก localStorage หรือ INITIAL_REQUESTS
  */
-export function getLivePaymentRequests(): PaymentRequestItem[] {
+export function getCustomPaymentRequests(): PaymentRequestItem[] {
   let customRequests: PaymentRequestItem[] = [];
   if (typeof window !== "undefined") {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.REQUESTS);
       if (data) {
-        customRequests = JSON.parse(data);
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          customRequests = parsed.map((item: PaymentRequestItem) => ({
+            ...item,
+            status: normalizeFinanceRequestStatus(item.status),
+            source: "general" as const,
+          }));
+        }
       }
     } catch {
       // fallback
@@ -212,41 +279,106 @@ export function getLivePaymentRequests(): PaymentRequestItem[] {
   }
 
   if (customRequests.length === 0) {
-    customRequests = INITIAL_REQUESTS;
+    return INITIAL_REQUESTS;
   }
 
-  // ดึงรายการเบิกสวัสดิการสดๆ จาก benefit.ts (รวม seed data + ที่พนักงานยื่นใหม่)
+  return customRequests;
+}
+
+/**
+ * ดึงรายการคำขอจ่ายเงินทั้งหมด (ผสานข้อมูลคำขอจ่ายเงินทั่วไป + เฉพาะคำขอเบิกสวัสดิการที่ HR อนุมัติแล้ว)
+ */
+export function getLivePaymentRequests(): PaymentRequestItem[] {
+  const customRequests = getCustomPaymentRequests();
+
+  // ดึงเฉพาะรายการเบิกสวัสดิการที่ผ่าน HR แล้ว (ไม่นำ pending_hr / pending_document / rejected_hr มาปน)
   let benefitRequests: PaymentRequestItem[] = [];
   try {
     const liveBenefits = getLiveBenefitsData();
-    benefitRequests = liveBenefits.map(mapBenefitClaimToPaymentRequest);
+    benefitRequests = liveBenefits
+      .filter(isFinanceEligibleClaim)
+      .map(mapBenefitClaimToPaymentRequest);
   } catch {
     // fallback if benefit module not yet hydrated
   }
 
-  // นำมารวมกัน โดยให้คำขอสวัสดิการพนักงานขึ้นแสดงร่วมกับคำขอจ่ายเงิน
   return [...benefitRequests, ...customRequests];
+}
+
+/**
+ * อัปเดตสถานะของคำขอจ่ายเงิน (ซิงก์กับ Store กลางใน data/benefit.ts หากเป็นคำขอสวัสดิการ)
+ */
+export function updatePaymentRequestStatus(
+  item: PaymentRequestItem,
+  newStatus: FinanceRequestStatus,
+  customNote?: string
+): PaymentRequestItem[] {
+  const today = new Date();
+  const thaiYear = today.getFullYear() + 543;
+  const thaiSlashDate = `${String(today.getDate()).padStart(2, "0")}/${String(
+    today.getMonth() + 1
+  ).padStart(2, "0")}/${thaiYear}`;
+
+  if (item.source === "benefit" && item.claimId) {
+    const statusNoteMap: Record<FinanceRequestStatus, string> = {
+      pending_fin: "ฝ่ายการเงินกำลังตรวจสอบรายการเบิกจ่าย",
+      approved_fin: "ฝ่ายการเงินอนุมัติแล้ว รอโอนเงินเข้าบัญชี",
+      success: "ฝ่ายการเงินโอนเงินเรียบร้อยแล้ว",
+      rejected_fin: "ฝ่ายการเงินปฏิเสธรายการเบิกจ่าย",
+    };
+
+    const actionAt = today.toISOString();
+    updateBenefitClaim(item.claimId, (c) => ({
+      ...c,
+      status: newStatus,
+      statusNote: customNote || statusNoteMap[newStatus],
+      disbursement: newStatus === "success" ? thaiSlashDate : null,
+      approvedAmount:
+        newStatus === "rejected_fin"
+          ? 0
+          : c.approvedAmount > 0
+            ? c.approvedAmount
+            : c.amountRequested,
+      details: { ...c.details, actionAt },
+    }));
+
+    return getLivePaymentRequests();
+  }
+
+  const customRequests = getCustomPaymentRequests();
+
+  const updated = customRequests.map((r) =>
+    r.id === item.id
+      ? {
+          ...r,
+          status: newStatus,
+          dueDate:
+            newStatus === "success"
+              ? r.dueDate.startsWith("จ่ายเมื่อ")
+                ? r.dueDate
+                : `จ่ายเมื่อ ${thaiSlashDate}`
+              : r.dueDate,
+        }
+      : r
+  );
+
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(updated));
+      notifyFinanceStoreUpdated();
+    } catch {
+      // ignore
+    }
+  }
+
+  return getLivePaymentRequests();
 }
 
 /**
  * เพิ่มคำขอจ่ายเงินใหม่
  */
 export function addPaymentRequest(item: Omit<PaymentRequestItem, "id">): PaymentRequestItem[] {
-  let customRequests: PaymentRequestItem[] = [];
-  if (typeof window !== "undefined") {
-    try {
-      const data = localStorage.getItem(STORAGE_KEYS.REQUESTS);
-      if (data) {
-        customRequests = JSON.parse(data);
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  if (customRequests.length === 0) {
-    customRequests = [...INITIAL_REQUESTS];
-  }
+  const customRequests = getCustomPaymentRequests();
 
   const newItem: PaymentRequestItem = {
     ...item,
@@ -258,6 +390,7 @@ export function addPaymentRequest(item: Omit<PaymentRequestItem, "id">): Payment
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(updated));
+      notifyFinanceStoreUpdated();
     } catch {
       // ignore
     }

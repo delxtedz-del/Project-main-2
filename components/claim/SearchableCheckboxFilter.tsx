@@ -24,7 +24,13 @@ export interface SearchableCheckboxFilterProps<T extends string = string> {
   searchPlaceholder?: string;
   ariaLabel?: string;
   placement?: "bottom start" | "bottom end";
+  selectionMode?: "multiple" | "single";
+  indicatorVariant?: "checkbox" | "radio";
+  clearable?: boolean;
+  searchable?: boolean;
   className?: string;
+  popoverClassName?: string;
+  dialogClassName?: string;
 }
 
 export function SearchableCheckboxFilter<T extends string = string>({
@@ -36,8 +42,18 @@ export function SearchableCheckboxFilter<T extends string = string>({
   searchPlaceholder = "ค้นหา...",
   ariaLabel,
   placement = "bottom start",
+  selectionMode = "multiple",
+  indicatorVariant,
+  clearable = true,
+  searchable = true,
   className,
+  popoverClassName,
+  dialogClassName,
 }: SearchableCheckboxFilterProps<T>) {
+  const isRadio =
+    indicatorVariant !== undefined
+      ? indicatorVariant === "radio"
+      : selectionMode === "single";
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -69,6 +85,19 @@ export function SearchableCheckboxFilter<T extends string = string>({
   };
 
   const toggleValue = (val: T) => {
+    if (selectionMode === "single") {
+      if (selectedSet.has(val)) {
+        if (clearable) {
+          onChange([]);
+        }
+      } else {
+        onChange([val]);
+      }
+      setIsOpen(false);
+      setSearchQuery("");
+      return;
+    }
+
     if (selectedSet.has(val)) {
       onChange(selectedValues.filter((v) => v !== val));
     } else {
@@ -86,6 +115,7 @@ export function SearchableCheckboxFilter<T extends string = string>({
 
   const hasSelection = selectedValues.length > 0;
   const isSingleSelection = selectedValues.length === 1;
+  const showClearButton = clearable && isSingleSelection;
 
   return (
     <div className="relative flex w-full items-center">
@@ -95,13 +125,13 @@ export function SearchableCheckboxFilter<T extends string = string>({
           className={cn(
             "group flex h-10.5 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-500 shadow-xs transition outline-none hover:border-anyprimary-green-700 hover:text-black focus:border-anyprimary-green-700 focus:ring-4 focus:ring-anyprimary-green-700/15",
             hasSelection && "font-medium text-black",
-            isSingleSelection && "pr-10",
+            showClearButton && "pr-10",
             className
           )}
         >
           <span className="truncate">{latestSelectedLabel}</span>
 
-          {!hasSelection && (
+          {!showClearButton && selectedValues.length <= 1 && (
             <ChevronDown className="size-4 shrink-0 text-gray-400 transition-transform group-data-[state=open]:rotate-180" />
           )}
 
@@ -112,30 +142,41 @@ export function SearchableCheckboxFilter<T extends string = string>({
           )}
         </AriaButton>
 
-        <Popover placement={placement} offset={6} className="z-50 outline-none">
-          <Dialog className="w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg outline-none">
+        <Popover
+          placement={placement}
+          offset={6}
+          className={cn("z-50 outline-none", popoverClassName)}
+        >
+          <Dialog
+            className={cn(
+              "w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg outline-none",
+              dialogClassName
+            )}
+          >
             {/* Search Input */}
-            <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
-              <Search className="size-4 shrink-0 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                autoFocus
-                className="w-full bg-transparent text-sm text-black placeholder:text-gray-400 outline-none rounded-lg!"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="ล้างคำค้นหา"
-                  onClick={() => setSearchQuery("")}
-                  className="flex size-4 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-                >
-                  <X className="size-3" />
-                </button>
-              )}
-            </div>
+            {searchable && (
+              <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
+                <Search className="size-4 shrink-0 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  autoFocus
+                  className="w-full bg-transparent text-sm text-black placeholder:text-gray-400 outline-none rounded-lg!"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="ล้างคำค้นหา"
+                    onClick={() => setSearchQuery("")}
+                    className="flex size-4 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Options List */}
             <div className="max-h-64 overflow-y-auto p-1.5">
@@ -154,9 +195,13 @@ export function SearchableCheckboxFilter<T extends string = string>({
                       onClick={() => toggleValue(opt.value)}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-black transition hover:bg-gray-100"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-anyprimary-green-700 bg-anyprimary-green-700 text-white">
-                        <Check className="size-3 stroke-[2.5]" />
-                      </span>
+                      {isRadio ? (
+                        <span className="size-4 shrink-0 rounded-full border-[5px] border-anyprimary-green-700 bg-white" />
+                      ) : (
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-anyprimary-green-700 bg-anyprimary-green-700 text-white">
+                          <Check className="size-3 stroke-[2.5]" />
+                        </span>
+                      )}
                       <span className="truncate">{opt.label}</span>
                     </button>
                   ))}
@@ -175,7 +220,12 @@ export function SearchableCheckboxFilter<T extends string = string>({
                       onClick={() => toggleValue(opt.value)}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-gray-300 bg-white" />
+                      <span
+                        className={cn(
+                          "flex size-4 shrink-0 items-center justify-center border border-gray-300 bg-white",
+                          isRadio ? "rounded-full" : "rounded-[5px]"
+                        )}
+                      />
                       <span className="truncate">{opt.label}</span>
                     </button>
                   ))}
@@ -192,7 +242,7 @@ export function SearchableCheckboxFilter<T extends string = string>({
         </Popover>
       </DialogTrigger>
 
-      {isSingleSelection && (
+      {showClearButton && (
         <button
           type="button"
           aria-label={`ล้างตัวกรอง${placeholder}`}

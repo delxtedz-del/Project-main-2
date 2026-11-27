@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { UserMinus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { checkLogin } from "@/utils/login";
+import { UserMinus } from "lucide-react";
+import { SearchInput } from "@/components/SearchInput";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -13,19 +16,20 @@ import { EmployeeCard } from "@/components/EmployeeCard";
 import {
   EmployeeDetailData,
   EmployeeDetailView,
-} from "@/components/EmployeeDetailView";
-import EmployeeModal from "@/components/EmployeeModal";
+} from "@/components/hr/EmployeeDetailView";
 
 const OLD_EMPLOYEES_STORAGE_KEY = "edbms-old-employees";
 
 export default function OldEmployeePage() {
+  const router = useRouter();
   const [employees, setEmployees] =
     useState<ExtendedEmployee[]>(mockOldEmployeesData);
+
+  useEffect(() => checkLogin(router, "/oldemployee"), [router]);
   const [hydrated, setHydrated] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEmployee, setSelectedEmployee] =
     useState<ExtendedEmployee | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // โหลดข้อมูลจาก localStorage
   useEffect(() => {
@@ -75,17 +79,7 @@ export default function OldEmployeePage() {
     });
   }, [employees, searchQuery]);
 
-  // จัดการการบันทึกเมื่อแก้ไขข้อมูลพนักงานผ่าน Modal
-  const handleSaveEmployee = (updatedData: Partial<ExtendedEmployee>) => {
-    if (!selectedEmployee) return;
-    const updated = { ...selectedEmployee, ...updatedData };
-    setSelectedEmployee(updated);
-    setEmployees((prev) =>
-      prev.map((emp) => (emp.id === updated.id ? updated : emp))
-    );
-  };
-
-  // อัปเดตข้อมูลพนักงานจาก EmployeeDetailView (เช่น เปลี่ยนรูป หรือ เพิ่มโปรเจกต์)
+  // อัปเดตข้อมูลพนักงานจาก EmployeeDetailView (เช่น เปลี่ยนรูป, แก้ไขข้อมูล หรือ เพิ่มโปรเจกต์)
   const handleUpdateEmployeeFromDetail = (updatedData: EmployeeDetailData) => {
     const updated = {
       ...selectedEmployee,
@@ -98,7 +92,7 @@ export default function OldEmployeePage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* ================= DETAIL VIEW (ตรงตาม Image 1 & Image 2) ================= */
         <div className="w-full">
@@ -130,7 +124,7 @@ export default function OldEmployeePage() {
           <EmployeeDetailView
             employee={selectedEmployee}
             isOldEmployee={true}
-            onEditClick={() => setIsEditModalOpen(true)}
+            mode="hr"
             onUpdateEmployee={handleUpdateEmployeeFromDetail}
           />
         </div>
@@ -146,7 +140,7 @@ export default function OldEmployeePage() {
                 </h1>
                 <UserMinus className="size-4 text-zinc-900" />
               </div>
-              <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+              <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
                 รายชื่อพนักงานเก่าที่เคยอยู่ในระบบ ({filteredEmployees.length} คน) - ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
               </p>
             </div>
@@ -160,21 +154,18 @@ export default function OldEmployeePage() {
 
           {/* แถบค้นหา */}
           <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
-            <div className="w-full max-w-[792px] h-11 px-2 flex items-center gap-2.5">
-              <Search className="size-5 text-teal-900 shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ... "
-                className="w-full bg-transparent text-lg font-normal text-zinc-800 placeholder-zinc-500 outline-none"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="ค้นหาชื่อ, รหัสพนักงาน, ตำแหน่ง, อีเมล..."
+              ariaLabel="ค้นหาพนักงานเก่า"
+              className="w-full max-w-198"
+            />
           </div>
 
           {/* รายการพนักงานเก่า: 3 คอลัมน์ Grid ตาม PDF screenshot */}
           {filteredEmployees.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center min-h-[300px] text-center">
+            <div className="w-full flex flex-col items-center justify-center min-h-75 text-center">
               <div className="size-16 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-400 mb-3">
                 <UserMinus className="size-8" />
               </div>
@@ -200,15 +191,6 @@ export default function OldEmployeePage() {
           )}
         </div>
       )}
-
-      {/* Edit Modal (ตรงตาม Image 3) */}
-      <EmployeeModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSave={handleSaveEmployee}
-        initialData={selectedEmployee}
-        defaultEmpCode={selectedEmployee?.empCode || "HR-001"}
-      />
     </div>
   );
 }

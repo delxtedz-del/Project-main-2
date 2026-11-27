@@ -22,25 +22,22 @@ import {
 import { Input } from "@/components/tailgrids/core/input";
 import { TextArea } from "@/components/tailgrids/core/text-area";
 import {
-  addBenefitClaim,
-  BENEFIT_POLICIES,
-  BenefitPolicy,
+  BenefitPolicyConfig,
   BenefitPolicyId,
   Benefits,
-  benefitsSort,
-  cancelBenefitClaim,
-  fetchBenefitsPolicy,
+  ClaimAsMode,
   generateNextClaimId,
-  getLiveBenefitsData,
 } from "@/data/benefit";
 import {
   BenefitQuotaInfo,
   getEmployeeQuotasFast,
   syncEmployeeYearlyQuota,
 } from "@/data/benefitQuota";
-import { employees } from "@/data/employee";
-import { User } from "@/data/Login";
+import { DEPARTMENT_HEAD_LEVEL, employees } from "@/data/employees";
+import { User, users } from "@/data/Login";
+import { useBenefitClaims, useBenefitPolicies } from "@/hooks/useBenefitsStore";
 import { cn } from "@/utils/cn";
+import { checkLogin, getCredential } from "@/utils/login";
 import { CalendarDate, getLocalTimeZone, today } from "@internationalized/date";
 import {
   AlertTriangle,
@@ -50,17 +47,24 @@ import {
   FileText,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChangeEvent,
   DragEvent,
   FormEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
-const SUPERVISOR_LEVELS = [4, 8, 12, 13, 14, 18, 22];
+const SUPERVISOR_LEVELS: number[] = Array.from(
+  new Set(
+    Object.values(DEPARTMENT_HEAD_LEVEL).flatMap((level) =>
+      Array.isArray(level) ? level : [level]
+    )
+  )
+);
 
 const DEFAULT_USER: User = {
   empCode: "CS-001",
@@ -85,9 +89,6 @@ const CLAIM_MOCK_CONFIG = {
 
 const MAX_FILE_SIZE_BYTES = CLAIM_MOCK_CONFIG.maxFileSizeMB * 1024 * 1024;
 const ACCEPTED_FILE_ATTR = CLAIM_MOCK_CONFIG.allowedFileExtensions.join(",");
-
-const FAMILY_RELATIONS = ["บิดา", "มารดา", "คู่สมรส", "บุตร"];
-const BIRTH_FAMILY_RELATIONS = ["คู่สมรส", "บุตร"];
 
 const ATTACHMENT_LABELS: Record<string, string> = {
   "BEN-01": "รูปถ่ายความเสียหาย / หลักฐานที่อยู่",
@@ -133,9 +134,7 @@ const LIGHT_INPUT_CLASS =
   "w-full bg-white text-sm text-black placeholder:text-gray-400 border-gray-400 hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 focus:ring-anyprimary-green-700/15 disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-300";
 
 const ERROR_INPUT_CLASS =
-  "!border-red-500 !ring-2 !ring-red-500/15 focus:!border-red-500 focus:!ring-red-500/20";
-
-type ClaimAsMode = "self" | "family" | "employee";
+  "border-red-500! ring-2! ring-red-500/15! focus:border-red-500! focus:ring-red-500/20!";
 
 interface UploadedFileItem {
   name: string;
@@ -168,14 +167,13 @@ function getDraftStorageKey(empCode: string) {
 export default function ClaimPage() {
   const router = useRouter();
 
-  // User & quota states
+  useEffect(() => checkLogin(router, "/claim"), [router]);
+
+  // User & store states (sync สดกับ HR & Dashboard)
   const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
   const [isSupervisor, setIsSupervisor] = useState<boolean>(false);
-  const [policies, setPolicies] = useState<BenefitPolicy[]>(BENEFIT_POLICIES);
-  const [userBenefits, setUserBenefits] = useState<Benefits[]>([]);
-  const [employeeClaimsCache, setEmployeeClaimsCache] = useState<
-    Record<string, Benefits[]>
-  >({});
+  const { currentlyAvailablePolicies: policies } = useBenefitPolicies();
+  const { allClaims, addClaim, removeClaim } = useBenefitClaims();
   const [quotaVersion, setQuotaVersion] = useState<number>(0);
   const [draftLoaded, setDraftLoaded] = useState<boolean>(false);
 
@@ -186,7 +184,9 @@ export default function ClaimPage() {
   const [benefitSearchText, setBenefitSearchText] = useState<string>("");
   const [claimAs, setClaimAs] = useState<ClaimAsMode>("self");
   const [selectedFamilyMember, setSelectedFamilyMember] = useState<string>("");
+  const [familySearchText, setFamilySearchText] = useState<string>("");
   const [selectedEmployeeCode, setSelectedEmployeeCode] = useState<string>("");
+  const [employeeSearchText, setEmployeeSearchText] = useState<string>("");
 
   const [documentDate, setDocumentDate] = useState<string>("");
 
@@ -214,6 +214,18 @@ export default function ClaimPage() {
   const [modalType, setModalType] = useState<ClaimModalType>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState<string>("");
   const [submittedClaim, setSubmittedClaim] = useState<Benefits | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname !== "/claim") {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+    }
+    return () => {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+    };
+  }, [pathname]);
 
   const [maxSelectableDate, setMaxSelectableDate] = useState<
     CalendarDate | undefined
@@ -227,8 +239,48 @@ export default function ClaimPage() {
       setMaxSelectableDate(today(getLocalTimeZone()));
       let parsedUser: User = DEFAULT_USER;
       try {
-        const rawUser = localStorage.getItem("currentUser");
-        if (rawUser) parsedUser = JSON.parse(rawUser) as User;
+        const credential = getCredential();
+        if (credential) {
+          const matchedUser = users.find(
+            (u) =>
+              u.empCode === credential.empCode ||
+              u.email.toLowerCase() === credential.email.toLowerCase()
+          );
+          if (matchedUser) {
+            parsedUser = matchedUser;
+          } else {
+            const matchedEmp = employees.find(
+              (e) => e.empCode === credential.empCode
+            );
+            parsedUser = {
+              empCode: credential.empCode,
+              email: credential.email,
+              password: "",
+              role: credential.role,
+              level: matchedEmp?.systemRoleLevel ?? 1,
+            };
+          }
+        } else {
+          const rawUser = localStorage.getItem("currentUser");
+          if (rawUser) {
+            const stored = JSON.parse(rawUser) as Partial<User>;
+            const matchedUser = users.find(
+              (u) =>
+                (stored.empCode && u.empCode === stored.empCode) ||
+                (stored.email &&
+                  u.email.toLowerCase() === stored.email.toLowerCase())
+            );
+            if (matchedUser) {
+              parsedUser = matchedUser;
+            } else if (stored.empCode) {
+              parsedUser = {
+                ...DEFAULT_USER,
+                ...stored,
+                level: Number(stored.level ?? 1),
+              };
+            }
+          }
+        }
       } catch {
         parsedUser = DEFAULT_USER;
       }
@@ -236,12 +288,6 @@ export default function ClaimPage() {
       if (!active) return;
       setCurrentUser(parsedUser);
       setIsSupervisor(SUPERVISOR_LEVELS.includes(parsedUser.level));
-
-      // โหลดข้อมูลคำขอที่มีอยู่ทันที (ไม่ต้องรอ delay)
-      const initialClaims = getLiveBenefitsData().filter(
-        (item) => item.empCode === parsedUser.empCode
-      );
-      setUserBenefits(initialClaims);
 
       // คืนค่าแบบร่างที่กรอกค้างไว้ (ถ้ามี)
       try {
@@ -275,15 +321,6 @@ export default function ClaimPage() {
         // ignore invalid draft JSON
       } finally {
         if (active) setDraftLoaded(true);
-      }
-
-      try {
-        const fetchedPolicies = await fetchBenefitsPolicy();
-        if (active && Array.isArray(fetchedPolicies)) {
-          setPolicies(fetchedPolicies);
-        }
-      } catch {
-        // fallback to BENEFIT_POLICIES
       }
     };
 
@@ -349,42 +386,33 @@ export default function ClaimPage() {
     files,
   ]);
 
-  // Load target employee claims when supervisor claims on behalf of an employee
-  useEffect(() => {
-    let active = true;
-    if (!isSupervisor || claimAs !== "employee" || !selectedEmployeeCode) {
-      return;
-    }
-
-    benefitsSort(selectedEmployeeCode)
-      .then((remoteClaims) => {
-        if (!active || !Array.isArray(remoteClaims)) return;
-        setEmployeeClaimsCache((prev) => ({
-          ...prev,
-          [selectedEmployeeCode]: remoteClaims,
-        }));
-      })
-      .catch(() => {
-        // already using getLiveBenefitsData fallback
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isSupervisor, claimAs, selectedEmployeeCode]);
-
   const activeEmpCode =
     isSupervisor && claimAs === "employee" && selectedEmployeeCode
       ? selectedEmployeeCode
       : currentUser.empCode;
 
-  const activeClaims =
-    isSupervisor && claimAs === "employee" && selectedEmployeeCode
-      ? (employeeClaimsCache[selectedEmployeeCode] ??
-        getLiveBenefitsData().filter(
-          (item) => item.empCode === selectedEmployeeCode
-        ))
-      : userBenefits;
+  const activeClaims = useMemo(
+    () => allClaims.filter((item) => item.empCode === activeEmpCode),
+    [allClaims, activeEmpCode]
+  );
+
+  const activeEmployee = useMemo(
+    () => employees.find((emp) => emp.empCode === activeEmpCode) ?? null,
+    [activeEmpCode]
+  );
+
+  const eligibleBirthPartner = useMemo(() => {
+    if (!activeEmployee?.empFamily?.partner) return null;
+    return (
+      activeEmployee.empFamily.partner.find(
+        (p) => p.gender === "female" && p.isLegallyMarried === true
+      ) ?? null
+    );
+  }, [activeEmployee]);
+
+  const canClaimBirthSelf = activeEmployee?.gender === "female";
+  const canClaimBirthFamily = Boolean(eligibleBirthPartner);
+  const isBirthBenefitEligible = canClaimBirthSelf || canClaimBirthFamily;
 
   // ใช้ค่าโควต้าปีปัจจุบันจาก localStorage ทันที (ไม่ต้องคำนวณใหม่ทุกรอบ)
   const quotaList = useMemo(() => {
@@ -399,13 +427,27 @@ export default function ClaimPage() {
   }, [activeEmpCode, policies, activeClaims, quotaVersion]);
 
   const availableQuotas = useMemo(
-    () => quotaList.filter((q) => !q.isExhausted),
-    [quotaList]
+    () =>
+      quotaList.filter(
+        (q) => !q.isExhausted && !(q.policy.id === "BEN-06" && !isBirthBenefitEligible)
+      ),
+    [quotaList, isBirthBenefitEligible]
   );
 
   const exhaustedQuotas = useMemo(
-    () => quotaList.filter((q) => q.isExhausted),
-    [quotaList]
+    () =>
+      quotaList.filter(
+        (q) => q.isExhausted && !(q.policy.id === "BEN-06" && !isBirthBenefitEligible)
+      ),
+    [quotaList, isBirthBenefitEligible]
+  );
+
+  const unavailableQuotas = useMemo(
+    () =>
+      quotaList.filter(
+        (q) => q.policy.id === "BEN-06" && !isBirthBenefitEligible
+      ),
+    [quotaList, isBirthBenefitEligible]
   );
 
   const selectedQuota: BenefitQuotaInfo | null = useMemo(
@@ -413,7 +455,15 @@ export default function ClaimPage() {
     [quotaList, selectedPolicyId]
   );
 
-  const selectedPolicy = selectedQuota?.policy ?? null;
+  const selectedPolicy: BenefitPolicyConfig | null = useMemo(
+    () => policies.find((p) => p.id === selectedPolicyId) ?? null,
+    [policies, selectedPolicyId]
+  );
+
+  const latestPolicyNameRef = useRef<string>("");
+  useEffect(() => {
+    latestPolicyNameRef.current = selectedPolicy?.name ?? "";
+  }, [selectedPolicy?.name]);
 
   const clearDraftFromStorage = () => {
     try {
@@ -439,6 +489,7 @@ export default function ClaimPage() {
 
     const policy = policies.find((p) => p.id === newId);
     if (!policy) {
+      latestPolicyNameRef.current = "";
       setBenefitSearchText("");
       setClaimAs("self");
       setAmountInput("");
@@ -446,19 +497,47 @@ export default function ClaimPage() {
       return;
     }
 
+    latestPolicyNameRef.current = policy.name;
     setBenefitSearchText(policy.name);
 
-    if (newId === "BEN-03" || newId === "BEN-07") {
-      setClaimAs("family");
-    } else {
+    // เลือกค่าเริ่มต้นของ "เบิกในฐานะ" ตามที่ HR ติ๊กเปิดไว้ในนโยบาย
+    const allowedModes =
+      policy.allowedClaimAs && policy.allowedClaimAs.length > 0
+        ? policy.allowedClaimAs
+        : (["self"] as ClaimAsMode[]);
+
+    if (newId === "BEN-06") {
+      if (allowedModes.includes("self") && canClaimBirthSelf) {
+        setClaimAs("self");
+      } else if (
+        allowedModes.includes("family") &&
+        canClaimBirthFamily &&
+        eligibleBirthPartner
+      ) {
+        setClaimAs("family");
+        setSelectedFamilyMember(eligibleBirthPartner.name);
+      } else if (allowedModes.includes("employee") && isSupervisor) {
+        setClaimAs("employee");
+      } else {
+        setClaimAs(allowedModes[0]);
+      }
+    } else if (allowedModes.includes("self")) {
       setClaimAs("self");
+    } else if (allowedModes.includes("family")) {
+      setClaimAs("family");
+    } else if (allowedModes.includes("employee") && isSupervisor) {
+      setClaimAs("employee");
+    } else {
+      setClaimAs(allowedModes[0]);
     }
 
     if (policy.subLimits && policy.subLimits.length > 0) {
       setSelectedSubLimitLabel(policy.subLimits[0].label);
       setAmountInput("");
     } else if (newId === "BEN-06" || newId === "BEN-07") {
-      setAmountInput("10000");
+      const fixedAmt =
+        typeof policy.maxAmount === "number" ? policy.maxAmount : 10000;
+      setAmountInput(String(fixedAmt));
       setSelectedSubLimitLabel("");
     } else if (newId === "BEN-01" && Array.isArray(policy.maxAmount)) {
       setFloodLevel(1);
@@ -558,7 +637,12 @@ export default function ClaimPage() {
   const isFixedAmount =
     selectedPolicy?.id === "BEN-06" || selectedPolicy?.id === "BEN-07";
 
-  const numericAmount = isFixedAmount ? 10000 : Number(amountInput);
+  const fixedAmountValue =
+    typeof selectedPolicy?.maxAmount === "number"
+      ? selectedPolicy.maxAmount
+      : 10000;
+
+  const numericAmount = isFixedAmount ? fixedAmountValue : Number(amountInput);
 
   const isPolicyInvalid = hasSubmitted && !selectedPolicyId;
   const isFamilyInvalid =
@@ -605,6 +689,11 @@ export default function ClaimPage() {
 
     if (selectedQuota?.isExhausted) {
       setFormError("สวัสดิการนี้ใช้สิทธิ์ครบแล้ว ไม่สามารถยื่นเบิกเพิ่มได้");
+      return;
+    }
+
+    if (selectedPolicy.id === "BEN-06" && !isBirthBenefitEligible) {
+      setFormError("คุณไม่เข้าเงื่อนไขในการเบิกสวัสดิการนี้");
       return;
     }
 
@@ -703,7 +792,11 @@ export default function ClaimPage() {
       statusNote: `พนักงานต้องนำส่งใบเสร็จตัวจริงให้ HR ภายในวันที่ ${CLAIM_MOCK_CONFIG.docDeadlineDay}`,
       details: {
         reason: reason.trim() || "-",
+        position: targetEmployee?.position,
+        departmentName: targetEmployee?.department,
+        phone: targetEmployee?.phone,
         documentDate: formatThaiDate(documentDate),
+        receiptDate: formatThaiDate(documentDate),
         ...(selectedFamilyMember
           ? { familyMemberName: selectedFamilyMember }
           : {}),
@@ -727,22 +820,13 @@ export default function ClaimPage() {
       disbursement: null,
     };
 
-    const updatedEmpClaims = addBenefitClaim(newClaim);
+    const updatedEmpClaims = addClaim(newClaim);
     syncEmployeeYearlyQuota(
       newClaim.empCode,
       CLAIM_MOCK_CONFIG.fiscalYear,
       policies,
       updatedEmpClaims
     );
-
-    if (newClaim.empCode === currentUser.empCode) {
-      setUserBenefits(updatedEmpClaims);
-    } else {
-      setEmployeeClaimsCache((prev) => ({
-        ...prev,
-        [newClaim.empCode]: updatedEmpClaims,
-      }));
-    }
 
     setQuotaVersion((v) => v + 1);
     clearDraftFromStorage();
@@ -754,7 +838,7 @@ export default function ClaimPage() {
   const handleConfirmCancelClaim = () => {
     if (!submittedClaim || deleteConfirmText.trim() !== "ยืนยัน") return;
 
-    const updatedEmpClaims = cancelBenefitClaim(
+    const updatedEmpClaims = removeClaim(
       submittedClaim.claimId,
       submittedClaim.empCode
     );
@@ -764,15 +848,6 @@ export default function ClaimPage() {
       policies,
       updatedEmpClaims
     );
-
-    if (submittedClaim.empCode === currentUser.empCode) {
-      setUserBenefits(updatedEmpClaims);
-    } else {
-      setEmployeeClaimsCache((prev) => ({
-        ...prev,
-        [submittedClaim.empCode]: updatedEmpClaims,
-      }));
-    }
 
     setQuotaVersion((v) => v + 1);
     setDeleteConfirmText("");
@@ -785,6 +860,11 @@ export default function ClaimPage() {
     if (!submittedClaim && selectedPolicyId) {
       setModalType("unsaved_back");
       return;
+    }
+    if (submittedClaim) {
+      setSubmittedClaim(null);
+      setHasSubmitted(false);
+      resetFormFields("");
     }
     router.push("/dashboard");
   };
@@ -802,24 +882,101 @@ export default function ClaimPage() {
     setDeleteConfirmText("");
   };
 
-  const showClaimAsSection =
-    isSupervisor ||
-    selectedPolicy?.id === "BEN-03" ||
-    selectedPolicy?.id === "BEN-06" ||
-    selectedPolicy?.id === "BEN-07";
+  const allowedClaimModes = selectedPolicy?.allowedClaimAs ?? ["self"];
 
   const showSelfOption =
-    selectedPolicy?.id !== "BEN-03" && selectedPolicy?.id !== "BEN-07";
+    selectedPolicy?.id === "BEN-06"
+      ? allowedClaimModes.includes("self") && canClaimBirthSelf
+      : allowedClaimModes.includes("self");
 
   const showFamilyOption =
-    selectedPolicy?.id === "BEN-03" ||
-    selectedPolicy?.id === "BEN-06" ||
-    selectedPolicy?.id === "BEN-07";
-
-  const familyRelationOptions =
     selectedPolicy?.id === "BEN-06"
-      ? BIRTH_FAMILY_RELATIONS
-      : FAMILY_RELATIONS;
+      ? allowedClaimModes.includes("family") && canClaimBirthFamily
+      : allowedClaimModes.includes("family");
+
+  const showEmployeeOption =
+    allowedClaimModes.includes("employee") && isSupervisor;
+
+  const visibleClaimAsCount =
+    Number(showSelfOption) +
+    Number(showFamilyOption) +
+    Number(showEmployeeOption);
+
+  const showClaimAsSection =
+    Boolean(selectedPolicy) &&
+    (visibleClaimAsCount > 1 || showFamilyOption || showEmployeeOption);
+
+  const familyMemberOptions = useMemo(() => {
+    const family = activeEmployee?.empFamily;
+    if (!family) return [];
+
+    const groups: Array<{
+      members: Array<{ id: string; name: string }>;
+      relation: string;
+    }> = [
+      { members: family.father ?? [], relation: "บิดา" },
+      { members: family.mother ?? [], relation: "มารดา" },
+      { members: family.partner ?? [], relation: "คู่สมรส" },
+      { members: family.children ?? [], relation: "บุตร" },
+    ];
+
+    return groups.flatMap(({ members, relation }) =>
+      members.map((member) => ({
+        id: member.id,
+        label: `${member.name} (${relation})`,
+        value: `${member.name} (${relation})`,
+      }))
+    );
+  }, [activeEmployee]);
+
+  const employeeOptions = useMemo(() => {
+    const currentEmp = employees.find((e) => e.empCode === currentUser.empCode);
+    const userRoleMap = new Map(users.map((u) => [u.empCode, u.role]));
+
+    return employees.filter((emp) => {
+      if (selectedPolicy?.id === "BEN-06" && emp.gender !== "female") {
+        return false;
+      }
+
+      const empRole = userRoleMap.get(emp.empCode);
+      if (currentUser.role && empRole && empRole !== currentUser.role) {
+        return false;
+      }
+
+      if (currentEmp?.department && emp.department !== currentEmp.department) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [selectedPolicy?.id, currentUser.empCode, currentUser.role]);
+
+  const selectedFamilyLabel = useMemo(
+    () =>
+      familyMemberOptions.find((m) => m.value === selectedFamilyMember)?.label ??
+      selectedFamilyMember,
+    [familyMemberOptions, selectedFamilyMember]
+  );
+
+  const selectedEmployeeLabel = useMemo(() => {
+    if (!selectedEmployeeCode) return "";
+    const emp = employees.find((e) => e.empCode === selectedEmployeeCode);
+    return emp ? `${emp.empCode} - ${emp.name}` : selectedEmployeeCode;
+  }, [selectedEmployeeCode]);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setFamilySearchText(selectedFamilyLabel);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [selectedFamilyLabel]);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setEmployeeSearchText(selectedEmployeeLabel);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [selectedEmployeeLabel]);
 
   const employeeDropdownPlaceholder =
     selectedPolicy?.id === "BEN-03" || selectedPolicy?.id === "BEN-06"
@@ -831,7 +988,10 @@ export default function ClaimPage() {
     "วันที่ตามใบเสร็จ *";
 
   const attachmentLabel =
-    (selectedPolicy && ATTACHMENT_LABELS[selectedPolicy.id]) || "ใบเสร็จ";
+    selectedPolicy?.attachmentLabel ||
+    (selectedPolicy && ATTACHMENT_LABELS[selectedPolicy.id]) ||
+    selectedPolicy?.requiredDocsList?.[0] ||
+    "ใบเสร็จ";
 
   const renderAmountBlock = () => {
     if (!selectedPolicy) return null;
@@ -845,11 +1005,14 @@ export default function ClaimPage() {
           <Input
             type="text"
             readOnly
-            value="10,000.00 บาท (คงที่ตามเกณฑ์)"
+            value={`${fixedAmountValue.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })} บาท (คงที่ตามเกณฑ์)`}
             className="w-full border-gray-300 bg-gray-100 text-sm font-medium text-gray-600 focus:ring-0"
           />
           <p className="mt-1.5 text-xs text-black/55">
-            วงเงิน 10,000 บาท/ครั้ง
+            วงเงิน {fixedAmountValue.toLocaleString("en-US")} บาท/ครั้ง
           </p>
         </div>
       );
@@ -991,8 +1154,9 @@ export default function ClaimPage() {
           </span>
         </div>
         <p className="mt-1.5 text-xs text-black/55">
-          {selectedPolicy.id === "BEN-02"
-            ? `ระบุยอดส่วนเกินจากประกันที่จ่ายจริงตามใบเสร็จ สูงสุดไม่เกิน 1,000 บาท/ครั้ง (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
+          {selectedPolicy.id === "BEN-02" &&
+          typeof selectedPolicy.maxAmount === "number"
+            ? `ระบุยอดส่วนเกินจากประกันที่จ่ายจริงตามใบเสร็จ สูงสุดไม่เกิน ${selectedPolicy.maxAmount.toLocaleString("en-US")} บาท/ครั้ง (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
             : typeof selectedPolicy.maxAmount === "number"
               ? `วงเงินสูงสุดไม่เกิน ${selectedPolicy.maxAmount.toLocaleString("en-US")} บาท (คงเหลือ ${selectedQuota?.remainingLabel ?? "-"})`
               : `ระบุยอดเงินตามใบเสร็จจริง (คงเหลือ ${selectedQuota?.remainingLabel ?? "1 ครั้ง/ปี"})`}
@@ -1056,12 +1220,19 @@ export default function ClaimPage() {
           docDeadlineDay={CLAIM_MOCK_CONFIG.docDeadlineDay}
           docDeadlineDateText={CLAIM_MOCK_CONFIG.docDeadlineDateText}
           requiredDocs={
+            policies.find((p) => p.id === submittedClaim.benefitId)
+              ?.requiredDocsList ??
             REQUIRED_DOCS[submittedClaim.benefitId] ?? [
               "ใบเสร็จรับเงินฉบับจริง",
               "สำเนาบัตรพนักงาน",
             ]
           }
-          onGoHome={() => router.push("/dashboard")}
+          onGoHome={() => {
+            setSubmittedClaim(null);
+            setHasSubmitted(false);
+            resetFormFields("");
+            router.push("/dashboard");
+          }}
           onRequestCancel={() => {
             setDeleteConfirmText("");
             setModalType("confirm_delete");
@@ -1093,12 +1264,13 @@ export default function ClaimPage() {
                 value={selectedPolicyId || null}
                 inputValue={benefitSearchText}
                 onInputChange={setBenefitSearchText}
-                onChange={(key) =>
-                  resetFormFields((key as BenefitPolicyId) || "")
-                }
+                onChange={(key) => {
+                  if (!key) return;
+                  resetFormFields(key as BenefitPolicyId);
+                }}
                 onOpenChange={(isOpen) => {
                   if (!isOpen) {
-                    setBenefitSearchText(selectedPolicy?.name ?? "");
+                    setBenefitSearchText(latestPolicyNameRef.current);
                   }
                 }}
                 defaultFilter={(textValue, filterValue) => {
@@ -1113,17 +1285,18 @@ export default function ClaimPage() {
               >
                 <ComboboxInputWrapper
                   className={cn(
-                    "min-h-11 cursor-pointer rounded-lg border border-gray-400 bg-white transition",
+                    "min-h-11 cursor-pointer rounded-lg border border-gray-400 bg-white transition outline-none",
                     "hover:border-anyprimary-green-700 hover:bg-emerald-50/20",
-                    "focus-within:border-anyprimary-green-700 focus-within:ring-4 focus-within:ring-anyprimary-green-700/15",
+                    "focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
                     isPolicyInvalid && ERROR_INPUT_CLASS
                   )}
                 >
                   <ComboboxInput
                     placeholder="[ กรุณาเลือก ]"
-                    className="min-h-11 cursor-pointer pr-10 pl-3.5 text-sm font-normal text-black placeholder:text-gray-400"
+                    style={{ outline: "none", boxShadow: "none" }}
+                    className="min-h-11 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
                   />
-                  <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 hover:text-black data-focused:text-black" />
+                  <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
                 </ComboboxInputWrapper>
 
                 <ComboboxContent
@@ -1180,6 +1353,32 @@ export default function ClaimPage() {
                         ))}
                       </ComboboxSection>
                     )}
+
+                    {unavailableQuotas.length > 0 && (
+                      <ComboboxSection>
+                        <ComboboxHeader className="px-3 py-2">
+                          <div className="flex items-center gap-3 text-xs font-medium text-gray-500">
+                            <div className="h-px flex-1 border-t border-dashed border-gray-300" />
+                            <span>ไม่สามารถใช้ได้</span>
+                            <div className="h-px flex-1 border-t border-dashed border-gray-300" />
+                          </div>
+                        </ComboboxHeader>
+                        {unavailableQuotas.map((q) => (
+                          <ComboboxItem
+                            key={q.policy.id}
+                            id={q.policy.id}
+                            isDisabled
+                            textValue={q.policy.name}
+                            className="rounded-md py-2 pr-3 pl-8 text-sm font-normal text-gray-400 data-disabled:text-gray-400"
+                          >
+                            <div className="flex w-full items-center justify-between gap-4">
+                              <span className="truncate">{q.policy.name}</span>
+                              <span className="shrink-0">ไม่สามารถใช้ได้</span>
+                            </div>
+                          </ComboboxItem>
+                        ))}
+                      </ComboboxSection>
+                    )}
                   </ComboboxList>
 
                   <ComboboxEmpty className="py-5 text-sm text-gray-500">
@@ -1220,33 +1419,106 @@ export default function ClaimPage() {
                           type="radio"
                           name="claimAs"
                           checked={claimAs === "family"}
-                          onChange={() => setClaimAs("family")}
+                          onChange={() => {
+                            setClaimAs("family");
+                            if (
+                              selectedPolicy?.id === "BEN-06" &&
+                              eligibleBirthPartner
+                            ) {
+                              setSelectedFamilyMember(
+                                eligibleBirthPartner.name
+                              );
+                            }
+                          }}
                           className="size-4 accent-anyprimary-green-700"
                         />
                         <span>ครอบครัว</span>
                       </label>
-                      <select
-                        disabled={claimAs !== "family"}
-                        value={selectedFamilyMember}
-                        onChange={(e) =>
-                          setSelectedFamilyMember(e.target.value)
-                        }
-                        className={cn(
-                          "min-w-55 flex-1 cursor-pointer rounded-lg border border-gray-400 bg-white px-3 py-2 text-sm text-black transition outline-none hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400",
-                          isFamilyInvalid && ERROR_INPUT_CLASS
-                        )}
-                      >
-                        <option value="">[ กรุณาเลือกบุคคลในครอบครัว ]</option>
-                        {familyRelationOptions.map((rel) => (
-                          <option key={rel} value={rel}>
-                            {rel}
-                          </option>
-                        ))}
-                      </select>
+                      {selectedPolicy?.id === "BEN-06" &&
+                      eligibleBirthPartner ? (
+                        <input
+                          type="text"
+                          readOnly
+                          disabled={claimAs !== "family"}
+                          value={eligibleBirthPartner.name}
+                          className="min-w-55 flex-1 cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 outline-none disabled:text-gray-400"
+                        />
+                      ) : (
+                        <div className="min-w-55 flex-1">
+                          <Combobox
+                            aria-label="เลือกบุคคลในครอบครัว"
+                            isDisabled={claimAs !== "family"}
+                            value={selectedFamilyMember || null}
+                            inputValue={familySearchText}
+                            onInputChange={setFamilySearchText}
+                            onChange={(key) => {
+                              setSelectedFamilyMember((key as string) || "");
+                              if (document.activeElement instanceof HTMLElement) {
+                                document.activeElement.blur();
+                              }
+                            }}
+                            onOpenChange={(isOpen) => {
+                              if (!isOpen) {
+                                setFamilySearchText(selectedFamilyLabel);
+                              }
+                            }}
+                            defaultFilter={(textValue, filterValue) => {
+                              if (
+                                !filterValue ||
+                                filterValue === selectedFamilyLabel
+                              ) {
+                                return true;
+                              }
+                              return textValue
+                                .toLowerCase()
+                                .includes(filterValue.toLowerCase());
+                            }}
+                            className="gap-0"
+                          >
+                            <ComboboxInputWrapper
+                              className={cn(
+                                "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
+                                claimAs !== "family"
+                                  ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
+                                  : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
+                                isFamilyInvalid && ERROR_INPUT_CLASS
+                              )}
+                            >
+                              <ComboboxInput
+                                placeholder="[ กรุณาเลือกบุคคลในครอบครัว ]"
+                                style={{ outline: "none", boxShadow: "none" }}
+                                className="min-h-10.5 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:text-gray-400"
+                              />
+                              <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+                            </ComboboxInputWrapper>
+
+                            <ComboboxContent
+                              offset={6}
+                              className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+                            >
+                              <ComboboxList className="max-h-64 overflow-y-auto p-1.5">
+                                {familyMemberOptions.map((member) => (
+                                  <ComboboxItem
+                                    key={member.id}
+                                    id={member.value}
+                                    textValue={member.label}
+                                    className="rounded-lg py-2 pr-3 pl-8 text-sm font-normal text-gray-900 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                                  >
+                                    {member.label}
+                                  </ComboboxItem>
+                                ))}
+                              </ComboboxList>
+                              <ComboboxEmpty className="py-4 text-sm text-gray-500">
+                                ไม่พบข้อมูลบุคคลในครอบครัว
+                              </ComboboxEmpty>
+                            </ComboboxContent>
+                          </Combobox>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {isSupervisor && (
+                  {showEmployeeOption && (
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="flex min-w-24 cursor-pointer items-center gap-2.5 text-sm text-black">
                         <input
@@ -1258,24 +1530,79 @@ export default function ClaimPage() {
                         />
                         <span>พนักงาน</span>
                       </label>
-                      <select
-                        disabled={claimAs !== "employee"}
-                        value={selectedEmployeeCode}
-                        onChange={(e) =>
-                          setSelectedEmployeeCode(e.target.value)
-                        }
-                        className={cn(
-                          "min-w-55 flex-1 cursor-pointer rounded-lg border border-gray-400 bg-white px-3 py-2 text-sm text-black transition outline-none hover:border-anyprimary-green-700 focus:border-anyprimary-green-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400",
-                          isEmployeeInvalid && ERROR_INPUT_CLASS
-                        )}
-                      >
-                        <option value="">{employeeDropdownPlaceholder}</option>
-                        {employees.map((emp) => (
-                          <option key={emp.empCode} value={emp.empCode}>
-                            {emp.empCode} - {emp.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="min-w-55 flex-1">
+                        <Combobox
+                          aria-label="เลือกพนักงาน"
+                          isDisabled={claimAs !== "employee"}
+                          value={selectedEmployeeCode || null}
+                          inputValue={employeeSearchText}
+                          onInputChange={setEmployeeSearchText}
+                          onChange={(key) => {
+                            setSelectedEmployeeCode((key as string) || "");
+                            if (document.activeElement instanceof HTMLElement) {
+                              document.activeElement.blur();
+                            }
+                          }}
+                          onOpenChange={(isOpen) => {
+                            if (!isOpen) {
+                              setEmployeeSearchText(selectedEmployeeLabel);
+                            }
+                          }}
+                          defaultFilter={(textValue, filterValue) => {
+                            if (
+                              !filterValue ||
+                              filterValue === selectedEmployeeLabel
+                            ) {
+                              return true;
+                            }
+                            return textValue
+                              .toLowerCase()
+                              .includes(filterValue.toLowerCase());
+                          }}
+                          className="gap-0"
+                        >
+                          <ComboboxInputWrapper
+                            className={cn(
+                              "min-h-10.5 rounded-lg border border-gray-400 bg-white transition outline-none",
+                              claimAs !== "employee"
+                                ? "cursor-not-allowed border-gray-300 bg-gray-100 hover:border-gray-300 hover:bg-gray-100"
+                                : "cursor-pointer hover:border-anyprimary-green-700 hover:bg-emerald-50/20 focus-within:border-anyprimary-green-700! focus-within:ring-4! focus-within:ring-anyprimary-green-700/15!",
+                              isEmployeeInvalid && ERROR_INPUT_CLASS
+                            )}
+                          >
+                            <ComboboxInput
+                              placeholder={employeeDropdownPlaceholder}
+                              style={{ outline: "none", boxShadow: "none" }}
+                              className="min-h-10.5 cursor-pointer rounded-lg pr-10 pl-3.5 text-sm font-normal text-black outline-none placeholder:text-gray-400 focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:text-gray-400"
+                            />
+                            <ComboboxTrigger className="z-10 cursor-pointer text-gray-500 outline-none hover:text-black focus:outline-none focus-visible:outline-none data-focused:text-black" />
+                          </ComboboxInputWrapper>
+
+                          <ComboboxContent
+                            offset={6}
+                            className="z-50 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+                          >
+                            <ComboboxList className="max-h-64 overflow-y-auto p-1.5">
+                              {employeeOptions.map((emp) => {
+                                const label = `${emp.empCode} - ${emp.name}`;
+                                return (
+                                  <ComboboxItem
+                                    key={emp.empCode}
+                                    id={emp.empCode}
+                                    textValue={label}
+                                    className="rounded-lg py-2 pr-3 pl-8 text-sm font-normal text-gray-900 hover:bg-emerald-50/70 focus:bg-emerald-50/70 focus:text-black"
+                                  >
+                                    {label}
+                                  </ComboboxItem>
+                                );
+                              })}
+                            </ComboboxList>
+                            <ComboboxEmpty className="py-4 text-sm text-gray-500">
+                              ไม่พบข้อมูลพนักงาน
+                            </ComboboxEmpty>
+                          </ComboboxContent>
+                        </Combobox>
+                      </div>
                     </div>
                   )}
                 </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { Suspense, useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { updateUserPassword } from "@/data/Login";
@@ -12,7 +12,7 @@ type AuthResponse = {
   devOtp?: string;
 };
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "Email@Enterprise.com";
@@ -175,7 +175,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
     <div className="h-screen w-screen flex bg-[#fafafa] font-line-seed-sans-th select-none overflow-hidden">
       {/* ฝั่งซ้าย: ฟอร์ม OTP / ตั้งรหัสผ่านใหม่ */}
       <div className="flex-1 h-full flex flex-col justify-center items-center px-6 sm:px-12 overflow-y-auto">
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-100">
           {/* หัวข้อ */}
           <div className="text-center mb-6">
             <h1 className="text-2xl font-medium text-zinc-900 tracking-tight">
@@ -325,8 +325,16 @@ const handleResetPassword = async (e: React.FormEvent) => {
           alt="Team Office"
           className="w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#124b3e]/95 via-[#124b3e]/75 to-[#124b3e]/40 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-linear-to-r from-[#124b3e]/95 via-[#124b3e]/75 to-[#124b3e]/40 mix-blend-multiply" />
       </div>
     </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ForgotPasswordContent />
+    </Suspense>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { RefreshCw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useAdmin } from "@/components/AdminProvider";
 import { thaiDateTime } from "@/lib/format";
@@ -10,7 +12,10 @@ const inputClass =
   "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs focus:border-[#105647] focus:outline-hidden focus:ring-2 focus:ring-[#105647]/20";
 
 export default function LogsPage() {
+  const router = useRouter();
   const { logs, refreshStats } = useAdmin();
+
+  useEffect(() => checkLogin(router, "/logs"), [router]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [q, setQ] = useState("");

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Bell } from "lucide-react";
-import { useApprovals } from "./ApprovalProvider";
+import { useApprovals } from "@/components/manager/ApprovalProvider";
 import { useAdmin } from "./AdminProvider";
 import Clock from "./Clock";
 

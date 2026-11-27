@@ -6,8 +6,12 @@ import {
 } from "@/components/claim/ClaimHistoryFilter";
 import { ClaimHistoryTable } from "@/components/claim/ClaimHistoryTable";
 import {
+  ClaimSortState,
+  DEFAULT_CLAIM_SORT,
   isoToThaiSlashDate,
   matchesClaimSearch,
+  matchesClaimStatusFilter,
+  sortClaims,
 } from "@/components/claim/claimHistoryUtils";
 import { Pagination } from "@/components/tailgrids/core/pagination";
 import { Benefits, ClaimStatus } from "@/data/benefit";
@@ -18,21 +22,14 @@ export interface ClaimHistorySectionProps {
   loading?: boolean;
   title?: string;
   showEmployeeColumn?: boolean;
+  variant?: "default" | "hr";
+  compact?: boolean;
+  noScroll?: boolean;
+  selectedClaimId?: string | null;
   emptyMessage?: string;
   defaultPageSize?: number;
   initialStatuses?: ClaimStatus[];
   onRowClick?: (claim: Benefits) => void;
-}
-
-function parseThaiDateToTimestamp(thaiDate?: string | null): number {
-  if (!thaiDate) return 0;
-  const parts = thaiDate.split("/");
-  if (parts.length !== 3) return 0;
-  const day = Number(parts[0]);
-  const month = Number(parts[1]);
-  const year = Number(parts[2]) - 543;
-  if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(year)) return 0;
-  return new Date(year, month - 1, day).getTime();
 }
 
 export function ClaimHistorySection({
@@ -40,6 +37,10 @@ export function ClaimHistorySection({
   loading = false,
   title = "ประวัติการเบิก",
   showEmployeeColumn = false,
+  variant = "default",
+  compact = false,
+  noScroll = false,
+  selectedClaimId = null,
   emptyMessage = "ไม่พบประวัติการเบิกสวัสดิการ",
   defaultPageSize = 5,
   initialStatuses,
@@ -51,6 +52,7 @@ export function ClaimHistorySection({
     selectedCategories: [],
     selectedStatuses: initialStatuses ?? [],
   });
+  const [sortState, setSortState] = useState<ClaimSortState>(DEFAULT_CLAIM_SORT);
   const [pageSize, setPageSize] = useState<number>(defaultPageSize);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
@@ -59,38 +61,31 @@ export function ClaimHistorySection({
       ? isoToThaiSlashDate(filters.selectedDate)
       : "";
 
-    return [...claims]
-      .sort(
-        (a, b) =>
-          parseThaiDateToTimestamp(b.requestDate) -
-          parseThaiDateToTimestamp(a.requestDate)
-      )
-      .filter((claim) => {
-        if (!matchesClaimSearch(claim, filters.searchQuery)) {
-          return false;
-        }
-        if (
-          targetThaiDate &&
-          claim.requestDate !== targetThaiDate &&
-          claim.cutoffdate !== targetThaiDate
-        ) {
-          return false;
-        }
-        if (
-          filters.selectedCategories.length > 0 &&
-          !filters.selectedCategories.includes(claim.benefitCategory)
-        ) {
-          return false;
-        }
-        if (
-          filters.selectedStatuses.length > 0 &&
-          !filters.selectedStatuses.includes(claim.status)
-        ) {
-          return false;
-        }
-        return true;
-      });
-  }, [claims, filters]);
+    const filtered = claims.filter((claim) => {
+      if (!matchesClaimSearch(claim, filters.searchQuery)) {
+        return false;
+      }
+      if (
+        targetThaiDate &&
+        claim.requestDate !== targetThaiDate &&
+        claim.cutoffdate !== targetThaiDate
+      ) {
+        return false;
+      }
+      if (
+        filters.selectedCategories.length > 0 &&
+        !filters.selectedCategories.includes(claim.benefitCategory)
+      ) {
+        return false;
+      }
+      if (!matchesClaimStatusFilter(claim.status, filters.selectedStatuses)) {
+        return false;
+      }
+      return true;
+    });
+
+    return sortClaims(filtered, sortState);
+  }, [claims, filters, sortState]);
 
   const totalCount = sortedAndFilteredClaims.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -129,7 +124,16 @@ export function ClaimHistorySection({
           claims={paginatedClaims}
           loading={loading}
           showEmployeeColumn={showEmployeeColumn}
+          variant={variant}
+          compact={compact}
+          noScroll={noScroll}
+          selectedClaimId={selectedClaimId}
           emptyMessage={emptyMessage}
+          sort={sortState}
+          onSortChange={(next) => {
+            setSortState(next);
+            setCurrentPage(1);
+          }}
           onRowClick={onRowClick}
         />
 

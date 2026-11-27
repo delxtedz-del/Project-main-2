@@ -1,5 +1,18 @@
-import EmployeesPage from "./(human_resouce)/employees/page";
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { checkLogin } from "@/utils/login";
 
 export default function Home() {
-  return <EmployeesPage />;
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname === "/") {
+      checkLogin(router, "/");
+    }
+  }, [pathname, router]);
+
+  return null;
 }

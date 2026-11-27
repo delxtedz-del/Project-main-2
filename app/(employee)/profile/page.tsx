@@ -1,14 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
 import { Clock } from "@/components/Clock";
 import { NotificationBell } from "@/components/notification-bell";
-import { EmployeeDetailView } from "@/components/EmployeeDetailView";
+import { EmployeeDetailView } from "@/components/hr/EmployeeDetailView";
+import { checkLogin } from "@/utils/login";
 
 export default function EmployeeProfilePage() {
+  const router = useRouter();
+
+  useEffect(() => checkLogin(router, "/profile"), [router]);
   return (
-    <div className="w-full p-8 md:p-10 max-w-[1440px] mx-auto min-h-screen">
+    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
       <div className="w-full">
         {/* ส่วนหัว: หัวข้อหน้า และ วันที่/การแจ้งเตือน */}
         <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
@@ -19,7 +24,7 @@ export default function EmployeeProfilePage() {
               </h1>
               <User className="size-4 text-[#0b1e1b]" />
             </div>
-            <p className="text-base font-sans font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+            <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
               รายละเอียดข้อมูลพนักงานของผู้ใช้งานที่เข้าสู่ระบบอยู่ในขณะนี้
             </p>
           </div>
@@ -31,8 +36,8 @@ export default function EmployeeProfilePage() {
           </div>
         </div>
 
-        {/* ดึงข้อมูลจาก localStorage (empCode) และ fetch จาก data/employee.ts อัตโนมัติ */}
-        <EmployeeDetailView isOldEmployee={false} />
+        {/* ดึงข้อมูลจาก localStorage (empCode) และ fetch จาก data/employees.ts อัตโนมัติ */}
+        <EmployeeDetailView isOldEmployee={false} mode="employee" />
       </div>
     </div>
   );

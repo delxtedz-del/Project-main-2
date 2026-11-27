@@ -1,9 +1,9 @@
 // data/it.ts
-// เชื่อมโยงข้อมูลส่วน IT กับระบบผู้ใช้งาน (data/Login.ts, data/employee.ts),
+// เชื่อมโยงข้อมูลส่วน IT กับระบบผู้ใช้งาน (data/Login.ts, data/employees.ts),
 // สวัสดิการ (data/benefit.ts) และงบประมาณการเงิน (data/budget.ts)
 
 import { users } from "./Login";
-import { employees } from "./employee";
+import { employees } from "./employees";
 import { getLiveBenefitsData, type Benefits } from "./benefit";
 import {
   getLiveBudgetRequests,
@@ -202,7 +202,7 @@ export interface SystemStats {
 
 /**
  * ดึงสถิติภาพรวมทั้งระบบ โดยเชื่อมต่อข้อมูลสดจาก
- * - data/Login.ts & data/employee.ts (จำนวนผู้ใช้ 35 คน)
+ * - data/Login.ts & data/employees.ts (จำนวนผู้ใช้ 35 คน)
  * - data/benefit.ts (คำขอสวัสดิการสด)
  * - data/budget.ts (คำของบประมาณและการเบิกจ่ายสด)
  */
@@ -216,7 +216,11 @@ export function getLiveSystemStats(): SystemStats {
 
   // จำนวนที่อนุมัติแล้ว
   const approvedClaimsCount = liveClaims.filter(
-    (c) => c.status === "approved" || c.status === "success"
+    (c) =>
+      c.status === "approved_hr" ||
+      c.status === "pending_fin" ||
+      c.status === "approved_fin" ||
+      c.status === "success"
   ).length;
 
   // จำนวนที่รอพิจารณา
@@ -224,7 +228,9 @@ export function getLiveSystemStats(): SystemStats {
     (c) => c.status === "pending_hr" || c.status === "pending_document"
   ).length;
 
-  const rejectedClaimsCount = liveClaims.filter((c) => c.status === "rejected").length;
+  const rejectedClaimsCount = liveClaims.filter(
+    (c) => c.status === "rejected_hr" || c.status === "rejected_fin"
+  ).length;
 
   // งบประมาณปี 2569
   const year2569Expenses = getLiveBudgetExpenses(2569);

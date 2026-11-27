@@ -291,7 +291,7 @@ export function ComboboxHeader({
   return (
     <Header
       className={cn(
-        "px-3 py-2 text-xs text-text-100 select-none -tracking-[0.2px]",
+        "px-3 py-2 text-xs text-text-100 select-none tracking-[-0.2px]",
         className
       )}
       {...props}

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Save, Check } from "lucide-react";
+import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
 import { useAdmin } from "@/components/AdminProvider";
 import {
@@ -13,7 +15,10 @@ import {
 } from "@/data/it";
 
 export default function AccessPage() {
+  const router = useRouter();
   const { perms, savePerms } = useAdmin();
+
+  useEffect(() => checkLogin(router, "/access"), [router]);
   const [position, setPosition] = useState(positions[0]);
   const [draft, setDraft] = useState<PermMap>(perms[positions[0]] ?? {});
   const [msg, setMsg] = useState("");
