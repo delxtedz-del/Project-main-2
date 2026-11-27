@@ -54,6 +54,7 @@ import {
   FormEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -459,6 +460,11 @@ export default function ClaimPage() {
     [policies, selectedPolicyId]
   );
 
+  const latestPolicyNameRef = useRef<string>("");
+  useEffect(() => {
+    latestPolicyNameRef.current = selectedPolicy?.name ?? "";
+  }, [selectedPolicy?.name]);
+
   const clearDraftFromStorage = () => {
     try {
       localStorage.removeItem(getDraftStorageKey(currentUser.empCode));
@@ -483,6 +489,7 @@ export default function ClaimPage() {
 
     const policy = policies.find((p) => p.id === newId);
     if (!policy) {
+      latestPolicyNameRef.current = "";
       setBenefitSearchText("");
       setClaimAs("self");
       setAmountInput("");
@@ -490,6 +497,7 @@ export default function ClaimPage() {
       return;
     }
 
+    latestPolicyNameRef.current = policy.name;
     setBenefitSearchText(policy.name);
 
     // เลือกค่าเริ่มต้นของ "เบิกในฐานะ" ตามที่ HR ติ๊กเปิดไว้ในนโยบาย
@@ -921,13 +929,27 @@ export default function ClaimPage() {
     );
   }, [activeEmployee]);
 
-  const employeeOptions = useMemo(
-    () =>
-      selectedPolicy?.id === "BEN-06"
-        ? employees.filter((emp) => emp.gender === "female")
-        : employees,
-    [selectedPolicy?.id]
-  );
+  const employeeOptions = useMemo(() => {
+    const currentEmp = employees.find((e) => e.empCode === currentUser.empCode);
+    const userRoleMap = new Map(users.map((u) => [u.empCode, u.role]));
+
+    return employees.filter((emp) => {
+      if (selectedPolicy?.id === "BEN-06" && emp.gender !== "female") {
+        return false;
+      }
+
+      const empRole = userRoleMap.get(emp.empCode);
+      if (currentUser.role && empRole && empRole !== currentUser.role) {
+        return false;
+      }
+
+      if (currentEmp?.department && emp.department !== currentEmp.department) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [selectedPolicy?.id, currentUser.empCode, currentUser.role]);
 
   const selectedFamilyLabel = useMemo(
     () =>
@@ -1243,14 +1265,12 @@ export default function ClaimPage() {
                 inputValue={benefitSearchText}
                 onInputChange={setBenefitSearchText}
                 onChange={(key) => {
-                  resetFormFields((key as BenefitPolicyId) || "");
-                  if (document.activeElement instanceof HTMLElement) {
-                    document.activeElement.blur();
-                  }
+                  if (!key) return;
+                  resetFormFields(key as BenefitPolicyId);
                 }}
                 onOpenChange={(isOpen) => {
                   if (!isOpen) {
-                    setBenefitSearchText(selectedPolicy?.name ?? "");
+                    setBenefitSearchText(latestPolicyNameRef.current);
                   }
                 }}
                 defaultFilter={(textValue, filterValue) => {
