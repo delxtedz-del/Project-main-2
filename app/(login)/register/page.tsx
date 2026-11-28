@@ -32,8 +32,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#FBFBFC] font-line-seed-sans-th select-none">
-      <div className="w-full max-w-md bg-white rounded-[32px] border border-zinc-200/80 p-8 md:p-10 shadow-[0_10px_30px_rgba(0,0,0,0.04)]">
+    <div className="min-h-dvh w-full flex items-center justify-center p-4 bg-[#FBFBFC] font-line-seed-sans-th select-none">
+      <div className="w-full max-w-md bg-white rounded-3xl sm:rounded-[32px] border border-zinc-200/80 p-6 sm:p-8 md:p-10 shadow-[0_10px_30px_rgba(0,0,0,0.04)]">
         <div className="flex flex-col items-center text-center mb-8">
           <div className="flex items-baseline tracking-wide">
             <span className="text-3xl font-extrabold text-teal-800">EDB</span>

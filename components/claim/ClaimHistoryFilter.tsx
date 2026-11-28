@@ -63,14 +63,14 @@ export function ClaimHistoryFilter({
   return (
     <div className="flex flex-col gap-4">
       {/* Row 1: Search + 3 Filter Controls */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
         {/* Search Input (Ctrl+F style .includes + .filter) */}
         <SearchInput
           value={filters.searchQuery}
           onChange={(value) => updateFilter("searchQuery", value)}
           placeholder="ค้นหาชื่อ, รหัส, สวัสดิการ..."
           ariaLabel="ค้นหาประวัติการเบิก"
-          className={showStatusFilter ? "lg:col-span-6" : "lg:col-span-8"}
+          className={showStatusFilter ? "sm:col-span-2 lg:col-span-6" : "sm:col-span-2 lg:col-span-8"}
         />
 
         {/* วันที่งบประมาณ (Calendar component จากหน้า claim) */}

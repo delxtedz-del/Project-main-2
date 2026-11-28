@@ -523,20 +523,20 @@ export function BenefitPolicyModal({
           }
         }}
       >
-        <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-8 shadow-2xl">
+        <div className="relative max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-5 sm:p-6 md:p-8 shadow-2xl">
           {/* Close Button */}
           <button
             type="button"
             aria-label="ปิดหน้าต่าง"
             onClick={handleRequestClose}
-            className="absolute top-6 right-6 cursor-pointer rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 cursor-pointer rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600"
           >
             <X className="size-5" />
           </button>
 
           {/* Section 1 Header */}
-          <div className="mb-6 flex items-center gap-2">
-            <h3 className="text-xl font-bold text-zinc-900">
+          <div className="mb-5 sm:mb-6 flex items-center gap-2 pr-8">
+            <h3 className="text-lg sm:text-xl font-bold text-zinc-900">
               {titleOverride
                 ? titleOverride
                 : readOnly
@@ -728,7 +728,7 @@ export function BenefitPolicyModal({
                               : "bg-zinc-200 text-transparent"
                           }`}
                         >
-                          <Check className="size-2.5 stroke-[3]" />
+                          <Check className="size-2.5 stroke-3" />
                         </span>
                         <span className="leading-tight">
                           <span className="block font-medium">
@@ -1203,7 +1203,7 @@ export function BenefitPolicyModal({
               </button>
             </div>
           ) : (
-            <div className="flex items-center justify-between border-t border-zinc-100 pt-5">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-100 pt-5">
               {editingPolicy && onDelete ? (
                 <button
                   type="button"
@@ -1211,26 +1211,26 @@ export function BenefitPolicyModal({
                     setDeleteConfirmInput("");
                     setShowDeleteConfirm(true);
                   }}
-                  className="cursor-pointer rounded-full border border-rose-300 px-5 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                  className="w-full sm:w-auto cursor-pointer rounded-full border border-rose-300 px-5 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
                 >
                   ลบสวัสดิการ
                 </button>
               ) : (
-                <div />
+                <div className="hidden sm:block" />
               )}
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={handleRequestClose}
-                  className="cursor-pointer rounded-full border border-zinc-200 px-5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
+                  className="w-full sm:w-auto cursor-pointer rounded-full border border-zinc-200 px-5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
                 >
                   ยกเลิก
                 </button>
                 <button
                   type="button"
                   onClick={handleRequestSave}
-                  className="cursor-pointer rounded-full bg-[#0a4d3c] px-6 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#07362a]"
+                  className="w-full sm:w-auto cursor-pointer rounded-full bg-[#0a4d3c] px-6 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#07362a]"
                 >
                   {editingPolicy ? "ยืนยันการแก้ไข" : "บันทึกสวัสดิการใหม่"}
                 </button>

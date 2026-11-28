@@ -367,39 +367,39 @@ export default function BenefitsPage() {
   }, [filteredClaims, safeCurrentPage, pageSize]);
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-360 p-8 md:p-10">
+    <div className="mx-auto min-h-screen w-full max-w-360 p-4 sm:p-6 md:p-10">
       {/* ===== ส่วนหัว ===== */}
-      <div className="mb-6 flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-start">
+      <div className="mb-5 sm:mb-6 flex w-full flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-start">
         <div>
           <div className="flex h-9 items-center gap-2">
-            <h1 className="text-2xl leading-9 font-medium tracking-[0.031em] text-[#0b1e1b]">
+            <h1 className="text-xl sm:text-2xl leading-9 font-medium tracking-[0.031em] text-[#0b1e1b]">
               จัดการสวัสดิการ
             </h1>
             <HeartHandshake className="size-4 text-zinc-900" />
           </div>
-          <p className="mt-0.5 text-base font-thin tracking-tight text-[#0b1e1b]">
+          <p className="mt-0.5 text-sm sm:text-base font-thin tracking-tight text-[#0b1e1b]">
             คำขอเบิกทั้งหมดในระบบ ({claims.length} รายการ) • สวัสดิการที่เปิดใช้งาน (
             {activePolicies.length}/{policies.length} รายการ)
           </p>
         </div>
 
         {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-        <div className="flex h-9 items-center gap-3 self-end text-[#0b1e1b] sm:self-auto">
-          <Clock className="flex items-center text-base leading-9 font-medium tracking-wide text-zinc-900" />
+        <div className="flex h-9 items-center gap-3 self-start text-[#0b1e1b] sm:self-auto">
+          <Clock className="flex items-center text-sm sm:text-base leading-9 font-medium tracking-wide text-zinc-900" />
           <NotificationBell />
         </div>
       </div>
 
       {/* แถบสลับแท็บกลาง: ตรวจสอบ | แก้ไขสวัสดิการ | รายการทั้งหมด */}
-      <div className="mb-8 flex justify-center">
-        <div className="grid w-130 max-w-full grid-cols-3 gap-1 rounded-full border border-zinc-100/90 bg-white p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+      <div className="mb-6 sm:mb-8 flex justify-center">
+        <div className="grid w-full max-w-130 grid-cols-3 gap-1 rounded-full border border-zinc-100/90 bg-white p-1 sm:p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => {
               setActiveTab("review");
               setSelectedClaimId(null);
             }}
-            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
+            className={`flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center rounded-full px-2 text-center text-xs sm:text-sm font-medium transition-colors select-none ${
               activeTab === "review"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
@@ -413,7 +413,7 @@ export default function BenefitsPage() {
               setActiveTab("edit_benefits");
               setSelectedClaimId(null);
             }}
-            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
+            className={`flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center rounded-full px-2 text-center text-xs sm:text-sm font-medium transition-colors select-none ${
               activeTab === "edit_benefits"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
@@ -427,7 +427,7 @@ export default function BenefitsPage() {
               setActiveTab("all_records");
               setSelectedClaimId(null);
             }}
-            className={`flex h-11 w-full cursor-pointer items-center justify-center rounded-full text-center text-sm font-medium transition-colors select-none ${
+            className={`flex h-10 sm:h-11 w-full cursor-pointer items-center justify-center rounded-full px-2 text-center text-xs sm:text-sm font-medium transition-colors select-none ${
               activeTab === "all_records"
                 ? "bg-[#0a4d3c] text-white shadow-sm"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
@@ -441,7 +441,7 @@ export default function BenefitsPage() {
       {/* ===== VIEW 1 & VIEW 3: ตรวจสอบ / รายการทั้งหมด (Claims Table) ===== */}
       {(activeTab === "review" || activeTab === "all_records") && (
         <div>
-          <h2 className="mb-6 text-2xl font-bold text-zinc-900">
+          <h2 className="mb-4 sm:mb-6 text-xl sm:text-2xl font-bold text-zinc-900">
             {activeTab === "review" ? "ข้อมูลการยื่นสวัสดิการ" : "ประวัติการยื่น"}
           </h2>
 
@@ -503,17 +503,24 @@ export default function BenefitsPage() {
 
             {/* Drawer: ข้อมูลผู้เบิก */}
             {selectedClaim && (
-              <div className="w-full lg:w-[40%]">
-                <ClaimDetailDrawer
-                  key={selectedClaim.claimId}
-                  claim={selectedClaim}
-                  mode="hr"
-                  actionDisabledReason={selectedClaimActionDisabledReason}
-                  onClose={() => setSelectedClaimId(null)}
-                  onApprove={handleApproveClaim}
-                  onConfirmDocumentReceived={handleConfirmDocumentReceived}
-                  onReject={handleConfirmRejectClaim}
-                />
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setSelectedClaimId(null);
+                }}
+                className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4 lg:static lg:inset-auto lg:z-auto lg:block lg:w-[40%] lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+              >
+                <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl sm:rounded-2xl lg:max-h-none lg:max-w-none lg:overflow-visible">
+                  <ClaimDetailDrawer
+                    key={selectedClaim.claimId}
+                    claim={selectedClaim}
+                    mode="hr"
+                    actionDisabledReason={selectedClaimActionDisabledReason}
+                    onClose={() => setSelectedClaimId(null)}
+                    onApprove={handleApproveClaim}
+                    onConfirmDocumentReceived={handleConfirmDocumentReceived}
+                    onReject={handleConfirmRejectClaim}
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -523,12 +530,12 @@ export default function BenefitsPage() {
       {/* ===== VIEW 2: แก้ไขสวัสดิการ (Benefit Policies Management) ===== */}
       {activeTab === "edit_benefits" && (
         <div>
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-zinc-900">รายการสวัสดิการ</h2>
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-zinc-900">รายการสวัสดิการ</h2>
             <button
               type="button"
               onClick={handleOpenAddPolicy}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0a4d3c] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#07362a]"
+              className="inline-flex w-full sm:w-auto justify-center cursor-pointer items-center gap-2 rounded-full bg-[#0a4d3c] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#07362a]"
             >
               <Plus className="size-4" /> เพิ่มสวัสดิการใหม่
             </button>

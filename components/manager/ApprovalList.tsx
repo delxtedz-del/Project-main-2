@@ -132,7 +132,7 @@ export default function ApprovalList() {
                   setViewingPolicyReq(r.policyRequest);
                 }
               }}
-              className={`flex flex-col sm:flex-row justify-between gap-6 py-5 transition-colors ${
+              className={`flex flex-col sm:flex-row justify-between gap-4 sm:gap-6 py-4 sm:py-5 transition-colors ${
                 isPolicyReq
                   ? "cursor-pointer rounded-xl px-3 -mx-3 hover:bg-gray-50/80"
                   : ""
@@ -190,14 +190,14 @@ export default function ApprovalList() {
               </div>
 
               <div
-                className="shrink-0 text-left sm:text-right flex sm:flex-col justify-between sm:justify-start items-start sm:items-end"
+                className="shrink-0 text-left sm:text-right flex flex-col items-stretch sm:items-end justify-start gap-2.5 sm:gap-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div>
                   <p className="text-xs text-gray-400">
                     {isPolicyReq ? "งบประมาณประจำปีที่เสนอ" : "จำนวนเงิน"}
                   </p>
-                  <p className="text-xl font-bold text-gray-900">
+                  <p className="text-lg sm:text-xl font-bold text-gray-900">
                     {r.amount.toLocaleString("th-TH")}{" "}
                     <span className="text-sm font-normal text-gray-500">
                       บาท
@@ -206,7 +206,7 @@ export default function ApprovalList() {
                 </div>
 
                 {tab === "pending" ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="sm:mt-3 flex flex-wrap items-center gap-2">
                     {isPolicyReq && (
                       <button
                         type="button"
@@ -215,7 +215,7 @@ export default function ApprovalList() {
                             setViewingPolicyReq(r.policyRequest);
                           }
                         }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 px-3 py-2 text-sm font-medium text-[#105647] transition-colors"
+                        className="flex-1 sm:flex-initial justify-center inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 px-3 py-2 text-xs sm:text-sm font-medium text-[#105647] transition-colors"
                       >
                         <Eye className="size-4" />
                         ดูข้อมูล
@@ -224,21 +224,21 @@ export default function ApprovalList() {
                     <button
                       type="button"
                       onClick={() => handleApprove(r)}
-                      className="cursor-pointer rounded-lg bg-[#105647] hover:bg-[#0c4337] px-4 py-2 text-sm font-medium text-white transition-colors"
+                      className="flex-1 sm:flex-initial cursor-pointer rounded-lg bg-[#105647] hover:bg-[#0c4337] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors"
                     >
                       อนุมัติ
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenRejectModal(r)}
-                      className="cursor-pointer rounded-lg border border-gray-300 hover:bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 transition-colors"
+                      className="flex-1 sm:flex-initial cursor-pointer rounded-lg border border-gray-300 hover:bg-gray-50 px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 transition-colors"
                     >
                       ไม่อนุมัติ
                     </button>
                   </div>
                 ) : (
                   <p
-                    className={`mt-3 text-sm font-semibold ${
+                    className={`sm:mt-3 text-sm font-semibold ${
                       tab === "approved" ? "text-[#105647]" : "text-red-600"
                     }`}
                   >

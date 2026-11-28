@@ -92,15 +92,15 @@ export default function OldEmployeePage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
+    <div className="w-full p-4 sm:p-6 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* ================= DETAIL VIEW (ตรงตาม Image 1 & Image 2) ================= */
         <div className="w-full">
           {/* ส่วนหัว: หัวข้อหน้า และ ปุ่มย้อนกลับ / วันที่/การแจ้งเตือน */}
-          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
             <div>
               <div className="flex items-center gap-2 h-9">
-                <h1 className="text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
+                <h1 className="text-xl sm:text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
                   พนักงานเก่า
                 </h1>
                 <UserMinus className="size-4 text-zinc-900" />
@@ -115,8 +115,8 @@ export default function OldEmployeePage() {
             </div>
 
             {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-            <div className="flex items-center gap-3 h-9 self-end sm:self-auto text-[#0b1e1b]">
-              <Clock className="text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
+            <div className="flex items-center gap-3 h-9 self-start sm:self-auto text-[#0b1e1b]">
+              <Clock className="text-sm sm:text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
               <NotificationBell />
             </div>
           </div>
@@ -132,28 +132,28 @@ export default function OldEmployeePage() {
         /* ================= LIST VIEW (ตรงตาม PDF Screenshot) ================= */
         <div className="w-full">
           {/* ส่วนหัว: หัวข้อหน้า และ วันที่/การแจ้งเตือน */}
-          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
             <div>
               <div className="flex items-center gap-2 h-9">
-                <h1 className="text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
+                <h1 className="text-xl sm:text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
                   พนักงานเก่า
                 </h1>
                 <UserMinus className="size-4 text-zinc-900" />
               </div>
-              <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+              <p className="text-sm sm:text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
                 รายชื่อพนักงานเก่าที่เคยอยู่ในระบบ ({filteredEmployees.length} คน) - ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
               </p>
             </div>
 
             {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-            <div className="flex items-center gap-3 h-9 self-end sm:self-auto text-[#0b1e1b]">
-              <Clock className="text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
+            <div className="flex items-center gap-3 h-9 self-start sm:self-auto text-[#0b1e1b]">
+              <Clock className="text-sm sm:text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
               <NotificationBell />
             </div>
           </div>
 
           {/* แถบค้นหา */}
-          <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+          <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
@@ -177,7 +177,7 @@ export default function OldEmployeePage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
               {filteredEmployees.map((emp) => (
                 <div
                   key={emp.id}

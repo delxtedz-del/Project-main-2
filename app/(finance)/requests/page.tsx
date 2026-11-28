@@ -29,6 +29,7 @@ import {
   ClaimToastItem,
 } from "@/components/claim/ClaimActionToast";
 import { Backdrop } from "@/components/tailgrids/core/overlay";
+import { Pagination } from "@/components/tailgrids/core/pagination";
 import {
   TableBody,
   TableCell,
@@ -185,6 +186,8 @@ export default function RequestsPage() {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
     null
   );
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 5;
   const [toastQueue, setToastQueue] = useState<ClaimToastItem[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -425,6 +428,16 @@ export default function RequestsPage() {
     0
   );
 
+  const mobileTotalPages = Math.max(
+    1,
+    Math.ceil(filteredAndSortedRequests.length / mobilePageSize)
+  );
+  const safeMobilePage = Math.min(mobilePage, mobileTotalPages);
+  const mobileRequests = filteredAndSortedRequests.slice(
+    (safeMobilePage - 1) * mobilePageSize,
+    safeMobilePage * mobilePageSize
+  );
+
   return (
     <div className="space-y-6">
       {/* Header and Add Button */}
@@ -491,12 +504,15 @@ export default function RequestsPage() {
       <FinanceBudgetOverview fiscalYear="2569" />
 
       {/* Main Table Card */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4 sm:p-5 space-y-4">
         {/* Controls */}
-        <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
+        <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 sm:gap-4">
           <SearchInput
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={(val) => {
+              setSearchQuery(val);
+              setMobilePage(1);
+            }}
             placeholder="ค้นหารหัสพนักงาน / ชื่อ / สวัสดิการ / รหัสคำขอ"
             ariaLabel="ค้นหารหัสพนักงาน ชื่อ สวัสดิการ หรือรหัสคำขอ"
             className="w-full lg:w-80 xl:w-96"
@@ -504,10 +520,13 @@ export default function RequestsPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Source Type Filter */}
-            <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-medium">
+            <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-medium overflow-x-auto max-w-full">
               <button
-                onClick={() => setTypeFilter("all")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                onClick={() => {
+                  setTypeFilter("all");
+                  setMobilePage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                   typeFilter === "all"
                     ? "bg-white text-gray-900 font-semibold shadow-xs"
                     : "text-gray-600 hover:text-gray-900"
@@ -516,8 +535,11 @@ export default function RequestsPage() {
                 ทั้งหมด
               </button>
               <button
-                onClick={() => setTypeFilter("benefit")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                onClick={() => {
+                  setTypeFilter("benefit");
+                  setMobilePage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                   typeFilter === "benefit"
                     ? "bg-white text-emerald-700 font-semibold shadow-xs"
                     : "text-gray-600 hover:text-gray-900"
@@ -526,8 +548,11 @@ export default function RequestsPage() {
                 สวัสดิการ ({benefitCount})
               </button>
               <button
-                onClick={() => setTypeFilter("general")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                onClick={() => {
+                  setTypeFilter("general");
+                  setMobilePage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                   typeFilter === "general"
                     ? "bg-white text-gray-900 font-semibold shadow-xs"
                     : "text-gray-600 hover:text-gray-900"
@@ -542,7 +567,10 @@ export default function RequestsPage() {
               <SearchableCheckboxFilter<FinanceRequestStatus>
                 options={FINANCE_STATUS_OPTIONS}
                 selectedValues={selectedStatuses}
-                onChange={setSelectedStatuses}
+                onChange={(next) => {
+                  setSelectedStatuses(next);
+                  setMobilePage(1);
+                }}
                 placeholder="สถานะทั้งหมด"
                 sectionTitle="สถานะคำขอจ่ายเงิน"
                 searchPlaceholder="ค้นหาสถานะ..."
@@ -553,8 +581,102 @@ export default function RequestsPage() {
           </div>
         </div>
 
-        {/* Table (ClaimHistoryTable style + fixed widths to prevent column shift) */}
-        <div className="min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
+        {/* Table (ClaimHistoryTable style + Mobile Card Grid + Pagination) */}
+        <div className="min-h-60 lg:min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
+          {/* Mobile / Tablet Card Grid + Pagination (< lg) */}
+          <div className="lg:hidden">
+            {filteredAndSortedRequests.length === 0 ? (
+              <div className="py-14 text-center text-sm text-gray-400">
+                ไม่พบรายการคำขอจ่ายเงิน
+              </div>
+            ) : (
+              <div className="space-y-4 p-3 sm:p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {mobileRequests.map((req) => {
+                    const isSelected = selectedRequestId === req.id;
+                    return (
+                      <div
+                        key={req.id}
+                        onClick={() => setSelectedRequestId(req.id)}
+                        className={cn(
+                          "flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-all cursor-pointer active:scale-[0.99]",
+                          isSelected
+                            ? "border-anyprimary-green-700 bg-emerald-50/40 ring-1 ring-anyprimary-green-700/20"
+                            : "border-gray-200/80 bg-white hover:border-gray-300"
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-mono text-xs font-semibold text-gray-900">
+                              {req.empId}
+                            </p>
+                            {req.claimId && (
+                              <p className="truncate text-[11px] text-gray-400">
+                                {req.claimId}
+                              </p>
+                            )}
+                          </div>
+                          {req.source === "benefit" ? (
+                            <span className="inline-flex max-w-[60%] items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                              <HeartHandshake className="size-3 shrink-0 text-[#105647]" />
+                              <span className="truncate">
+                                {req.benefitCategory || "สวัสดิการ"}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-700">
+                              คำขอทั่วไป
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-900">
+                            {req.empName}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-gray-500">
+                            {req.department || "-"} • {req.dueDate}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+                          <span className="text-sm font-bold text-emerald-800">
+                            ฿
+                            {req.amount.toLocaleString("th-TH", {
+                              minimumFractionDigits: 2,
+                            })}
+                          </span>
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <ClaimStatusSelector<FinanceRequestStatus>
+                              mode="finance"
+                              status={req.status}
+                              disabled={req.status !== "approved_fin"}
+                              onChange={(nextStatus) =>
+                                handleStatusChange(req, nextStatus)
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {mobileTotalPages > 1 && (
+                  <div className="pt-1 [&_button]:border-gray-200 [&_button]:bg-white [&_button]:text-gray-700 [&_button:hover:not(:disabled)]:bg-gray-100 [&_button:hover:not(:disabled)]:text-black [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-40 [&_button[aria-current=page]]:border-anyprimary-green-700 [&_button[aria-current=page]]:bg-anyprimary-green-700 [&_button[aria-current=page]]:text-white">
+                    <Pagination
+                      currentPage={safeMobilePage}
+                      totalPages={mobileTotalPages}
+                      onPageChange={setMobilePage}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Table (>= lg) */}
+          <div className="hidden lg:block">
           <TableRoot
             fullBleed
             className="w-full min-w-230 table-fixed border-0"
@@ -704,6 +826,7 @@ export default function RequestsPage() {
               )}
             </TableBody>
           </TableRoot>
+          </div>
         </div>
       </div>
 
@@ -713,9 +836,9 @@ export default function RequestsPage() {
         onOpenChange={(open) => {
           if (!open) setSelectedRequestId(null);
         }}
-        className="flex items-center justify-center p-4"
+        className="flex items-end sm:items-center justify-center p-0 sm:p-4"
       >
-        <Modal className="w-full max-w-xl outline-none">
+        <Modal className="w-full max-w-xl max-h-[90dvh] overflow-y-auto outline-none">
           <Dialog
             aria-label="ข้อมูลผู้เบิก"
             className="outline-none"

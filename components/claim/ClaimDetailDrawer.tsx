@@ -127,22 +127,22 @@ export function ClaimDetailDrawer({
     : formatFallbackThaiSlashDateTime(claim.disbursement || claim.requestDate);
 
   return (
-    <div className="relative w-full rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
+    <div className="relative w-full rounded-t-3xl sm:rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
       {/* Close Button */}
       <button
         type="button"
         aria-label="ปิดรายละเอียด"
         onClick={onClose}
-        className="absolute top-5 right-5 cursor-pointer p-1 text-zinc-400 hover:text-zinc-600"
+        className="absolute top-4 right-4 sm:top-5 sm:right-5 cursor-pointer p-1.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-600 transition-colors"
       >
         <X className="size-4" />
       </button>
 
-      <h3 className="mb-5 text-base font-bold text-zinc-900">ข้อมูลผู้เบิก</h3>
+      <h3 className="mb-4 sm:mb-5 text-base font-bold text-zinc-900">ข้อมูลผู้เบิก</h3>
 
       {/* Details Grid */}
       {mode === "finance" ? (
-        <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs text-zinc-700">
+        <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-xs text-zinc-700">
           <div>
             <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
             {claim.empName}
@@ -182,7 +182,7 @@ export function ClaimDetailDrawer({
             </span>{" "}
             {claim.details?.receiptDate || claim.requestDate}
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <span className="font-medium text-zinc-900">
               9. เอกสารประกอบ :
             </span>
@@ -208,7 +208,7 @@ export function ClaimDetailDrawer({
           </div>
         </div>
       ) : (
-        <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs text-zinc-700">
+        <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-xs text-zinc-700">
           <div>
             <span className="font-medium text-zinc-900">1. ชื่อ :</span>{" "}
             {claim.empName}
@@ -245,11 +245,11 @@ export function ClaimDetailDrawer({
             </span>{" "}
             {claim.details?.receiptDate || claim.requestDate}
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <span className="font-medium text-zinc-900">9. คำอธิบาย :</span>{" "}
             {claim.details?.reason || "-"}
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <span className="font-medium text-zinc-900">
               10. เอกสารประกอบ :
             </span>
@@ -389,7 +389,7 @@ export function ClaimDetailDrawer({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 border-t border-zinc-100 pt-3">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 border-t border-zinc-100 pt-3">
             <button
               type="button"
               style={{
@@ -405,8 +405,8 @@ export function ClaimDetailDrawer({
               }}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-420 ${
                 isRejecting
-                  ? "w-[35%] border-zinc-400 bg-zinc-100 text-zinc-600 shadow-[0_2px_0_rgba(0,0,0,0.08)] hover:bg-zinc-200/80"
-                  : "w-1/2 border-rose-300 bg-white text-rose-600 hover:bg-rose-50"
+                  ? "w-full sm:w-[35%] border-zinc-400 bg-zinc-100 text-zinc-600 shadow-[0_2px_0_rgba(0,0,0,0.08)] hover:bg-zinc-200/80"
+                  : "w-full sm:w-1/2 border-rose-300 bg-white text-rose-600 hover:bg-rose-50"
               }`}
             >
               {isRejecting ? (
@@ -436,8 +436,8 @@ export function ClaimDetailDrawer({
               }}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-420 ${
                 isRejecting
-                  ? "w-[65%] border-rose-400 bg-rose-50/90 text-rose-600 shadow-[0_2px_0_rgba(244,63,94,0.14)] hover:bg-rose-100"
-                  : "w-1/2 border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                  ? "w-full sm:w-[65%] border-rose-400 bg-rose-50/90 text-rose-600 shadow-[0_2px_0_rgba(244,63,94,0.14)] hover:bg-rose-100"
+                  : "w-full sm:w-1/2 border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
               }`}
             >
               {isRejecting ? (
@@ -464,7 +464,7 @@ export function ClaimDetailDrawer({
             claim.status === "success" ||
             claim.status === "rejected_fin" ||
             claim.status === "rejected_hr"))) && (
-        <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
           <span>
             {isRejectedClaimStatus(claim.status)
               ? "ปฏิเสธเมื่อ"

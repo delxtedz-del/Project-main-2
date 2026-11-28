@@ -26,9 +26,9 @@ export default function Header() {
   };
 
   return (
-    <div className="mb-4 flex items-center justify-between font-line-seed-sans-th">
-      <Clock showTime className="text-sm text-gray-500 font-medium" />
-      <div className="relative">
+    <div className="mb-4 flex items-center justify-between gap-2 font-line-seed-sans-th">
+      <Clock showTime className="text-xs sm:text-sm text-gray-500 font-medium min-w-0" />
+      <div className="relative shrink-0">
         <button
           onClick={toggle}
           aria-label="การแจ้งเตือน"
@@ -43,7 +43,7 @@ export default function Header() {
         </button>
 
         {open && (
-          <div className="absolute right-0 z-30 mt-2 w-80 sm:w-96 rounded-2xl border border-gray-200 bg-white p-3 shadow-xl">
+          <div className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-gray-200 bg-white p-3 shadow-xl">
             <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
               <p className="text-sm font-bold text-gray-900">การแจ้งเตือน</p>
               {unread > 0 && (

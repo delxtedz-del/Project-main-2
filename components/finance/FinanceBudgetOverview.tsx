@@ -33,10 +33,10 @@ export function FinanceBudgetOverview({
   return (
     <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
       {/* Top Overview Row */}
-      <div className="p-5 space-y-4">
+      <div className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-bold text-gray-900">
                 งบประมาณสวัสดิการประจำปี {budget.fiscalYear}
               </h3>
@@ -68,43 +68,43 @@ export function FinanceBudgetOverview({
         </div>
 
         {/* 4 Summary Metrics */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 sm:p-3.5">
             <div className="flex items-center justify-between text-[11px] text-gray-500">
-              <span>วงเงินงบทั้งปี</span>
-              <Wallet className="size-3.5 text-gray-400" />
+              <span className="truncate">วงเงินงบทั้งปี</span>
+              <Wallet className="size-3.5 shrink-0 text-gray-400" />
             </div>
-            <p className="mt-1.5 text-base font-bold text-gray-900">
+            <p className="mt-1.5 text-sm sm:text-base font-bold text-gray-900 truncate">
               ฿{fmt(budget.totalBudget)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3.5">
+          <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3 sm:p-3.5">
             <div className="flex items-center justify-between text-[11px] text-emerald-700">
-              <span>จ่ายแล้ว (หักงบจริง)</span>
-              <CheckCircle2 className="size-3.5 text-emerald-600" />
+              <span className="truncate">จ่ายแล้ว (หักงบจริง)</span>
+              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
             </div>
-            <p className="mt-1.5 text-base font-bold text-[#105647]">
+            <p className="mt-1.5 text-sm sm:text-base font-bold text-[#105647] truncate">
               ฿{fmt(budget.paidTotal)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-3.5">
+          <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-3 sm:p-3.5">
             <div className="flex items-center justify-between text-[11px] text-amber-700">
-              <span>รอการเงินโอนจ่าย</span>
-              <Clock className="size-3.5 text-amber-600" />
+              <span className="truncate">รอการเงินโอนจ่าย</span>
+              <Clock className="size-3.5 shrink-0 text-amber-600" />
             </div>
-            <p className="mt-1.5 text-base font-bold text-amber-700">
+            <p className="mt-1.5 text-sm sm:text-base font-bold text-amber-700 truncate">
               ฿{fmt(budget.approvedPendingPayTotal)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-3.5">
+          <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-3 sm:p-3.5">
             <div className="flex items-center justify-between text-[11px] text-teal-800">
-              <span>คงเหลือสุทธิ</span>
-              <PiggyBank className="size-3.5 text-teal-700" />
+              <span className="truncate">คงเหลือสุทธิ</span>
+              <PiggyBank className="size-3.5 shrink-0 text-teal-700" />
             </div>
-            <p className="mt-1.5 text-base font-bold text-teal-900">
+            <p className="mt-1.5 text-sm sm:text-base font-bold text-teal-900 truncate">
               ฿{fmt(budget.remainingTotal)}
             </p>
           </div>
@@ -126,7 +126,7 @@ export function FinanceBudgetOverview({
               />
             )}
           </div>
-          <div className="flex items-center justify-between text-[11px] text-gray-400">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-gray-400">
             <span>
               ใช้จริงแล้ว {paidPercent.toFixed(2)}% ของงบประจำปี
             </span>
@@ -139,14 +139,14 @@ export function FinanceBudgetOverview({
 
       {/* Expandable 4-Group & Per-Benefit Breakdown */}
       {expanded && (
-        <div className="border-t border-gray-100 bg-gray-50/50 p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="border-t border-gray-100 bg-gray-50/50 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
           {budget.groups.map((group) => (
             <div
               key={group.id}
-              className="rounded-xl border border-gray-200/80 bg-white p-4 space-y-3"
+              className="rounded-xl border border-gray-200/80 bg-white p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-2.5">
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-xs font-bold text-gray-900">
                     {group.title}
                   </h4>
@@ -178,17 +178,17 @@ export function FinanceBudgetOverview({
                 {group.items.map((item) => (
                   <div
                     key={item.benefitId}
-                    className="flex items-center justify-between gap-2 text-xs py-1"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-xs py-1"
                   >
                     <div className="min-w-0">
                       <span className="font-mono text-[10px] text-gray-400 mr-1.5">
                         {item.benefitId}
                       </span>
-                      <span className="font-medium text-gray-800 truncate">
+                      <span className="font-medium text-gray-800 wrap-break-word">
                         {item.name}
                       </span>
                     </div>
-                    <div className="text-right shrink-0 whitespace-nowrap">
+                    <div className="text-left sm:text-right shrink-0 whitespace-nowrap">
                       <span className="text-[11px] text-gray-500 mr-2">
                         จ่าย ฿{fmt(item.paidAmount)}
                         {item.approvedPendingPayAmount > 0 && (

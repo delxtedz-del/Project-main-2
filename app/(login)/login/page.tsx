@@ -92,7 +92,7 @@ const handleForgotPassword = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex bg-white font-line-seed-sans-th select-none overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh w-full flex bg-white font-line-seed-sans-th select-none overflow-x-hidden lg:overflow-hidden">
       {/* ฝั่งซ้าย: รูปภาพทีมงานพร้อมฟิลเตอร์สีเขียวเข้มไล่สีจากขวาไปซ้าย */}
       <div className="hidden lg:block lg:w-1/2 h-full relative overflow-hidden rounded-r-[36px] shadow-[4px_0_24px_rgba(0,0,0,0.05)]">
         <img
@@ -106,7 +106,7 @@ const handleForgotPassword = () => {
       </div>
 
       {/* ฝั่งขวา: ฟอร์มเข้าสู่ระบบ */}
-      <div className="flex-1 h-full flex flex-col justify-center items-center px-6 sm:px-12 bg-white overflow-y-auto">
+      <div className="flex-1 min-h-dvh lg:h-full flex flex-col justify-center items-center px-5 py-8 sm:px-12 bg-white overflow-y-auto">
         <div className="w-full max-w-90">
           {/* ส่วนหัว: ยินดีต้อนรับกลับมา */}
           <div className="text-center mb-8">

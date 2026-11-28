@@ -1036,8 +1036,8 @@ export default function ClaimPage() {
                   : sub.maxAmount;
 
               return (
-                <div key={sub.label} className="space-y-1">
-                  <div className="flex items-center gap-3">
+                <div key={sub.label} className="space-y-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                     <label className="flex min-w-25 cursor-pointer items-center gap-2 text-sm text-black">
                       <input
                         type="radio"
@@ -1074,7 +1074,7 @@ export default function ClaimPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="pl-28 text-xs text-black/55">
+                  <p className="text-xs text-black/55 sm:pl-28">
                     วงเงินสูงสุดไม่เกิน {sub.maxAmount.toLocaleString("en-US")}{" "}
                     บาท
                     {selectedPolicy.amountUnit === "per_year" &&
@@ -1183,11 +1183,11 @@ export default function ClaimPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-black md:px-12">
+    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-5 text-black sm:px-6 sm:py-7 md:px-12">
       {/* Top Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-black">
+          <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl">
             เบิกสวัสดิการ
           </h1>
           <button
@@ -1242,9 +1242,9 @@ export default function ClaimPage() {
         <form
           onSubmit={handleFormSubmit}
           noValidate
-          className="mt-7 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:p-8"
+          className="mt-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:mt-7 sm:p-6 md:p-8"
         >
-          <h2 className="mb-6 text-2xl font-bold text-black">
+          <h2 className="mb-5 text-xl font-bold text-black sm:mb-6 sm:text-2xl">
             แบบฟอร์มยื่นเบิกสวัสดิการ
           </h2>
 
@@ -1441,10 +1441,10 @@ export default function ClaimPage() {
                           readOnly
                           disabled={claimAs !== "family"}
                           value={eligibleBirthPartner.name}
-                          className="min-w-55 flex-1 cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 outline-none disabled:text-gray-400"
+                          className="w-full min-w-0 flex-1 cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 outline-none disabled:text-gray-400 sm:min-w-55"
                         />
                       ) : (
-                        <div className="min-w-55 flex-1">
+                        <div className="w-full min-w-0 flex-1 sm:min-w-55">
                           <Combobox
                             aria-label="เลือกบุคคลในครอบครัว"
                             isDisabled={claimAs !== "family"}
@@ -1530,7 +1530,7 @@ export default function ClaimPage() {
                         />
                         <span>พนักงาน</span>
                       </label>
-                      <div className="min-w-55 flex-1">
+                      <div className="w-full min-w-0 flex-1 sm:min-w-55">
                         <Combobox
                           aria-label="เลือกพนักงาน"
                           isDisabled={claimAs !== "employee"}
@@ -1860,17 +1860,17 @@ export default function ClaimPage() {
                 )}
 
                 {/* Form Footer Buttons */}
-                <div className="flex justify-end gap-3 pt-2 md:col-span-2">
+                <div className="flex flex-col-reverse justify-end gap-3 pt-2 sm:flex-row md:col-span-2">
                   <button
                     type="button"
                     onClick={handleCancelFormClick}
-                    className="rounded-lg border border-gray-300 bg-white px-7 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-7 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 sm:w-auto"
                   >
                     ยกเลิก
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-anyprimary-green-700 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-[#0c4337]"
+                    className="w-full rounded-lg bg-anyprimary-green-700 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-[#0c4337] sm:w-auto"
                   >
                     ยืนยัน
                   </button>

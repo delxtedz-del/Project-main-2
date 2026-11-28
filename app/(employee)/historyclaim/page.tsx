@@ -116,14 +116,14 @@ function HistoryClaimContent() {
   }, [searchParams]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-black md:px-12">
+    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-5 text-black sm:px-6 sm:py-7 md:px-12">
       {/* Top Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-black">
+          <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl">
             ประวัติการเบิกสวัสดิการ
           </h1>
-          <p className="mt-1 text-sm text-black/50">
+          <p className="mt-1 text-xs text-black/50 sm:text-sm">
             รวบรวมประวัติการเบิกตลอดระยะเวลาที่ผ่านมาตั้งแต่เริ่มเข้าทำงาน
           </p>
         </div>
@@ -141,7 +141,7 @@ function HistoryClaimContent() {
       </div>
 
       {/* Main Content Card + Side Drawer */}
-      <div className="mt-7 flex flex-col items-start gap-6 lg:flex-row">
+      <div className="mt-5 flex flex-col items-start gap-6 sm:mt-7 lg:flex-row">
         <div
           className={`w-full transition-all duration-300 ${
             selectedClaim ? "lg:w-[60%]" : "w-full"
@@ -162,14 +162,21 @@ function HistoryClaimContent() {
         </div>
 
         {selectedClaim && (
-          <div className="w-full lg:w-[40%]">
-            <ClaimDetailDrawer
-              key={selectedClaim.claimId}
-              claim={selectedClaim}
-              mode="employee"
-              onClose={() => setSelectedClaimId(null)}
-              onCancelClaim={handleCancelClaim}
-            />
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedClaimId(null);
+            }}
+            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4 lg:static lg:inset-auto lg:z-auto lg:block lg:w-[40%] lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+          >
+            <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl sm:rounded-2xl lg:max-h-none lg:max-w-none lg:overflow-visible">
+              <ClaimDetailDrawer
+                key={selectedClaim.claimId}
+                claim={selectedClaim}
+                mode="employee"
+                onClose={() => setSelectedClaimId(null)}
+                onCancelClaim={handleCancelClaim}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -187,7 +194,7 @@ export default function HistoryClaimPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-sm text-black/50 md:px-12">
+        <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-5 text-sm text-black/50 sm:px-6 sm:py-7 md:px-12">
           กำลังโหลดประวัติการเบิกสวัสดิการ...
         </div>
       }

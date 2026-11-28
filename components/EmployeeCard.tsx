@@ -51,7 +51,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({ employee }) => {
       </div>
 
       {/* แถบ Badges ด้านล่างขวา ตาม Figma */}
-      <div className="flex items-center justify-end gap-2 mt-3.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 mt-3.5">
         <span className="h-5 px-3 bg-zinc-100 rounded-[31.06px] shadow-[inset_1.55px_-3.1px_6.8px_0px_rgba(0,0,0,0.05)] text-[9.32px] font-thin text-[#0b1e1b] flex items-center justify-center">
           {employee.department}
         </span>

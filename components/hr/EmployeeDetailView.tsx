@@ -359,7 +359,7 @@ export function EmployeeDetailView({
                   <div key={idx} className="space-y-2">
                     <Skeleton className="h-3 w-20" />
                     <Skeleton className="h-3.5 w-28" />
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 ))}
               </div>
@@ -482,9 +482,9 @@ export function EmployeeDetailView({
   return (
     <>
       {/* Top Card: การ์ดโปรไฟล์หลักด้านบน */}
-      <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 md:p-8 mb-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+      <div className="bg-white rounded-3xl border border-zinc-200/80 p-4 sm:p-6 md:p-8 mb-5 sm:mb-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-5">
+          <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
             <div className="relative group shrink-0">
               <Avatar size="xl" className="border border-zinc-200">
                 <AvatarImage src={employee.avatarUrl} alt={employee.name} />
@@ -526,8 +526,8 @@ export function EmployeeDetailView({
               </label>
             </div>
 
-            <div>
-              <h2 className="text-2xl font-medium text-[#0b1e1b]">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-2xl font-medium text-[#0b1e1b] wrap-break-word">
                 {employee.name}
               </h2>
               <p className="text-xs text-zinc-400 font-normal mt-0.5">
@@ -626,23 +626,23 @@ export function EmployeeDetailView({
             </button>
           </div>
 
-          <div className="bg-white rounded-3xl border border-zinc-200/80 p-6 shadow-sm flex-1 flex flex-col justify-between">
+          <div className="bg-white rounded-3xl border border-zinc-200/80 p-4 sm:p-6 shadow-sm flex-1 flex flex-col justify-between">
             {activeDetailTab === "personal" ? (
-              <div className="grid grid-cols-2 gap-y-5 gap-x-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:gap-y-5 gap-x-6">
                 <div>
                   <p className="text-xs font-medium text-zinc-900">
                     ชื่อ-นามสกุล
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.name}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">ชื่อเล่น</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.nickname || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -651,7 +651,7 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.empCode}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -660,28 +660,28 @@ export function EmployeeDetailView({
                   </div>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.birthDate || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">เบอร์โทร</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.phone}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">อีเมล</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1 truncate">
                     {employee.email}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">ที่อยู่</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1 leading-relaxed">
                     {employee.address || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -697,24 +697,24 @@ export function EmployeeDetailView({
                             : ""
                         }`
                       : employee.emergencyContact || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-y-5 gap-x-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:gap-y-5 gap-x-6">
                 <div>
                   <p className="text-xs font-medium text-zinc-900">ตำแหน่ง</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.position || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">แผนก</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.department || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -723,7 +723,7 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.employmentType || "ประจำ"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -732,14 +732,14 @@ export function EmployeeDetailView({
                   </p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.startDate || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-zinc-900">อายุงาน</p>
                   <div className="text-xs font-thin text-[#0b1e1b] mt-1">
                     {employee.tenure || "-"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
@@ -750,7 +750,7 @@ export function EmployeeDetailView({
                       : employee.status === "active"
                         ? "ออนไลน์"
                         : employee.status || "ปกติ"}
-                    <div className="w-36 h-px bg-gray-400/5 mt-4" />
+                    <div className="w-full max-w-36 h-px bg-gray-400/5 mt-4" />
                   </div>
                 </div>
                 <div>
