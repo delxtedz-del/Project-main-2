@@ -172,9 +172,9 @@ const handleResetPassword = async (e: React.FormEvent) => {
   };
 
   return (
-    <div className="h-screen w-screen flex bg-[#fafafa] font-line-seed-sans-th select-none overflow-hidden">
+    <div className="min-h-dvh lg:h-dvh w-full flex bg-[#fafafa] font-line-seed-sans-th select-none overflow-x-hidden lg:overflow-hidden">
       {/* ฝั่งซ้าย: ฟอร์ม OTP / ตั้งรหัสผ่านใหม่ */}
-      <div className="flex-1 h-full flex flex-col justify-center items-center px-6 sm:px-12 overflow-y-auto">
+      <div className="flex-1 min-h-dvh lg:h-full flex flex-col justify-center items-center px-5 py-8 sm:px-12 overflow-y-auto">
         <div className="w-full max-w-100">
           {/* หัวข้อ */}
           <div className="text-center mb-6">
@@ -220,7 +220,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
               )}
 
               {/* กล่อง OTP 6 ช่อง */}
-              <div className="flex justify-between gap-2.5 mb-6" onPaste={handlePaste}>
+              <div className="flex justify-between gap-1.5 sm:gap-2.5 mb-6" onPaste={handlePaste}>
                 {otp.map((digit, idx) => (
                   <input
                     key={idx}
@@ -231,7 +231,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
                     value={digit}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                    className="w-12 h-13 text-center text-lg font-medium text-zinc-900 bg-white border border-zinc-200 rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.04)] outline-none focus:ring-1 focus:ring-[#144738] transition"
+                    className="flex-1 min-w-0 max-w-12 h-12 sm:h-13 text-center text-base sm:text-lg font-medium text-zinc-900 bg-white border border-zinc-200 rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.04)] outline-none focus:ring-1 focus:ring-[#144738] transition"
                   />
                 ))}
               </div>
@@ -245,7 +245,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isLoading}
-                  className="px-7 py-2.5 bg-[#144738] hover:bg-[#0f362a] text-white rounded-full text-xs font-medium shadow-sm transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-7 py-2.5 bg-[#144738] hover:bg-[#0f362a] text-white rounded-full text-xs font-medium shadow-sm transition cursor-pointer disabled:opacity-50"
                 >
                   ส่งอีกครั้ง
                 </button>
@@ -308,7 +308,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-9 py-2.5 bg-[#144738] hover:bg-[#0f362a] text-white rounded-full text-xs font-medium shadow-sm transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-9 py-2.5 bg-[#144738] hover:bg-[#0f362a] text-white rounded-full text-xs font-medium shadow-sm transition cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? "กำลังบันทึก..." : "ยืนยัน"}
                 </button>

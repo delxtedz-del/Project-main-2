@@ -84,7 +84,7 @@ export default function PayCyclesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           {/* Setting 1: วันตัดรอบ */}
-          <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-3">
+          <div className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
                 <Clock className="w-5 h-5" />
@@ -127,7 +127,7 @@ export default function PayCyclesPage() {
           </div>
 
           {/* Setting 2: วันจ่ายเงิน */}
-          <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-3">
+          <div className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                 <Calendar className="w-5 h-5 text-[#105647]" />
@@ -170,13 +170,13 @@ export default function PayCyclesPage() {
           </div>
 
           {/* Save Button */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <span className="text-[11px] text-gray-400">
               {lastUpdated && `อัปเดตล่าสุด: ${new Date(lastUpdated).toLocaleString("th-TH")}`}
             </span>
             <button
               onClick={handleSave}
-              className="bg-[#105647] text-white px-6 py-2.5 rounded-xl text-xs font-semibold hover:bg-[#0c4337] transition shadow-xs cursor-pointer"
+              className="w-full sm:w-auto bg-[#105647] text-white px-6 py-2.5 rounded-xl text-xs font-semibold hover:bg-[#0c4337] transition shadow-xs cursor-pointer"
             >
               บันทึกการตั้งค่ารอบจ่ายเงิน
             </button>

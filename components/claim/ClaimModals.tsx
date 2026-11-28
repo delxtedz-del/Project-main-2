@@ -44,7 +44,7 @@ export function ClaimModals({
       className="flex items-center justify-center p-4"
     >
       <Modal className="w-full max-w-110 outline-none">
-        <Dialog className="rounded-2xl border border-gray-200 bg-white p-7 text-center shadow-2xl outline-none">
+        <Dialog className="max-h-[90dvh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-7 text-center shadow-2xl outline-none">
           {/* Popup 1: ข้อมูลยังไม่ถูกบันทึก (กดกลับหน้าภาพรวม หรือ กดยกเลิกฟอร์ม) */}
           {(modalType === "unsaved_back" || modalType === "unsaved_reset") && (
             <>
@@ -73,11 +73,11 @@ export function ClaimModals({
                   </>
                 )}
               </p>
-              <div className="mt-7 flex items-center justify-between gap-4">
+              <div className="mt-6 sm:mt-7 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
+                  className="w-full sm:w-auto sm:min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
                 >
                   แก้ไขต่อ
                 </button>
@@ -88,7 +88,7 @@ export function ClaimModals({
                       ? onConfirmLeaveToDashboard
                       : onConfirmResetForm
                   }
-                  className="min-w-32 rounded-xl bg-[#d94442] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#b93230]"
+                  className="w-full sm:w-auto sm:min-w-32 rounded-xl bg-[#d94442] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#b93230]"
                 >
                   {modalType === "unsaved_back" ? "ออกจากหน้านี้" : "ล้างข้อมูล"}
                 </button>
@@ -112,18 +112,18 @@ export function ClaimModals({
                 <br />
                 โปรดตรวจสอบความถูกต้องก่อนกดยืนยัน
               </p>
-              <div className="mt-7 flex items-center justify-between gap-4">
+              <div className="mt-6 sm:mt-7 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
+                  className="w-full sm:w-auto sm:min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
                 >
                   ยกเลิก
                 </button>
                 <button
                   type="button"
                   onClick={onConfirmSaveClaim}
-                  className="min-w-32 rounded-xl bg-anyprimary-green-700 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#0c4337]"
+                  className="w-full sm:w-auto sm:min-w-32 rounded-xl bg-anyprimary-green-700 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#0c4337]"
                 >
                   ยืนยันการเบิก
                 </button>
@@ -161,11 +161,11 @@ export function ClaimModals({
                 />
               </div>
 
-              <div className="mt-6 flex items-center justify-between gap-4">
+              <div className="mt-6 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
+                  className="w-full sm:w-auto sm:min-w-28 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
                 >
                   ย้อนกลับ
                 </button>
@@ -174,7 +174,7 @@ export function ClaimModals({
                   disabled={!canDelete}
                   onClick={onConfirmCancelClaim}
                   className={cn(
-                    "min-w-32 rounded-xl px-6 py-2.5 text-sm font-medium text-white transition",
+                    "w-full sm:w-auto sm:min-w-32 rounded-xl px-6 py-2.5 text-sm font-medium text-white transition",
                     canDelete
                       ? "bg-[#d94442] hover:bg-[#b93230]"
                       : "cursor-not-allowed bg-gray-400 opacity-85"

@@ -119,10 +119,10 @@ export default function FundSections() {
   ] as const;
 
   const tabTriggerClass =
-    "cursor-pointer px-1 pb-3 pt-2 text-base sm:text-lg font-bold text-gray-400 transition-colors hover:text-gray-600 data-[active=true]:text-[#105647] data-[active=true]:border-[#105647] data-[active=true]:border-b-2";
+    "cursor-pointer px-1 pb-3 pt-2 text-sm sm:text-lg font-bold text-gray-400 whitespace-nowrap transition-colors hover:text-gray-600 data-[active=true]:text-[#105647] data-[active=true]:border-[#105647] data-[active=true]:border-b-2";
 
   const rightAside = (
-    <div className="flex items-center gap-4 pb-2 text-sm text-gray-500 whitespace-nowrap">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-4 pb-2 text-xs sm:text-sm text-gray-500">
       {activeTab === "reserve" && (
         <span>
           รอพิจารณา {pr.count} รายการ · มูลค่า {fmt(pr.total)} บาท
@@ -155,11 +155,11 @@ export default function FundSections() {
         title="งบสวัสดิการประจำปี 2569"
         aside={`รอการเงินโอนจ่าย ${fmt(budgetSummary.approvedPendingPayTotal)} บาท · รอพิจารณา ${pb.count} รายการ (${fmt(pb.total)} บาท)`}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl bg-linear-to-br from-brand-900 to-[#105647] p-6 text-center text-white shadow-md">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl bg-linear-to-br from-brand-900 to-[#105647] p-4 sm:p-6 text-center text-white shadow-md">
           {welfare.map(([label, v]) => (
-            <div key={label} className="py-2">
-              <p className="text-sm text-white/70">{label}</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight">
+            <div key={label} className="py-1.5 sm:py-2">
+              <p className="text-xs sm:text-sm text-white/70">{label}</p>
+              <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight">
                 {fmt(v)}{" "}
                 <span className="text-sm font-normal text-white/80">บาท</span>
               </p>
@@ -172,11 +172,11 @@ export default function FundSections() {
         defaultValue="welfare"
         variant="minimal"
         onValueChange={setActiveTab}
-        className="rounded-2xl border border-gray-200 bg-white px-6 pt-3 shadow-xs font-line-seed-sans-th"
+        className="rounded-2xl border border-gray-200 bg-white px-4 sm:px-6 pt-3 shadow-xs font-line-seed-sans-th"
       >
         <TabList
-          wrapperClassName="border-b border-gray-100"
-          className="gap-6"
+          wrapperClassName="border-b border-gray-100 flex-wrap gap-y-1"
+          className="gap-4 sm:gap-6 overflow-x-auto max-w-full"
           rightContent={rightAside}
         >
           <TabTrigger value="reserve" className={tabTriggerClass}>
@@ -269,14 +269,14 @@ export default function FundSections() {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2.5 text-sm">
+                        <div className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 text-sm">
                           <label
                             id={`welfare-select-label-${group.id}`}
-                            className="text-sm font-medium whitespace-nowrap text-gray-600"
+                            className="text-xs sm:text-sm font-medium whitespace-nowrap text-gray-600"
                           >
                             เลือกสวัสดิการ
                           </label>
-                          <div className="w-60">
+                          <div className="w-full sm:w-60">
                             <Combobox
                               aria-labelledby={`welfare-select-label-${group.id}`}
                               value={currentItem.benefitId}

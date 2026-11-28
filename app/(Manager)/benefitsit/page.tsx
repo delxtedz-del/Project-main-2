@@ -93,24 +93,24 @@ export default function BenefitsBudgetPage() {
   return (
     <div className="w-full space-y-6 font-line-seed-sans-th">
       {/* ส่วนหัวหน้า */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
             งบประมาณสวัสดิการ ปี {year}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-xs sm:text-sm text-gray-500">
             ภาพรวมการเบิกจ่ายสวัสดิการและงบประมาณสำรองประจำปีงบประมาณ
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex w-full sm:w-auto items-center gap-2.5">
           <label
             id="year-select-label"
-            className="text-sm font-medium whitespace-nowrap text-gray-600"
+            className="text-xs sm:text-sm font-medium whitespace-nowrap text-gray-600"
           >
             เลือกปีงบประมาณ:
           </label>
-          <div className="w-44">
+          <div className="flex-1 sm:flex-initial sm:w-44">
             <Combobox
               aria-labelledby="year-select-label"
               value={String(year)}
@@ -224,7 +224,70 @@ export default function BenefitsBudgetPage() {
 
       {/* ภาพรวมรายเดือน */}
       <Section title="ภาพรวมรายเดือน" aside="คลิกที่แถวของเดือนเพื่อดูรายการเบิกจ่ายย่อย">
-        <div className="overflow-x-auto">
+        {/* Mobile Accordion List (< sm) */}
+        <div className="divide-y divide-gray-100 sm:hidden">
+          {rows.map((m) => {
+            const isOpen = open.includes(m.i);
+            return (
+              <div key={m.i} className="py-2.5">
+                <button
+                  type="button"
+                  onClick={() => toggle(m.i)}
+                  className="flex w-full items-center justify-between gap-2 text-left py-1 cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                    <ChevronDown
+                      size={16}
+                      className={`text-gray-400 transition-transform ${
+                        isOpen ? "" : "-rotate-90"
+                      }`}
+                    />
+                    {monthNames[m.i]} {year}
+                  </span>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {fmt(m.used)} บ.
+                    </p>
+                    <p className="text-[11px] text-gray-400">
+                      {m.list.length} รายการ
+                    </p>
+                  </div>
+                </button>
+                {isOpen && (
+                  <div className="mt-2 rounded-xl bg-gray-50/80 px-3 py-2.5">
+                    {m.list.length === 0 ? (
+                      <p className="py-2 text-center text-xs text-gray-400">
+                        ไม่มีรายการเบิกจ่ายในเดือนนี้
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-gray-200/60">
+                        {m.list.map((x, k) => (
+                          <li
+                            key={k}
+                            className="flex flex-col gap-1 py-2 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-gray-800">{x.title}</span>
+                              <span className="font-semibold text-gray-900 shrink-0">
+                                {fmt(x.amount)} บ.
+                              </span>
+                            </div>
+                            <span className="self-start rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] text-gray-600">
+                              {fundName(x.fund)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop / Tablet Table (>= sm) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-xs font-semibold text-gray-500">

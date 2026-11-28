@@ -124,8 +124,8 @@ export default function FinanceDashboardPage() {
       <FinanceBudgetOverview fiscalYear="2569" />
 
       {/* Chart Section */}
-      <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h4 className="font-bold text-sm text-gray-900">ยอดโอนสุทธิรายเดือน</h4>
             <p className="text-xs text-gray-400">ย้อนหลัง 6 เดือน (พ.ศ. 2569)</p>
@@ -174,7 +174,7 @@ export default function FinanceDashboardPage() {
 
       {/* Recent Transfers Section */}
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 flex justify-between items-center border-b border-gray-100">
+        <div className="p-4 sm:p-5 flex flex-wrap justify-between items-center gap-2 border-b border-gray-100">
           <div>
             <h4 className="font-bold text-sm text-gray-900">รายการโอนเงินล่าสุด</h4>
             <p className="text-xs text-gray-400 mt-0.5">

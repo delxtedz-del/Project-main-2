@@ -14,10 +14,10 @@ export default function ApprovalsPage() {
   return (
     <div className="w-full space-y-6 font-line-seed-sans-th">
       <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
           พิจารณาและอนุมัติ
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-xs sm:text-sm text-gray-500">
           รายการคำขอเบิกสวัสดิการของพนักงานและคำของบประมาณระดับองค์กรที่รอการพิจารณา
         </p>
       </div>

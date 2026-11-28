@@ -274,14 +274,14 @@ export default function Page() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-6 py-7 text-black md:px-12">
+    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-5 text-black sm:px-6 sm:py-7 md:px-12">
       {/* Top Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-black">
+          <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl">
             ภาพรวม
           </h1>
-          <p className="mt-1 text-sm text-black/50">
+          <p className="mt-1 text-xs text-black/50 sm:text-sm">
             แสดงข้อมูลสวัสดิการและสวัสดิการที่รอเบิก
           </p>
         </div>
@@ -299,22 +299,22 @@ export default function Page() {
       </div>
 
       {/* Top Row: Billing Cycle + Pending Claims */}
-      <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-7 sm:gap-6 lg:grid-cols-12">
         <Card className="justify-between rounded-2xl border border-gray-200 bg-white shadow-sm md:min-w-0 lg:col-span-4">
-          <CardHeader className="px-6 pt-6 pb-0">
+          <CardHeader className="px-4 pt-5 pb-0 sm:px-6 sm:pt-6">
             <CardTitle className="text-lg font-semibold text-black">
               รอบบิลปัจจุบัน
             </CardTitle>
           </CardHeader>
 
-          <CardContent className="px-6 pt-4 pb-2 text-black">
+          <CardContent className="px-4 pt-4 pb-2 text-black sm:px-6">
             <p className="text-base font-medium">1 พ.ย. - 30 พ.ย.</p>
             <p className="mt-1 text-xs text-black/60">
               (กรุณายื่นเบิกภายในวันที่ 3 ธ.ค. เพื่อรับเงินรอบเดือนนี้)
             </p>
           </CardContent>
 
-          <CardFooter className="px-6 pt-3 pb-6">
+          <CardFooter className="px-4 pt-3 pb-5 sm:px-6 sm:pb-6">
             <Button
               type="button"
               onClick={() => router.push("/claim")}
@@ -327,9 +327,9 @@ export default function Page() {
         </Card>
 
         <Card className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm md:min-w-0 lg:col-span-8">
-          <div className="flex items-center justify-between bg-anyprimary-green-700 px-6 py-3.5 text-white">
+          <div className="flex items-center justify-between bg-anyprimary-green-700 px-4 py-3 text-white sm:px-6 sm:py-3.5">
             <h2 className="text-base font-medium">รายการรอเบิก</h2>
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-sm">
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs sm:text-sm">
               <span className="font-semibold text-foreground-sandybrown">
                 {pendingClaims.length}
               </span>
@@ -337,67 +337,113 @@ export default function Page() {
             </div>
           </div>
 
-          <TableRoot fullBleed className="border-0">
-            <TableBody>
-              {pendingClaims.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={2}
-                    className="py-8 text-center text-sm font-normal text-black/45"
-                  >
-                    ไม่มีรายการรอเบิก
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <>
-                  {pendingClaims.slice(0, 2).map((item) => (
-                    <TableRow
-                      key={item.claimId}
-                      className="border-b border-gray-100 [&>td]:border-gray-100"
-                    >
-                      <TableCell className="px-6 py-3.5">
-                        <div className="flex min-w-0 items-center gap-3.5">
-                          <span className="size-2.5 shrink-0 rounded-full bg-gray-300" />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-black">
-                              {item.benefitCategory}
-                            </p>
-                            <p className="truncate text-xs font-normal text-black/45">
-                              {item.details?.reason}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5 text-right text-xs font-medium whitespace-nowrap text-black/70">
-                        {getStatusText(item)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  <TableRow
-                    onClick={() =>
-                      router.push(
-                        "/historyclaim?status=approved,pending_document,pending_hr"
-                      )
-                    }
-                    className="cursor-pointer transition hover:bg-gray-50"
-                  >
+          {/* Mobile Stacked List (< sm) */}
+          <div className="divide-y divide-gray-100 sm:hidden">
+            {pendingClaims.length === 0 ? (
+              <div className="py-8 text-center text-sm text-black/45">
+                ไม่มีรายการรอเบิก
+              </div>
+            ) : (
+              <>
+                {pendingClaims.slice(0, 2).map((item) => (
+                  <div key={item.claimId} className="px-4 py-3.5">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-gray-300" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-black">
+                          {item.benefitCategory}
+                        </p>
+                        {item.details?.reason && (
+                          <p className="mt-0.5 line-clamp-1 text-xs text-black/45">
+                            {item.details.reason}
+                          </p>
+                        )}
+                        <p className="mt-1.5 text-xs font-medium text-anyprimary-green-700">
+                          {getStatusText(item)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      "/historyclaim?status=approved,pending_document,pending_hr"
+                    )
+                  }
+                  className="w-full px-4 py-3 text-center text-xs text-gray-400 transition hover:bg-gray-50"
+                >
+                  ...คลิกเพื่อดูข้อมูลเต็ม
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Desktop / Tablet Table (>= sm) */}
+          <div className="hidden sm:block">
+            <TableRoot fullBleed className="border-0">
+              <TableBody>
+                {pendingClaims.length === 0 ? (
+                  <TableRow>
                     <TableCell
                       colSpan={2}
-                      className="px-6 py-3 text-center text-xs font-normal text-gray-400"
+                      className="py-8 text-center text-sm font-normal text-black/45"
                     >
-                      ...คลิกเพื่อดูข้อมูลเต็ม
+                      ไม่มีรายการรอเบิก
                     </TableCell>
                   </TableRow>
-                </>
-              )}
-            </TableBody>
-          </TableRoot>
+                ) : (
+                  <>
+                    {pendingClaims.slice(0, 2).map((item) => (
+                      <TableRow
+                        key={item.claimId}
+                        className="border-b border-gray-100 [&>td]:border-gray-100"
+                      >
+                        <TableCell className="px-6 py-3.5">
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <span className="size-2.5 shrink-0 rounded-full bg-gray-300" />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-black">
+                                {item.benefitCategory}
+                              </p>
+                              <p className="truncate text-xs font-normal text-black/45">
+                                {item.details?.reason}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-3.5 text-right text-xs font-medium whitespace-nowrap text-black/70">
+                          {getStatusText(item)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow
+                      onClick={() =>
+                        router.push(
+                          "/historyclaim?status=approved,pending_document,pending_hr"
+                        )
+                      }
+                      className="cursor-pointer transition hover:bg-gray-50"
+                    >
+                      <TableCell
+                        colSpan={2}
+                        className="px-6 py-3 text-center text-xs font-normal text-gray-400"
+                      >
+                        ...คลิกเพื่อดูข้อมูลเต็ม
+                      </TableCell>
+                    </TableRow>
+                  </>
+                )}
+              </TableBody>
+            </TableRoot>
+          </div>
         </Card>
       </div>
 
       {/* Fiscal Year Filter Header */}
-      <div className="mt-10 flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold text-black">
+      <div className="mt-8 flex flex-wrap items-center gap-3 sm:mt-10">
+        <h2 className="text-base font-semibold text-black sm:text-lg">
           วงเงินสวัสดิการคงเหลือ
         </h2>
 
@@ -431,7 +477,7 @@ export default function Page() {
       </div>
 
       {/* Benefit Quota Groups (Driven live by HR active policies) */}
-      <div className="mt-5 flex flex-col gap-5">
+      <div className="mt-4 flex flex-col gap-4 sm:mt-5 sm:gap-5">
         {visibleGroups.length === 0 ? (
           <section className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-black/50 shadow-sm">
             ยังไม่มีสวัสดิการที่เปิดใช้งานในขณะนี้
@@ -440,9 +486,9 @@ export default function Page() {
           visibleGroups.map((group) => (
             <section
               key={group.id}
-              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
             >
-              <div className="mb-5 flex items-center gap-2.5 border-b border-gray-100 pb-3.5">
+              <div className="mb-4 flex items-center gap-2.5 border-b border-gray-100 pb-3 sm:mb-5 sm:pb-3.5">
                 <span className="h-5 w-0.5 rounded-full bg-anyprimary-green-700" />
                 <h3 className="text-base font-semibold text-black">
                   {group.title}
@@ -456,10 +502,10 @@ export default function Page() {
                 }
 
                 return (
-                  <div className="space-y-4 md:space-y-0">
+                  <div className="space-y-3 md:space-y-0">
                     {policyRows.map((rowPolicies, rowIndex) => (
                       <div key={rowIndex}>
-                        <div className="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-3">
+                        <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
                           {rowPolicies.map((policy) => {
                             const quota = getQuotaDisplay(policy);
                             const description = getPolicyDescription(policy);
@@ -467,7 +513,7 @@ export default function Page() {
                             return (
                               <div
                                 key={policy.id}
-                                className="flex h-full flex-col justify-between gap-4 rounded-xl p-4 transition-colors"
+                                className="flex h-full flex-col justify-between gap-4 rounded-xl border border-gray-100 p-3.5 transition-colors sm:border-transparent sm:p-4"
                               >
                                 <div>
                                   <h4 className="text-sm font-medium text-black">

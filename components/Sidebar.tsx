@@ -16,6 +16,8 @@ import {
   History,
   Wallet,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 
 type IconProps = { className?: string };
@@ -159,6 +161,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
   const pathname = usePathname();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [dotCount, setDotCount] = useState(1);
   const [storedUser, setStoredUser] = useState<{
     empCode?: string;
@@ -166,6 +169,19 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     role?: string;
     avatarUrl?: string;
   } | null>(null);
+
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsMobileOpen(false);
+    };
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
     if (!isLoggingOut) return;
@@ -228,6 +244,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
       <Link
         key={`${item.category}-${item.name}`}
         href={item.href}
+        onClick={() => setIsMobileOpen(false)}
         className={`w-full h-11 px-4 flex items-center justify-between rounded-[20px] transition-all text-base shrink-0 ${
           isActive
             ? "bg-zinc-900/5 text-zinc-900 font-medium"
@@ -236,7 +253,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
       >
         <span>{item.name}</span>
         <Icon
-          className={`size-4.5 ${
+          className={`size-4.5 shrink-0 ${
             isActive ? "text-zinc-900" : "text-zinc-500"
           }`}
         />
@@ -276,52 +293,49 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
     }
   };
 
-  return (
-    <aside className="w-80 h-screen font-line-seed-sans-th shrink-0 bg-white rounded-tr-3xl rounded-br-3xl shadow-[10px_-3px_24.8px_0px_rgba(0,0,0,0.03)] flex flex-col justify-between p-7 select-none relative z-20">
+  const renderSidebarContent = (showCloseButton: boolean) => (
+    <>
       {/* ส่วนบน: โลโก้ และ รายการเมนูหลักด้านบน */}
-      <div>
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {/* Logo EDBMS */}
-        <div className="flex items-center gap-3.5 mb-10 px-1">
-          <div className="size-11 flex items-center justify-center shrink-0 rounded-xl shadow-[-1px_1px_2px_0px_rgba(0,0,0,0.15)] bg-emerald-50">
-            <svg
-              viewBox="0 0 36 36"
-              fill="none"
-              className="w-8 h-8"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <circle cx="18" cy="18" r="17" fill="#E8F6F0" />
-              <path
-                d="M12 25C12 18 16 12 25 11C25 19 21 25 12 25Z"
-                fill="#0F766E"
+        <div className="flex items-center justify-between gap-3 mb-8 lg:mb-10 px-1">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="size-11 flex items-center justify-center shrink-0 rounded-xl shadow-[-1px_1px_2px_0px_rgba(0,0,0,0.15)] bg-emerald-50 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/EDBMS_Logo.jpg"
+                alt="EDBMS Logo"
+                className="size-full object-cover"
               />
-              <path
-                d="M15 25C15 20 18 16 23 15C22 20 19 25 15 25Z"
-                fill="#34D399"
-              />
-              <path
-                d="M18 25V21"
-                stroke="#064E3B"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-          <div>
-            <div className="flex items-baseline tracking-wide">
-              <span className="text-2xl font-extrabold text-teal-800">
-                EDB
-              </span>
-              <span className="text-2xl font-extrabold text-zinc-900">
-                M
-              </span>
-              <span className="text-2xl font-extrabold text-zinc-900">
-                S
-              </span>
             </div>
-            <p className="text-sm font-normal text-teal-900/80 -mt-0.5">
-              ระบบจัดการพนักงาน
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-baseline tracking-wide">
+                <span className="text-2xl font-extrabold text-teal-800">
+                  EDB
+                </span>
+                <span className="text-2xl font-extrabold text-zinc-900">
+                  M
+                </span>
+                <span className="text-2xl font-extrabold text-zinc-900">
+                  S
+                </span>
+              </div>
+              <p className="text-sm font-normal text-teal-900/80 -mt-0.5 truncate">
+                ระบบจัดการพนักงาน
+              </p>
+            </div>
           </div>
+
+          {showCloseButton && (
+            <button
+              type="button"
+              onClick={() => setIsMobileOpen(false)}
+              aria-label="ปิดเมนู"
+              className="size-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <X className="size-5" />
+            </button>
+          )}
         </div>
 
         {/* รายการเมนูหลักด้านบน */}
@@ -335,33 +349,74 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
       </div>
 
       {/* ส่วนล่าง: โปรไฟล์ผู้ใช้ตาม Figma */}
-      <div className="w-full h-20 bg-neutral-100 rounded-[19.56px] px-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={currentUser.avatarUrl}
-              alt={currentUser.name}
-              className="size-9 rounded-[5px] object-cover shrink-0 bg-zinc-300"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-zinc-900 truncate leading-5">
-                {currentUser.name}
-              </p>
-              <p className="text-xs font-normal text-zinc-900/60 leading-4 truncate">
-                {currentUser.role}
-              </p>
-            </div>
+      <div className="mt-4 w-full h-20 shrink-0 bg-neutral-100 rounded-[19.56px] px-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={currentUser.avatarUrl}
+            alt={currentUser.name}
+            className="size-9 rounded-[5px] object-cover shrink-0 bg-zinc-300"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-zinc-900 truncate leading-5">
+              {currentUser.name}
+            </p>
+            <p className="text-xs font-normal text-zinc-900/60 leading-4 truncate">
+              {currentUser.role}
+            </p>
           </div>
+        </div>
 
-          <button
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            title="ออกจากระบบ"
-            className="text-zinc-500 hover:text-zinc-900 p-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <LogOut className="size-4" />
-          </button>
+        <button
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          title="ออกจากระบบ"
+          className="text-zinc-500 hover:text-zinc-900 p-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <LogOut className="size-4" />
+        </button>
       </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* ปุ่ม Hamburger กลมๆ ลอยซ้ายบน สำหรับหน้าจอเล็กกว่า lg */}
+      <button
+        type="button"
+        onClick={() => setIsMobileOpen(true)}
+        aria-label="เปิดเมนูนำทาง"
+        aria-expanded={isMobileOpen}
+        className={`fixed top-4 left-4 z-30 lg:hidden size-11 rounded-full bg-white/95 backdrop-blur-sm border border-zinc-200/80 shadow-[0_4px_14px_rgba(0,0,0,0.08)] flex items-center justify-center text-teal-900 hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer ${
+          isMobileOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
+      >
+        <Menu className="size-5" />
+      </button>
+
+      {/* Desktop Sidebar (แสดงถาวรตั้งแต่ lg ขึ้นไป) */}
+      <aside className="hidden lg:flex w-80 h-dvh font-line-seed-sans-th shrink-0 bg-white rounded-tr-3xl rounded-br-3xl shadow-[10px_-3px_24.8px_0px_rgba(0,0,0,0.03)] flex-col justify-between p-7 select-none relative z-20">
+        {renderSidebarContent(false)}
+      </aside>
+
+      {/* Mobile Sidebar Drawer (85% กว้างสูงสุด 320px + Tailgrids Backdrop Overlay) */}
+      <Backdrop
+        isOpen={isMobileOpen}
+        onOpenChange={setIsMobileOpen}
+        isDismissable={true}
+        className="lg:hidden z-50 bg-black/50 backdrop-blur-xs transition-opacity duration-200 data-[entering]:opacity-0 data-[exiting]:opacity-0"
+      >
+        <Modal className="fixed inset-y-0 left-0 z-50 w-[85vw] max-w-80 h-dvh outline-none transition-transform duration-300 ease-out data-[entering]:-translate-x-full data-[exiting]:-translate-x-full">
+          <Dialog
+            aria-label="เมนูนำทาง"
+            className="w-full h-full font-line-seed-sans-th bg-white rounded-tr-3xl rounded-br-3xl shadow-2xl flex flex-col justify-between p-6 select-none outline-none"
+          >
+            {renderSidebarContent(true)}
+          </Dialog>
+        </Modal>
+      </Backdrop>
+
+      {/* Logout Loading Overlay */}
       <Backdrop
         isOpen={isLoggingOut}
         isDismissable={false}
@@ -383,7 +438,7 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
           </Dialog>
         </Modal>
       </Backdrop>
-    </aside>
+    </>
   );
 }
 

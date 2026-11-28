@@ -26,12 +26,12 @@ export function ClaimTrackingView({
   const [showRequiredDocs, setShowRequiredDocs] = useState(false);
 
   return (
-    <div className="mx-auto mt-8 flex w-full max-w-2xl flex-col items-center">
+    <div className="mx-auto mt-6 sm:mt-8 flex w-full max-w-2xl flex-col items-center px-1 sm:px-0">
       <span className="rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold tracking-wider text-anyprimary-green-700 uppercase">
         Claim Tracking
       </span>
-      <h2 className="mt-2 text-2xl font-bold text-black">สถานะการเบิก</h2>
-      <p className="mt-1 text-sm text-gray-600">
+      <h2 className="mt-2 text-xl sm:text-2xl font-bold text-black">สถานะการเบิก</h2>
+      <p className="mt-1 text-center text-sm text-gray-600">
         ยอดเงินขอเบิก{" "}
         <strong className="text-black">
           {claim.amountRequested.toLocaleString("en-US", {

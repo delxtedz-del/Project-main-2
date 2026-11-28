@@ -46,7 +46,7 @@ export function NotificationBell({ buttonClassName }: NotificationBellProps) {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-[320px] bg-white border border-zinc-200 rounded-2xl shadow-xl outline-none overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] bg-white border border-zinc-200 rounded-2xl shadow-xl outline-none overflow-hidden">
           <div className="flex flex-col max-h-[380px]">
             {/* ส่วนหัวค้างไว้ด้านบน */}
             <div className="px-4 py-3 border-b border-zinc-100 shrink-0">

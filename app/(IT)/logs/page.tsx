@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { checkLogin } from "@/utils/login";
 import Section from "@/components/Section";
+import { Pagination } from "@/components/tailgrids/core/pagination";
 import { useAdmin } from "@/components/AdminProvider";
 import { thaiDateTime } from "@/lib/format";
 
@@ -20,6 +21,8 @@ export default function LogsPage() {
   const [to, setTo] = useState("");
   const [q, setQ] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
 
   const shown = logs.filter((l) => {
     const day = l.at.slice(0, 10);
@@ -30,11 +33,19 @@ export default function LogsPage() {
     return matchDate && matchText && matchLevel;
   });
 
+  const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedLogs = shown.slice(
+    (safeCurrentPage - 1) * pageSize,
+    safeCurrentPage * pageSize
+  );
+
   const reset = () => {
     setFrom("");
     setTo("");
     setQ("");
     setLevelFilter("all");
+    setCurrentPage(1);
     refreshStats?.();
   };
 
@@ -42,24 +53,27 @@ export default function LogsPage() {
     <div className="w-full space-y-6 font-line-seed-sans-th">
       {/* ส่วนหัวหน้า */}
       <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
           บันทึกการใช้งานระบบ
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-xs sm:text-sm text-gray-500">
           Audit Trail — ตรวจสอบย้อนหลัง ใคร ทำอะไร เมื่อไหร่ พร้อมเหตุการณ์ความปลอดภัยของระบบ
         </p>
       </div>
 
       {/* เงื่อนไขการค้นหา */}
       <Section title="เงื่อนไขการค้นหา">
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <label className="text-xs font-semibold text-gray-600">
             ตั้งแต่วันที่
             <input
               type="date"
               value={from}
               max={to || undefined}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setCurrentPage(1);
+              }}
               className={`mt-1.5 ${inputClass}`}
             />
           </label>
@@ -69,7 +83,10 @@ export default function LogsPage() {
               type="date"
               value={to}
               min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setCurrentPage(1);
+              }}
               className={`mt-1.5 ${inputClass}`}
             />
           </label>
@@ -77,7 +94,10 @@ export default function LogsPage() {
             ระดับเหตุการณ์
             <select
               value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value)}
+              onChange={(e) => {
+                setLevelFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="เลือกระดับเหตุการณ์"
               className={`mt-1.5 ${inputClass} cursor-pointer`}
             >
@@ -91,7 +111,10 @@ export default function LogsPage() {
             <div className="relative mt-1.5">
               <input
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="เช่น เปลี่ยนสิทธิ์, ปฏิเสธไฟล์, REQ..."
                 className={`${inputClass} pr-9`}
               />
@@ -123,11 +146,11 @@ export default function LogsPage() {
               ไม่พบบันทึกการใช้งานที่ตรงกับเงื่อนไขการค้นหา
             </li>
           )}
-          {shown.map((l) => (
+          {paginatedLogs.map((l) => (
             <li key={l.id} className="py-4 space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-gray-900">{l.action}</h3>
                     <span
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
@@ -156,12 +179,22 @@ export default function LogsPage() {
                   {thaiDateTime(l.at)}
                 </p>
               </div>
-              <p className="rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-2.5 text-xs text-gray-600 font-mono leading-relaxed">
+              <p className="rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-2.5 text-xs text-gray-600 font-mono leading-relaxed wrap-break-word">
                 {l.detail}
               </p>
             </li>
           ))}
         </ul>
+
+        {totalPages > 1 && (
+          <div className="mt-4 pt-3 border-t border-gray-100 [&_button]:border-gray-200 [&_button]:bg-white [&_button]:text-gray-700 [&_button:hover:not(:disabled)]:bg-gray-100 [&_button:hover:not(:disabled)]:text-black [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-40 [&_button[aria-current=page]]:border-anyprimary-green-700 [&_button[aria-current=page]]:bg-anyprimary-green-700 [&_button[aria-current=page]]:text-white">
+            <Pagination
+              currentPage={safeCurrentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        )}
       </Section>
     </div>
   );
