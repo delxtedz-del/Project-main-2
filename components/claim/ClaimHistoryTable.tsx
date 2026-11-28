@@ -189,9 +189,127 @@ export function ClaimHistoryTable({
   return (
     <div
       className={cn(
-        "min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden"
+        "min-h-60 lg:min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden"
       )}
     >
+      {/* Mobile / Tablet Card List (< lg) */}
+      <div className="lg:hidden">
+        {loading ? (
+          <div className="py-14 text-center text-sm text-gray-400">
+            กำลังโหลดประวัติการเบิกสวัสดิการ...
+          </div>
+        ) : displayedClaims.length === 0 ? (
+          <div className="py-14 text-center text-sm text-gray-400">
+            {emptyMessage}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4">
+            {displayedClaims.map((claim, idx) => {
+              const isSelected = selectedClaimId === claim.claimId;
+              const categoryTitle = getClaimCategoryTitle(claim);
+              const subtitle = getClaimSubtitle(claim);
+              const statusConfig =
+                HR_STATUS_BADGE_CONFIG[claim.status] ??
+                HR_STATUS_BADGE_CONFIG.pending_hr;
+              const StatusIcon = statusConfig.icon;
+              const reviewedParts =
+                isHr && hrLastColumn === "reviewedDate"
+                  ? formatReviewedDateParts(claim)
+                  : null;
+
+              return (
+                <div
+                  key={claim.claimId || idx}
+                  onClick={onRowClick ? () => onRowClick(claim) : undefined}
+                  className={cn(
+                    "flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-all",
+                    isSelected
+                      ? "border-anyprimary-green-700 bg-emerald-50/40 ring-1 ring-anyprimary-green-700/20"
+                      : "border-gray-200/80 bg-white hover:border-gray-300",
+                    onRowClick && "cursor-pointer active:scale-[0.99]"
+                  )}
+                >
+                  {/* Top Row: ID + Date + Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="block font-mono text-xs font-medium text-gray-800">
+                        {claim.claimId}
+                      </span>
+                      <span className="text-[11px] text-gray-400">
+                        ยื่นเมื่อ {formatThaiShortDate(claim.requestDate)}
+                      </span>
+                    </div>
+                    <Badge
+                      size="sm"
+                      className={cn(
+                        "shrink-0 justify-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-normal whitespace-nowrap",
+                        statusConfig.className
+                      )}
+                      suffixIcon={<StatusIcon className="size-3" />}
+                    >
+                      {CLAIM_STATUS_LABELS[claim.status] ?? claim.status}
+                    </Badge>
+                  </div>
+
+                  {/* Middle: Category + Employee (if HR/showEmployeeColumn) + Subtitle */}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-gray-900">
+                      {categoryTitle}
+                    </p>
+                    {(isHr || showEmployeeColumn) && (
+                      <p className="mt-0.5 truncate text-xs text-gray-600">
+                        {claim.empName}
+                        {claim.department ? ` • ${claim.department}` : ""}
+                      </p>
+                    )}
+                    {!isHr && subtitle && (
+                      <p className="mt-0.5 line-clamp-1 text-xs text-gray-400">
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Bottom: Amount + Action/Date */}
+                  <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+                    <span className="text-sm font-bold text-anyprimary-green-700">
+                      {(claim.amountRequested || 0).toLocaleString("th-TH")} บาท
+                    </span>
+                    {isHr && hrLastColumn === "reviewedDate" ? (
+                      <span className="text-[11px] text-gray-500">
+                        {reviewedParts
+                          ? `ตรวจ ${reviewedParts.date}`
+                          : "ยังไม่ตรวจ"}
+                      </span>
+                    ) : !isHr ? (
+                      <span className="text-[11px] text-gray-500">
+                        {claim.disbursement
+                          ? `โอน ${formatThaiShortDate(claim.disbursement)}`
+                          : onRowClick
+                            ? "ดูรายละเอียด →"
+                            : "-"}
+                      </span>
+                    ) : onRowClick ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-anyprimary-green-700">
+                        ดูรายละเอียด <ArrowRight className="size-3.5" />
+                      </span>
+                    ) : (
+                      <Link
+                        href="/benefitshr"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-anyprimary-green-700"
+                      >
+                        จัดการ <ArrowRight className="size-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table (>= lg) */}
+      <div className="hidden lg:block">
       <TableRoot
         fullBleed
         noScroll={noScroll}
@@ -627,6 +745,7 @@ export function ClaimHistoryTable({
           )}
         </TableBody>
       </TableRoot>
+      </div>
     </div>
   );
 }

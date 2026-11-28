@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { TransferItem } from "@/data/finance";
 import { Badge } from "@/components/tailgrids/core/badge";
+import { Pagination } from "@/components/tailgrids/core/pagination";
 import {
   TableBody,
   TableCell,
@@ -92,6 +93,8 @@ export const TableTransfers: React.FC<TableTransfersProps> = ({
     key: "date",
     direction: "desc",
   });
+  const [mobilePage, setMobilePage] = useState(1);
+  const mobilePageSize = 5;
 
   const handleToggleSort = (key: TransferSortKey) => {
     setSortState((prev) =>
@@ -135,8 +138,102 @@ export const TableTransfers: React.FC<TableTransfersProps> = ({
     }
   };
 
+  const mobileTotalPages = Math.max(
+    1,
+    Math.ceil(sortedItems.length / mobilePageSize)
+  );
+  const safeMobilePage = Math.min(mobilePage, mobileTotalPages);
+  const mobileItems = sortedItems.slice(
+    (safeMobilePage - 1) * mobilePageSize,
+    safeMobilePage * mobilePageSize
+  );
+
   return (
-    <div className="min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
+    <div className="min-h-60 lg:min-h-85 rounded-xl border border-gray-200 bg-white overflow-hidden">
+      {/* Mobile / Tablet Card Grid + Pagination (< lg) */}
+      <div className="lg:hidden">
+        {sortedItems.length === 0 ? (
+          <div className="py-14 text-center text-sm text-gray-400">
+            ไม่พบรายการโอนเงิน
+          </div>
+        ) : (
+          <div className="space-y-4 p-3 sm:p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {mobileItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-gray-200/80 bg-white p-3.5 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-semibold text-gray-900">
+                        {item.refNo}
+                      </p>
+                      <p className="text-[11px] text-gray-400">{item.date}</p>
+                    </div>
+                    {item.status === "pending" ? (
+                      <button
+                        type="button"
+                        onClick={() => handlePendingClick(item.id)}
+                        className="shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+                      >
+                        <Badge
+                          size="sm"
+                          className="justify-center gap-1 rounded-full border border-amber-400 bg-amber-50/60 px-2.5 py-0.5 text-[11px] font-normal whitespace-nowrap text-amber-600 transition-colors hover:bg-amber-100 [&>svg]:text-amber-500"
+                          suffixIcon={<RotateCw className="size-3" />}
+                        >
+                          รอตรวจสอบ
+                        </Badge>
+                      </button>
+                    ) : (
+                      <Badge
+                        size="sm"
+                        className="shrink-0 justify-center gap-1 rounded-full border border-emerald-400 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-normal whitespace-nowrap text-emerald-700 [&>svg]:text-emerald-600"
+                        suffixIcon={<CheckCircle2 className="size-3" />}
+                      >
+                        อนุมัติแล้ว
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-gray-900">
+                      {item.recipient}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-gray-500">
+                      {item.channel}
+                      {item.category ? ` • ${item.category}` : ""}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-gray-100 pt-2">
+                    <span className="text-[11px] text-gray-400">ยอดสุทธิ</span>
+                    <span className="text-sm font-bold text-emerald-800">
+                      ฿
+                      {item.amount.toLocaleString("th-TH", {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {mobileTotalPages > 1 && (
+              <div className="pt-1 [&_button]:border-gray-200 [&_button]:bg-white [&_button]:text-gray-700 [&_button:hover:not(:disabled)]:bg-gray-100 [&_button:hover:not(:disabled)]:text-black [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-40 [&_button[aria-current=page]]:border-anyprimary-green-700 [&_button[aria-current=page]]:bg-anyprimary-green-700 [&_button[aria-current=page]]:text-white">
+                <Pagination
+                  currentPage={safeMobilePage}
+                  totalPages={mobileTotalPages}
+                  onPageChange={setMobilePage}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table (>= lg) */}
+      <div className="hidden lg:block">
       <TableRoot fullBleed className="w-full min-w-190 table-fixed border-0">
         <TableHeader className="bg-anyprimary-green-700 text-white [&_th]:border-none [&_th]:text-sm [&_th]:font-medium [&_th]:text-white [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
           <TableRow>
@@ -270,6 +367,7 @@ export const TableTransfers: React.FC<TableTransfersProps> = ({
           )}
         </TableBody>
       </TableRoot>
+      </div>
     </div>
   );
 };

@@ -88,25 +88,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isItOrManager) {
     content = (
-      <div className="w-full max-w-7xl mx-auto p-6 md:p-8 min-w-0 font-line-seed-sans-th">
+      <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 md:p-8 min-w-0 font-line-seed-sans-th">
         <Header />
         {children}
       </div>
     );
   } else if (isFinance) {
     content = (
-      <div className="min-h-full w-full p-6 md:p-8 font-line-seed-sans-th flex flex-col gap-6">
+      <div className="min-h-full w-full p-4 sm:p-6 md:p-8 font-line-seed-sans-th flex flex-col gap-5 sm:gap-6">
         {/* Top Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-200">
           <div>
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 mb-1">
               <span>ฝ่ายบัญชีและการเงิน</span>
               <span>•</span>
               <span className="text-emerald-700 font-medium">
                 Accounting & Finance
               </span>
             </div>
-            <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-zinc-900 tracking-tight">
               ระบบบริหารการเงินและสวัสดิการ
             </h1>
           </div>
@@ -127,9 +127,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ApprovalProvider>
       <AdminProvider>
-        <div className="flex h-screen w-full overflow-hidden bg-[#FBFBFC]">
+        <div className="flex h-dvh w-full overflow-hidden bg-[#FBFBFC]">
           <Sidebar />
-          <main className="flex-1 min-w-0 h-full overflow-y-auto scrollbar-gutter-stable">
+          <main className="flex-1 min-w-0 h-full overflow-y-auto pt-14 lg:pt-0 scrollbar-gutter-stable">
             {content}
           </main>
         </div>

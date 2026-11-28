@@ -123,9 +123,9 @@ export default function TransfersPage() {
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-4 sm:p-5 space-y-4">
         {/* Search & Filter Controls */}
-        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 sm:gap-4">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
@@ -135,10 +135,10 @@ export default function TransfersPage() {
           />
 
           {/* Filter Pills */}
-          <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-medium self-start md:self-auto">
+          <div className="flex bg-gray-100/80 p-1 rounded-xl text-xs font-medium overflow-x-auto max-w-full">
             <button
               onClick={() => setTransferFilter("all")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                 transferFilter === "all"
                   ? "bg-white text-gray-900 font-semibold shadow-xs"
                   : "text-gray-600 hover:text-gray-900"
@@ -148,7 +148,7 @@ export default function TransfersPage() {
             </button>
             <button
               onClick={() => setTransferFilter("pending")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 transferFilter === "pending"
                   ? "bg-white text-amber-700 font-semibold shadow-xs"
                   : "text-gray-600 hover:text-gray-900"
@@ -159,7 +159,7 @@ export default function TransfersPage() {
             </button>
             <button
               onClick={() => setTransferFilter("approved")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 transferFilter === "approved"
                   ? "bg-white text-emerald-700 font-semibold shadow-xs"
                   : "text-gray-600 hover:text-gray-900"
@@ -178,7 +178,7 @@ export default function TransfersPage() {
       {/* Modal Add Transfer */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4 border border-gray-100">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4 border border-gray-100">
             <div className="flex justify-between items-center pb-2 border-b border-gray-100">
               <div>
                 <h3 className="font-bold text-base text-gray-900">เพิ่มรายการโอนเงินใหม่</h3>

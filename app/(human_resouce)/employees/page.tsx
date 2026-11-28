@@ -137,15 +137,15 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="w-full p-8 md:p-10 max-w-360 mx-auto min-h-screen">
+    <div className="w-full p-4 sm:p-6 md:p-10 max-w-360 mx-auto min-h-screen">
       {selectedEmployee ? (
         /* --- Modal 1: ดูรายละเอียดพนักงานฉบับเต็ม ตาม Figma --- */
         <div className="w-full">
           {/* ส่วนหัว: หัวข้อหน้า และ ปุ่มย้อนกลับ / วันที่/การแจ้งเตือน */}
-          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
             <div>
               <div className="flex items-center gap-2 h-9">
-                <h1 className="text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
+                <h1 className="text-xl sm:text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
                   พนักงาน
                 </h1>
                 <User className="size-4 text-[#0b1e1b]" />
@@ -160,8 +160,8 @@ export default function EmployeesPage() {
             </div>
 
             {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-            <div className="flex items-center gap-3 h-9 self-end sm:self-auto text-[#0b1e1b]">
-              <Clock className="text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
+            <div className="flex items-center gap-3 h-9 self-start sm:self-auto text-[#0b1e1b]">
+              <Clock className="text-sm sm:text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
               <NotificationBell />
             </div>
           </div>
@@ -177,29 +177,29 @@ export default function EmployeesPage() {
         /* --- หน้ารายการพนักงานปกติ (เมื่อไม่ได้เลือกดูพนักงานรายบุคคล) --- */
         <div className="w-full">
           {/* ส่วนหัว: หัวข้อหน้า และ วันที่/การแจ้งเตือน ตาม Figma */}
-          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+          <div className="w-full flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
             <div>
               <div className="flex items-center gap-2 h-9">
-                <h1 className="text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
+                <h1 className="text-xl sm:text-2xl font-medium leading-9 tracking-[0.031em] text-[#0b1e1b]">
                   พนักงาน
                 </h1>
                 <User className="size-4 text-zinc-900" />
               </div>
-              <p className="text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
+              <p className="text-sm sm:text-base font-thin tracking-tight text-[#0b1e1b] mt-0.5">
                 รายชื่อทุกคนในระบบ ({filteredEmployees.length} คน) -
                 ค้นหาได้จากชื่อ ตำแหน่ง รหัสพนักงาน หรืออีเมล
               </p>
             </div>
 
             {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-            <div className="flex items-center gap-3 h-9 self-end sm:self-auto text-[#0b1e1b]">
-              <Clock className="text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
+            <div className="flex items-center gap-3 h-9 self-start sm:self-auto text-[#0b1e1b]">
+              <Clock className="text-sm sm:text-base font-medium leading-9 tracking-wide text-zinc-900 flex items-center" />
               <NotificationBell />
             </div>
           </div>
 
           {/* แถบค้นหา และ ปุ่มเพิ่มพนักงาน ตาม Figma */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 ">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
             {/* ช่องค้นหา */}
             <SearchInput
               value={searchQuery}
@@ -216,22 +216,22 @@ export default function EmployeesPage() {
                 setModalEmployee(null);
                 setIsAddModalOpen(true);
               }}
-              className="w-48 h-12 bg-teal-900 hover:bg-teal-950 text-white text-xl font-medium rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25),inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              className="w-full sm:w-48 h-11 sm:h-12 bg-teal-900 hover:bg-teal-950 text-white text-base sm:text-xl font-medium rounded-3xl shadow-[4.5px_4.5px_2.2px_0px_rgba(0,0,0,0.25),inset_1.1px_-2.2px_4.9px_0px_rgba(0,0,0,0.05)] flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
             >
-              <Plus className="size-7 stroke-[4.00]" />
+              <Plus className="size-5 sm:size-7 stroke-[3.5] sm:stroke-[4.00]" />
               <span>เพิ่มพนักงาน</span>
             </button>
           </div>
 
           {/* Grid การ์ดพนักงาน 3 คอลัมน์ */}
           {filteredEmployees.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-zinc-200">
-              <p className="text-lg text-zinc-500">
+            <div className="text-center py-16 sm:py-20 px-4 bg-white rounded-3xl border border-zinc-200">
+              <p className="text-base sm:text-lg text-zinc-500">
                 ไม่พบข้อมูลพนักงานที่ตรงกับ &quot;{searchQuery}&quot;
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
               {filteredEmployees.map((emp) => (
                 <div
                   key={emp.id}

@@ -38,31 +38,31 @@ export default function DashboardHrPage() {
   );
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-360 p-8 md:p-10">
+    <div className="mx-auto min-h-screen w-full max-w-360 p-4 sm:p-6 md:p-10">
       {/* 1. ส่วนหัว: หัวข้อหน้า และ วันที่/กระดิ่งแจ้งเตือน */}
-      <div className="mb-6 flex w-full flex-col justify-between gap-4 sm:flex-row sm:items-start">
+      <div className="mb-5 sm:mb-6 flex w-full flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-start">
         <div>
           <div className="flex h-9 items-center gap-2">
-            <h1 className="text-2xl leading-9 font-medium tracking-[0.031em] text-[#0b1e1b]">
+            <h1 className="text-xl sm:text-2xl leading-9 font-medium tracking-[0.031em] text-[#0b1e1b]">
               ภาพรวม
             </h1>
             <LayoutGrid className="size-4 text-zinc-900" />
           </div>
-          <p className="mt-0.5 text-base font-light tracking-tight text-[#0b1e1b]">
+          <p className="mt-0.5 text-sm sm:text-base font-light tracking-tight text-[#0b1e1b]">
             คำขอเบิกทั้งหมดในระบบ ({claims.length} รายการ) - ค้นหาได้จากชื่อ
             ตำแหน่ง รหัสพนักงาน หรือสวัสดิการ
           </p>
         </div>
 
         {/* วันที่ และ กระดิ่งแจ้งเตือน */}
-        <div className="flex h-9 items-center gap-3 self-end text-[#0b1e1b] sm:self-auto">
-          <Clock className="flex items-center text-base leading-9 font-medium tracking-wide text-zinc-900" />
+        <div className="flex h-9 items-center gap-3 self-start text-[#0b1e1b] sm:self-auto">
+          <Clock className="flex items-center text-sm sm:text-base leading-9 font-medium tracking-wide text-zinc-900" />
           <NotificationBell />
         </div>
       </div>
 
       {/* 2. สรุป 4 การ์ดสำคัญ (อัปเดตตามสถานะจริง) */}
-      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
+      <div className="mb-6 sm:mb-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-4">
         {/* การ์ด 1: รอตรวจสอบและอนุมัติ */}
         <div className="flex flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] md:p-6">
           <div className="mb-2 flex items-center justify-between">

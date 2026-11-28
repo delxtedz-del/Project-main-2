@@ -366,8 +366,8 @@ export function EmployeeEditModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-4xl w-full max-w-2xl p-7 md:p-8 relative max-h-[92vh] flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white rounded-3xl sm:rounded-4xl w-full max-w-2xl p-5 sm:p-7 md:p-8 relative max-h-[92dvh] flex flex-col shadow-2xl">
         {/* หัวข้อและปุ่มปิด X ด้านบนขวา */}
         <div className="flex items-start justify-between pb-3">
           <div>
@@ -1315,18 +1315,18 @@ export function EmployeeEditModal({
           </div>
 
           {/* ปุ่มด้านล่าง: HR = ยกเลิก/บันทึกข้อมูล | พนักงาน = ยกเลิก/ยื่นแก้ไข (ต้องแก้ก่อนจึงจะกดได้) */}
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-zinc-100">
+          <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 border-t border-zinc-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 border border-zinc-200 text-zinc-700 text-xs rounded-2xl hover:bg-zinc-100 transition cursor-pointer font-medium"
+              className="w-full sm:w-auto px-5 py-2.5 border border-zinc-200 text-zinc-700 text-xs rounded-2xl hover:bg-zinc-100 transition cursor-pointer font-medium"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSubmitDisabled}
-              className="px-6 py-2.5 bg-[#105647] hover:bg-teal-950 text-white text-xs rounded-2xl font-medium transition cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full sm:w-auto px-6 py-2.5 bg-[#105647] hover:bg-teal-950 text-white text-xs rounded-2xl font-medium transition cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isEmployeeMode ? "ยื่นแก้ไข" : "บันทึกข้อมูล"}
             </button>

@@ -142,8 +142,8 @@ export default function EmployeeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-[32px] w-full max-w-2xl p-7 md:p-8 relative max-h-[92vh] flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white rounded-3xl sm:rounded-[32px] w-full max-w-2xl p-5 sm:p-7 md:p-8 relative max-h-[92dvh] flex flex-col shadow-2xl">
         {/* หัวข้อและปุ่มปิด X ด้านบนขวา */}
         <div className="flex items-start justify-between pb-3">
           <div>
@@ -510,17 +510,17 @@ export default function EmployeeModal({
           </div>
 
           {/* ปุ่มบันทึก & ยกเลิก */}
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-zinc-100">
+          <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 border-t border-zinc-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 border border-zinc-200 text-zinc-700 text-xs rounded-2xl hover:bg-zinc-100 transition cursor-pointer font-medium"
+              className="w-full sm:w-auto px-5 py-2.5 border border-zinc-200 text-zinc-700 text-xs rounded-2xl hover:bg-zinc-100 transition cursor-pointer font-medium"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 bg-[#105647] hover:bg-teal-950 text-white text-xs rounded-2xl font-medium transition cursor-pointer shadow-sm"
+              className="w-full sm:w-auto px-6 py-2.5 bg-[#105647] hover:bg-teal-950 text-white text-xs rounded-2xl font-medium transition cursor-pointer shadow-sm"
             >
               บันทึกข้อมูล
             </button>

@@ -25,7 +25,7 @@ export function BenefitPolicyCard({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between rounded-3xl border p-6 transition-all",
+        "flex flex-col justify-between rounded-3xl border p-4 sm:p-6 transition-all",
         isActive
           ? "border-zinc-200/90 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]"
           : "border-zinc-200/70 bg-white/70 opacity-85 shadow-2xs"
@@ -33,7 +33,7 @@ export function BenefitPolicyCard({
     >
       <div>
         {/* Top Row: Code & Limit Text */}
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-zinc-400">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-400">
           <div className="flex items-center gap-2">
             <span>{policy.code}</span>
             <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-normal text-zinc-500">
@@ -110,7 +110,7 @@ export function BenefitPolicyCard({
       </div>
 
       {/* Card Footer: Toggle Switch & Edit button / Pending Approval Badge */}
-      <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4">
         {isPendingCreate ? (
           <span className="text-xs font-medium text-amber-700">
             คำขอเพิ่มสวัสดิการใหม่

@@ -64,19 +64,19 @@ export default function AccessPage() {
     <div className="w-full space-y-6 font-line-seed-sans-th">
       {/* ส่วนหัวหน้า */}
       <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
           จัดการสิทธิ์การเข้าถึง
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-xs sm:text-sm text-gray-500">
           เลือกตำแหน่งเพื่อกำหนดสิทธิ์การใช้งานแต่ละส่วนของระบบ พนักงานทุกคนที่มีตำแหน่งนั้นจะได้รับสิทธิ์ตามที่ตั้งไว้ทันที
         </p>
       </div>
 
       <Section title="กำหนดสิทธิ์ตามตำแหน่งงาน">
-        <div className="grid gap-8 lg:grid-cols-[19rem_1fr]">
+        <div className="grid gap-5 sm:gap-8 lg:grid-cols-[19rem_1fr]">
           {/* คอลัมน์ซ้าย: เลือกตำแหน่ง และปุ่มบันทึก */}
           <div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs">
               <label
                 htmlFor="position"
                 className="mb-2 block text-sm font-bold text-gray-900"
@@ -121,8 +121,8 @@ export default function AccessPage() {
           </div>
 
           {/* คอลัมน์ขวา: ตารางเลือกสิทธิ์ในแต่ละโมดูล */}
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
               <p className="text-sm font-bold text-gray-900">
                 สิทธิ์การเข้าถึงโมดูล (ตำแหน่ง: {position})
               </p>

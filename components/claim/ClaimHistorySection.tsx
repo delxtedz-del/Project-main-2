@@ -107,8 +107,8 @@ export function ClaimHistorySection({
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="mb-5 text-xl font-semibold text-black">{title}</h2>
+    <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+      <h2 className="mb-4 text-lg font-semibold text-black sm:mb-5 sm:text-xl">{title}</h2>
 
       <div className="flex flex-col gap-5">
         <ClaimHistoryFilter
