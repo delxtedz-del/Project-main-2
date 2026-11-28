@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Dialog, Modal } from "react-aria-components";
@@ -162,7 +162,11 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isHamburgerHidden, setIsHamburgerHidden] = useState(false);
   const [dotCount, setDotCount] = useState(1);
+  const scrollIdleTimerRef = useRef<number | null>(null);
+  const isTouchingRef = useRef<boolean>(false);
+  const lastScrollTopRef = useRef<number>(0);
   const [storedUser, setStoredUser] = useState<{
     empCode?: string;
     name?: string;
@@ -172,16 +176,124 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
 
   useEffect(() => {
     setIsMobileOpen(false);
+    setIsHamburgerHidden(false);
   }, [pathname]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const handleChange = (e: MediaQueryListEvent) => {
-      if (e.matches) setIsMobileOpen(false);
+      if (e.matches) {
+        setIsMobileOpen(false);
+        setIsHamburgerHidden(false);
+      }
     };
     mq.addEventListener("change", handleChange);
     return () => mq.removeEventListener("change", handleChange);
   }, []);
+
+  // ซ่อนปุ่ม Hamburger ไปซ้ายจอขณะเลื่อนหน้าจอบนมือถือ:
+  // - ถ้าจิ้มจอค้างไว้ ปุ่มจะยังไม่เด้งออกมา 0.75 วินาทีแล้วค่อยสไลด์กลับออกมา
+  useEffect(() => {
+    const SHOW_DELAY_MS = 750;
+
+    const clearIdleTimer = () => {
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = null;
+      }
+    };
+
+    if (isMobileOpen) {
+      clearIdleTimer();
+      isTouchingRef.current = false;
+      setIsHamburgerHidden(false);
+      return;
+    }
+
+    const isPageScrollTarget = (target: EventTarget | null) =>
+      target === document ||
+      target === window ||
+      (target instanceof HTMLElement && target.tagName === "MAIN");
+
+    const getScrollTop = (target: EventTarget | null) => {
+      if (target instanceof HTMLElement) return target.scrollTop;
+      return window.scrollY || document.documentElement.scrollTop || 0;
+    };
+
+    const scheduleShowHamburger = () => {
+      clearIdleTimer();
+      if (isTouchingRef.current) return;
+      scrollIdleTimerRef.current = window.setTimeout(() => {
+        if (!isTouchingRef.current) {
+          setIsHamburgerHidden(false);
+        }
+        scrollIdleTimerRef.current = null;
+      }, SHOW_DELAY_MS);
+    };
+
+    const handleScroll = (e: Event) => {
+      if (!isPageScrollTarget(e.target)) return;
+      const currentTop = getScrollTop(e.target);
+      if (Math.abs(currentTop - lastScrollTopRef.current) < 2) return;
+      lastScrollTopRef.current = currentTop;
+
+      setIsHamburgerHidden(true);
+      clearIdleTimer();
+      // ถ้านิ้วไม่ได้แตะจอค้างไว้ (เช่น เลื่อนด้วยแรงเฉื่อยหรือลูกกลิ้งเมาส์) ให้นับถอยหลัง 1.5 วิ
+      if (!isTouchingRef.current) {
+        scheduleShowHamburger();
+      }
+    };
+
+    const handleScrollEnd = (e: Event) => {
+      if (!isPageScrollTarget(e.target)) return;
+      if (!isTouchingRef.current) {
+        scheduleShowHamburger();
+      }
+    };
+
+    const handleTouchStart = () => {
+      isTouchingRef.current = true;
+      // จิ้มจอค้างไว้ → ยกเลิกตัวนับเวลา ไม่ให้ปุ่มเด้งออกมาก่อน
+      clearIdleTimer();
+    };
+
+    const handleTouchEnd = () => {
+      isTouchingRef.current = false;
+      // เลิกจิ้มจอแล้ว → รอ 1.5 วิ (ถ้ามีแรงเฉื่อยเลื่อนต่อ handleScroll จะรีเซ็ตเวลาให้ใหม่)
+      scheduleShowHamburger();
+    };
+
+    document.addEventListener("scroll", handleScroll, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("scrollend", handleScrollEnd, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    window.addEventListener("pointerdown", handleTouchStart, { passive: true });
+    window.addEventListener("pointerup", handleTouchEnd, { passive: true });
+    window.addEventListener("pointercancel", handleTouchEnd, { passive: true });
+
+    return () => {
+      clearIdleTimer();
+      isTouchingRef.current = false;
+      document.removeEventListener("scroll", handleScroll, { capture: true });
+      document.removeEventListener("scrollend", handleScrollEnd, {
+        capture: true,
+      });
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("touchcancel", handleTouchEnd);
+      window.removeEventListener("pointerdown", handleTouchStart);
+      window.removeEventListener("pointerup", handleTouchEnd);
+      window.removeEventListener("pointercancel", handleTouchEnd);
+    };
+  }, [isMobileOpen]);
 
   useEffect(() => {
     if (!isLoggingOut) return;
@@ -387,8 +499,10 @@ export default function Sidebar({ variant = "auto", user, onLogout }: SidebarPro
         onClick={() => setIsMobileOpen(true)}
         aria-label="เปิดเมนูนำทาง"
         aria-expanded={isMobileOpen}
-        className={`fixed top-4 left-4 z-30 lg:hidden size-11 rounded-full bg-white/95 backdrop-blur-sm border border-zinc-200/80 shadow-[0_4px_14px_rgba(0,0,0,0.08)] flex items-center justify-center text-teal-900 hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer ${
-          isMobileOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+        className={`fixed top-4 left-4 z-30 lg:hidden size-11 rounded-full bg-white/95 backdrop-blur-sm border border-zinc-200/80 shadow-[0_4px_14px_rgba(0,0,0,0.08)] flex items-center justify-center text-teal-900 hover:bg-emerald-50 active:scale-95 will-change-transform transition-transform duration-300 ease-in-out cursor-pointer ${
+          isMobileOpen || isHamburgerHidden
+            ? "-translate-x-[calc(100%+1.5rem)] pointer-events-none"
+            : "translate-x-0"
         }`}
       >
         <Menu className="size-5" />
