@@ -38,6 +38,10 @@ const lineSeedSansTH = localFont({
 export const metadata: Metadata = {
   title: "EDBMS - ระบบจัดการพนักงาน",
   description: "ระบบจัดการบุคลากรและสวัสดิการพนักงาน พร้อมทั้งส่งต่องานให้ฝ่ายบัญชี",
+  icons: {
+    icon: "/EDBMS_Logo.jpg",
+    apple: "/EDBMS_Logo.jpg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
